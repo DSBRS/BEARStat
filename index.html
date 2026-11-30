@@ -1784,8 +1784,9 @@ document.addEventListener('click',ev=>{
 
 const live=()=>CUSTOM.some(e=>e.source==='kbo');
 const Repo={
-  all(){const a=DEMO.concat(CLUB_EVENTS,NATIONAL_TEAM_GAMES,HANDBALL_AUTO,CUSTOM),k=e=>e.date+e.type,isG=e=>e.type==='kbo',lv=CUSTOM.some(e=>e.source==='kbo'),real=new Set(a.filter(e=>!e.demo&&isG(e)).map(k));
-    return a.filter(e=>!(e.demo&&isG(e)&&(lv||real.has(k(e))))&&!(e.source==='handball-auto'&&CUSTOM.some(c=>c.type==='handball'&&c.date===e.date&&c.opp===e.opp&&c.homeAway===e.homeAway)))}, // 자동 일정은 수동 등록된 동일 경기와 중복하지 않음
+  all(){const a=DEMO.concat(CLUB_EVENTS,NATIONAL_TEAM_GAMES,HANDBALL_AUTO,CUSTOM),k=e=>e.date+e.type,isG=e=>e.type==='kbo',lv=CUSTOM.some(e=>e.source==='kbo'),real=new Set(a.filter(e=>!e.demo&&isG(e)).map(k)),dbRows=new Set(CUSTOM),dbIds=new Set(CUSTOM.map(e=>S(e.id)).filter(Boolean));
+    // 같은 id의 일정이 내장 목록과 DB 양쪽에 있으면 DB 쪽(관리자가 고친 값)만 남긴다.
+    return a.filter(e=>!(dbIds.has(S(e.id))&&!dbRows.has(e))&&!(e.demo&&isG(e)&&(lv||real.has(k(e))))&&!(e.source==='handball-auto'&&CUSTOM.some(c=>c.type==='handball'&&c.date===e.date&&c.opp===e.opp&&c.homeAway===e.homeAway)))}, // 자동 일정은 수동 등록된 동일 경기와 중복하지 않음
   custom(){return CUSTOM},
   async saveRoster(rows,year=adminRosterYear){requireAdmin();if(!SB)throw new Error('Supabase 설정이 필요합니다');rows=normRoster(rows);const y=+year||TODAY.getFullYear(),key='bears_roster_'+y;const r=await SB.from('kv').upsert({key,body:rows});if(r.error)throw r.error;ROSTERS_BY_YEAR[y]=rows;if(y===TODAY.getFullYear())BEARS_ROSTER=rows;rerender()},
   async saveEduRoster(rows,year=adminEduRosterYear){requireAdmin();if(!SB)throw new Error('Supabase 설정이 필요합니다');rows=normRoster(rows);const y=+year||TODAY.getFullYear(),key='edu_roster_'+y;const r=await SB.from('kv').upsert({key,body:rows});if(r.error)throw r.error;EDU_ROSTERS_BY_YEAR[y]=rows;rerender()},
