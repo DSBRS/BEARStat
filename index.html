@@ -957,9 +957,11 @@ html.fa-modal-open{overflow:hidden}
 .cm-pa>li.cm-power>span:last-child{flex:1;min-width:0}
 .cm-pa>li.cm-power b{color:var(--navy)}
 .cm-power-tag{flex:0 0 auto;padding:1px 7px;border-radius:99px;background:var(--navy);color:var(--card);font-size:10.5px;font-weight:800;letter-spacing:-.2px}
-.cm-pa>li.cm-event{background:var(--chip);font-weight:800;color:var(--acc)}
-.cm-pa>li.cm-event>.cm-power-tag{background:var(--acc);color:#fff}
-.cm-pa>li.cm-event>span:last-child{flex:1;min-width:0}
+.cm-break{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:8px;padding:8px 11px 8px 10px;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:11px;background:var(--card)}
+.cm-break-tag{flex:0 0 auto;padding:1px 7px;border-radius:99px;background:var(--acc);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:-.2px}
+.cm-break-title{font-size:12.5px;font-weight:800;color:var(--navy);min-width:0}
+.cm-break-sep{color:var(--sub);font-size:12.5px;font-weight:700}
+.cm-break-desc{flex:1;min-width:0;font-size:12.5px;font-weight:800;color:var(--acc)}
 .rec tr.cm-total td{background:var(--chip);font-weight:800;color:var(--navy)}
 .cm-lineups{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
 .cm-lineup .rec{font-size:12px}
@@ -1106,7 +1108,8 @@ const CLUB_MATCH_RECORDS={
       ['스페셜 엔트리','두산팀 니퍼트·이현승·민병헌 / 최강팀 오재일·김재호·유희관·양의지']
     ],
     note:'전체 이닝·타석 기록을 그대로 옮겼어요. 이벤트 경기라 정규 시즌 기록·통계에는 넣지 않았어요. 타수는 볼넷·사구·실책 출루를 뺀 수, 투수 이닝은 마운드에 있는 동안 잡은 아웃카운트 기준이고, 누가 득점했는지가 남지 않은 개인 득점은 넣지 않았어요.',
-    // 이닝별 타석 기록: b=타자, r=결과, s='h' 안타·'k' 삼진. t='pitcher' 투수 교체, t='ability' 초능력, t='event' 이닝 사이 이벤트.
+    // 이닝별 타석 기록: b=타자, r=결과, s='h' 안타·'k' 삼진. t='pitcher' 투수 교체, t='ability' 초능력.
+    // 이닝 사이 이벤트는 그 이닝의 breaks에 afterHalf(0=초, 1=말)로 두고, 해당 공격 박스 뒤에 독립 카드로 그린다.
     innings:[
       {no:1,halves:[
         {team:'최강팀',pitchers:['박찬호'],plays:[
@@ -1165,8 +1168,7 @@ const CLUB_MATCH_RECORDS={
           {b:'이병헌',r:'유격수 내야안타',s:'h'},
           {b:'김동주',r:'3루수 병살타'},
           {b:'최준호',r:'안타',s:'h'},
-          {b:'곽빈',r:'헛스윙 삼진',s:'k'},
-          {t:'event',text:'콜라 마시기 배틀 · 두산팀 1점 추가'}
+          {b:'곽빈',r:'헛스윙 삼진',s:'k'}
         ]},
         {team:'두산팀',pitchers:['이유찬','유희관'],plays:[
           {b:'김영현',r:'2루타',s:'h'},
@@ -1176,7 +1178,7 @@ const CLUB_MATCH_RECORDS={
           {t:'pitcher',name:'유희관'},
           {b:'김한중',r:'투수 앞 땅볼'}
         ]}
-      ]},
+      ],breaks:[{afterHalf:0,title:'콜라 마시기 배틀',detail:'두산팀 1점 추가'}]},
       {no:5,halves:[
         {team:'최강팀',pitchers:['안재석'],plays:[
           {b:'김정우',r:'중견수 뜬공'},
@@ -2746,13 +2748,16 @@ function cmStatTable(heads,rows,total){
 function cmPlayHTML(play){
   if(play.t==='pitcher')return `<li class="cm-chg">투수 교체 · <b>${esc(play.name)}</b></li>`;
   if(play.t==='ability')return `<li class="cm-power"><span class="cm-power-tag">초능력 · ${esc(play.team)}</span><span><b>${esc(play.name)}</b> · ${esc(play.desc)}</span></li>`;
-  if(play.t==='event')return `<li class="cm-event"><span class="cm-power-tag">이벤트</span><span>${esc(play.text)}</span></li>`;
   const kind=play.s==='h'?' class="cm-hit"':play.s==='k'?' class="cm-k"':'';
   return `<li${kind}><span class="cm-b">${esc(play.b)}</span><span class="cm-r">${play.s==='h'?'<b>'+esc(play.r)+'</b>':esc(play.r)}</span></li>`;
 }
 function cmHalfHTML(half,inningNo,top,homeName,awayName){
   const fieldTeam=half.team===homeName?awayName:homeName;
   return `<div class="cm-inning"><div class="cm-inning-hd">${inningNo}회${top?'초':'말'} · ${esc(half.team)} 공격<span class="cm-pit">${esc(fieldTeam)} 투수 ${esc(half.pitchers.join(' → '))}</span></div><ul class="cm-pa">${half.plays.map(cmPlayHTML).join('')}</ul></div>`;
+}
+// 이닝과 이닝 사이에 일어난 이벤트는 어느 공격에도 넣지 않고 독립 카드로 세운다.
+function cmBreakHTML(breaks,afterHalf){
+  return (breaks||[]).filter(item=>item.afterHalf===afterHalf).map(item=>`<div class="cm-break"><span class="cm-break-tag">이벤트</span><span class="cm-break-title">${esc(item.title)}</span>${item.detail?`<span class="cm-break-sep" aria-hidden="true">·</span><span class="cm-break-desc">${esc(item.detail)}</span>`:''}</div>`).join('');
 }
 function cmBattingBlock(team){
   const total=['합계',0,0,0,0,0,0];
@@ -2782,7 +2787,7 @@ function clubMatchRecordHTML(e){
   ].filter(([,value])=>!!S(value));
   const innings=away.runs.map((_,index)=>index+1);
   const scoreboard=`<div class="recscroll" style="margin-top:12px"><table class="rec" style="min-width:340px"><thead><tr><th>팀</th>${innings.map(inning=>`<th>${inning}</th>`).join('')}<th>R</th></tr></thead><tbody>${r.teams.map(team=>`<tr${team.bears?' class="me"':''}><td>${esc(team.name)}</td>${team.runs.map(runs=>`<td>${runs}</td>`).join('')}<td><b>${team.runs.reduce((sum,runs)=>sum+runs,0)}</b></td></tr>`).join('')}</tbody></table></div>`;
-  const inningDetail=(r.innings||[]).map(inning=>inning.halves.map((half,index)=>cmHalfHTML(half,inning.no,index===0,home.name,away.name)).join('')).join('');
+  const inningDetail=(r.innings||[]).map(inning=>inning.halves.map((half,index)=>cmHalfHTML(half,inning.no,index===0,home.name,away.name)+cmBreakHTML(inning.breaks,index)).join('')).join('');
   return `<div class="dt"><div class="big2">${esc(r.finalScore)}</div><div class="sb">${esc(r.ending)}</div><div class="regular-detail"><div class="meta">${meta.map(([label,value])=>`<span>${label}</span><span>${esc(value)}</span>`).join('')}</div></div>${scoreboard}`
     +(inningDetail?`<div class="cm-sub">이닝별 기록</div>${inningDetail}`:'')
     +(r.batting?`<div class="cm-sub">타자 기록</div>${r.batting.map(cmBattingBlock).join('')}`:'')
