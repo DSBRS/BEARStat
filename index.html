@@ -963,6 +963,9 @@ html.fa-modal-open{overflow:hidden}
 .cm-break-sep{color:var(--sub);font-size:12.5px;font-weight:700}
 .cm-break-desc{flex:1;min-width:0;font-size:12.5px;font-weight:800;color:var(--acc)}
 .rec tr.cm-total td{background:var(--chip);font-weight:800;color:var(--navy)}
+/* 타율·피안타율 열이 늘어도 360px 폭에서 숫자가 줄바꿈되지 않게 한 줄로 두고 간격만 줄인다. */
+.cm-stat th,.cm-stat td{padding-left:3px;padding-right:3px;white-space:nowrap}
+@media(max-width:520px){.cm-stat{font-size:12.5px}.cm-stat th{font-size:10.5px}.cm-stat td:first-child{padding-left:4px;padding-right:2px}}
 .cm-lineups{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
 .cm-lineup .rec{font-size:12px}
 .cm-lineup .rec th,.cm-lineup .rec td{padding:5px 3px}
@@ -975,10 +978,12 @@ html.fa-modal-open{overflow:hidden}
 .cm-pa button.cm-b{border:0;background:none;padding:0;font:inherit;font-weight:800;color:var(--navy);cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
 .cm-pa button.cm-b:hover,.cm-pa button.cm-b:focus-visible{text-decoration-color:var(--acc)}
 .cm-pa .cm-pit{flex:0 0 auto;font-size:11.5px;font-weight:600;color:var(--sub)}
-.cm-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.cm-sum .orderbox{padding:11px 6px}
-.cm-sum .orderbox b{font-size:19px}
-@media(min-width:1024px){.cm-sum{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}}
+.cm-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.cm-sum .orderbox{padding:11px 5px}
+.cm-sum .orderbox b{font-size:18px;letter-spacing:-.4px}
+.cm-sum .orderbox span{font-size:11.5px}
+@media(max-width:360px){.cm-sum .orderbox b{font-size:16.5px}.cm-sum .orderbox span{font-size:11px}}
+@media(min-width:1024px){.cm-sum{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}}
 .cm-batter-sheet .cm-pa{margin-top:6px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .cm-batter-sheet .sheethead .sb{word-break:keep-all;overflow-wrap:anywhere}
 @media(max-width:520px){.cm-sum{gap:6px}}
@@ -1120,7 +1125,7 @@ const CLUB_MATCH_RECORDS={
       ['우수타자','김영현'],
       ['스페셜 엔트리','두산팀 니퍼트·이현승·민병헌 / 최강팀 오재일·김재호·유희관·양의지']
     ],
-    note:'전체 이닝·타석 기록을 그대로 옮겼어요. 이벤트 경기라 정규 시즌 기록·통계에는 넣지 않았어요. 타수는 볼넷·사구·실책 출루를 뺀 수, 투수 이닝은 마운드에 있는 동안 잡은 아웃카운트 기준이고, 누가 득점했는지가 남지 않은 개인 득점은 넣지 않았어요.',
+    note:'전체 이닝·타석 기록을 그대로 옮겼어요. 이벤트 경기라 정규 시즌 기록·통계에는 넣지 않았어요. 타수는 볼넷·사구·실책 출루를 뺀 수, 타율은 안타÷타수, 피안타율은 피안타÷상대 타수(그 투수에게서 볼넷·사구·실책으로 나간 타석은 뺀 수)예요. 투수 이닝은 마운드에 있는 동안 잡은 아웃카운트 기준이고, 누가 득점했는지가 남지 않은 개인 득점은 넣지 않았어요.',
     // 이닝별 타석 기록: b=타자, r=결과, s='h' 안타·'k' 삼진. t='pitcher' 투수 교체, t='ability' 초능력.
     // 이닝 사이 이벤트는 그 이닝의 breaks에 afterHalf(0=초, 1=말)로 두고, 해당 공격 박스 뒤에 독립 카드로 그린다.
     innings:[
@@ -1232,7 +1237,7 @@ const CLUB_MATCH_RECORDS={
     batting:[
       {team:'최강팀',rows:[
         ['곽빈',3,2,1,1,0,1],['김정우',3,3,0,0,0,0],['최민석',3,3,1,0,0,1],['이영하',3,3,0,0,0,2],['유희관',2,1,1,1,0,0],
-        ['이용찬',3,3,0,0,0,1],['이병헌',3,2,2,0,0,0],['김동주',2,2,1,0,0,0],['최준호',2,2,2,0,0,0],['오재일',1,1,0,0,0,1]
+        ['이용찬',3,3,0,0,0,1],['이병헌',3,2,2,0,0,0],['김동주',3,3,1,0,0,0],['최준호',2,2,2,0,0,0],['오재일',1,1,0,0,0,1]
       ]},
       {team:'두산팀',rows:[
         ['서준오',3,3,2,0,0,1],['최주형',3,3,1,0,0,1],['김택연',3,3,1,0,0,1],['니퍼트',2,1,0,0,1,0],['윤태호',3,3,0,0,0,1],
@@ -2754,9 +2759,34 @@ function clubMatchSummary(e){
 }
 // 이벤트 경기 상세: 이닝별 타석·초능력 → 타자·투수 요약 → 선발 라인업 순으로 한 카드에 담는다.
 function cmOutText(outs){return Math.floor(outs/3)+'.'+(outs%3);}
+// 타율·피안타율은 사이트의 다른 기록 표와 같이 세 자리 소수로 쓰고, 나눌 타수가 없으면 - 로 둔다.
+function cmAvgText(hits,atBats){
+  const ab=Number(atBats),h=Number(hits);
+  if(!(ab>0))return '-';
+  const avg=h/ab;
+  return avg>=1?'1.000':avg.toFixed(3).slice(1);
+}
+// 피안타율의 분모: 그 투수가 마운드에 있는 동안 상대한 타자 중 볼넷·사구·실책 출루를 뺀 타수.
+// 이닝별 타석 기록에서 그때의 투수를 따라가며 세므로 타자 표의 타수 합계와 저절로 맞는다.
+function cmPitcherAtBats(r,teamName){
+  const map={};
+  for(const inning of (r&&r.innings)||[]){
+    for(const half of inning.halves||[]){
+      if(S(half.team)===S(teamName))continue;
+      let pitcher=S((half.pitchers||[])[0]);
+      for(const play of half.plays||[]){
+        if(play.t==='pitcher'){pitcher=S(play.name);continue}
+        if(play.t||!S(play.b))continue;
+        if(['bb','hbp','err'].includes(S(play.s)))continue;
+        map[pitcher]=(map[pitcher]||0)+1;
+      }
+    }
+  }
+  return map;
+}
 function cmStatTable(heads,rows,total,nameCell){
   const cell=(value,index)=>`<td>${index===0?esc(value):value}</td>`;
-  return `<div class="recscroll"><table class="rec"><thead><tr>${heads.map(head=>`<th>${esc(head)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((value,index)=>`<td>${index===0?(nameCell?nameCell(value):esc(value)):value}</td>`).join('')}</tr>`).join('')}${total?`<tr class="cm-total">${total.map(cell).join('')}</tr>`:''}</tbody></table></div>`;
+  return `<div class="recscroll"><table class="rec cm-stat"><thead><tr>${heads.map(head=>`<th>${esc(head)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((value,index)=>`<td>${index===0?(nameCell?nameCell(value):esc(value)):value}</td>`).join('')}</tr>`).join('')}${total?`<tr class="cm-total">${total.map(cell).join('')}</tr>`:''}</tbody></table></div>`;
 }
 // 이벤트 경기(두파민 매치)의 타자 이름은 그 선수의 당일 기록 시트를 여는 버튼이 된다.
 // 기록은 CLUB_MATCH_RECORDS에만 있고 정규 시즌 개인통계에는 섞이지 않는다.
@@ -2806,13 +2836,18 @@ function cmBreakHTML(breaks,afterHalf){
 function cmBattingBlock(team,recordId){
   const total=['합계',0,0,0,0,0,0];
   team.rows.forEach(row=>{for(let i=1;i<7;i++)total[i]+=row[i];});
-  return `<div class="cm-team-hd">${esc(team.team)}</div>${cmStatTable(['선수','타석','타수','안타','볼넷','사구','삼진'],team.rows,total,name=>cmPlayerButton(recordId,team.team,name))}`;
+  const rows=team.rows.map(row=>[row[0],row[1],row[2],row[3],cmAvgText(row[3],row[2]),row[4],row[5],row[6]]);
+  const totalRow=['합계',total[1],total[2],total[3],cmAvgText(total[3],total[2]),total[4],total[5],total[6]];
+  return `<div class="cm-team-hd">${esc(team.team)}</div>${cmStatTable(['선수','타석','타수','안타','타율','볼넷','사구','삼진'],rows,totalRow,name=>cmPlayerButton(recordId,team.team,name))}`;
 }
-function cmPitchingBlock(team){
+function cmPitchingBlock(team,r){
+  const faced=cmPitcherAtBats(r,team.team);
   const total=['합계',cmOutText(team.rows.reduce((sum,row)=>sum+row[1],0)),0,0,0,0];
   team.rows.forEach(row=>{for(let i=2;i<6;i++)total[i]+=row[i];});
-  const rows=team.rows.map(row=>[row[0],cmOutText(row[1]),...row.slice(2)]);
-  return `<div class="cm-team-hd">${esc(team.team)}</div>${cmStatTable(['투수','이닝','피안타','볼넷','사구','탈삼진'],rows,total)}`;
+  const atBatsTotal=team.rows.reduce((sum,row)=>sum+(faced[S(row[0])]||0),0);
+  const rows=team.rows.map(row=>[row[0],cmOutText(row[1]),row[2],cmAvgText(row[2],faced[S(row[0])]||0),row[3],row[4],row[5]]);
+  const totalRow=['합계',total[1],total[2],cmAvgText(total[2],atBatsTotal),total[3],total[4],total[5]];
+  return `<div class="cm-team-hd">${esc(team.team)}</div>${cmStatTable(['투수','이닝','피안타','피안타율','볼넷','사구','탈삼진'],rows,totalRow)}`;
 }
 function cmLineupHTML(team,r,recordId){
   const nameCell=name=>cmHasBattingRecord(r,team.name,name)?cmPlayerButton(recordId,team.name,name):esc(name);
@@ -2828,7 +2863,7 @@ function cmBatterSheetHTML(){
   const row=summary?summary.row:null,teamName=summary?summary.team:askedTeam;
   const box=(value,label)=>`<div class="orderbox"><b>${S(value)===''?'—':esc(value)}</b><span>${label}</span></div>`;
   const stats=row
-    ?`<div class="cm-sum">${box(row[1],'타석')}${box(row[2],'타수')}${box(row[3],'안타')}${box(row[4],'볼넷')}${box(row[5],'사구')}${box(row[6],'삼진')}</div>`
+    ?`<div class="cm-sum">${box(row[1],'타석')}${box(row[2],'타수')}${box(row[3],'안타')}${box(cmAvgText(row[3],row[2]),'타율')}${box(row[4],'볼넷')}${box(row[5],'사구')}${box(row[6],'삼진')}</div>`
     :'<div class="note" style="margin-top:10px">타자 기록 표에 없는 선수예요. 이닝별 타석만 보여줘요.</div>';
   const list=plays.length
     ?`<ul class="cm-pa">${plays.map(play=>`<li${play.kind==='h'?' class="cm-hit"':play.kind==='k'?' class="cm-k"':''}><span class="cm-b">${play.inning}회${play.half}</span><span class="cm-r">${play.kind==='h'?`<b>${esc(play.result)}</b>`:esc(play.result)}</span><span class="cm-pit">투수 ${esc(play.pitcher||'—')}</span></li>`).join('')}</ul>`
@@ -2838,7 +2873,7 @@ function cmBatterSheetHTML(){
     <div class="sheethead"><div><b id="cm_batter_title">${esc(name)}</b><div class="sb">${esc(subtitle)} · 곰들의 모임 두파민 매치</div></div><button class="sheetclose" type="button" data-cmbatterclose aria-label="닫기">×</button></div>
     <div class="cm-sub" style="margin-top:16px">당일 기록</div>${stats}
     <div class="cm-sub">이닝별 타석</div>${list}
-    <div class="note">타수는 볼넷·사구·실책 출루를 뺀 수예요. 이 경기는 이벤트 경기라 정규 시즌 개인기록에는 들어가지 않아요.</div>
+    <div class="note">타수는 볼넷·사구·실책 출루를 뺀 수, 타율은 안타÷타수예요. 이 경기는 이벤트 경기라 정규 시즌 개인기록에는 들어가지 않아요.</div>
   </div></div>`;
 }
 // ESC로도 시트를 닫는다.
@@ -2866,7 +2901,7 @@ function clubMatchRecordHTML(e){
   return `<div class="dt"><div class="big2">${esc(r.finalScore)}</div><div class="sb">${esc(r.ending)}</div><div class="regular-detail"><div class="meta">${meta.map(([label,value])=>`<span>${label}</span><span>${esc(value)}</span>`).join('')}</div></div>${scoreboard}`
     +(inningDetail?`<div class="cm-sub">이닝별 기록</div>${inningDetail}`:'')
     +(r.batting?`<div class="cm-sub">타자 기록</div>${r.batting.map(team=>cmBattingBlock(team,recordId)).join('')}`:'')
-    +(r.pitching?`<div class="cm-sub">투수 기록</div>${r.pitching.map(cmPitchingBlock).join('')}`:'')
+    +(r.pitching?`<div class="cm-sub">투수 기록</div>${r.pitching.map(team=>cmPitchingBlock(team,r)).join('')}`:'')
     +`<div class="cm-sub">선발 라인업</div><div class="cm-lineups">${r.teams.map(team=>cmLineupHTML(team,r,recordId)).join('')}</div><div class="note">${esc(r.note)}</div></div>`;
 }
 function calendarIconSVG(symbol){
