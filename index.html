@@ -970,6 +970,15 @@ html.fa-modal-open{overflow:hidden}
 .cm-lineup .rec td:nth-child(2){text-align:left}
 .cm-lineup .rec th:nth-child(3),.cm-lineup .rec td:nth-child(3){text-align:left;font-weight:600;color:var(--sub)}
 .cm-chg-line{margin-top:5px;font-size:11px;color:var(--sub)}
+/* 이벤트 경기(두파민 매치) 타자 이름: 누르면 그 선수의 당일 타석 기록 시트가 열린다. */
+.cm-player{font-weight:800;text-align:left}
+.cm-pa button.cm-b{border:0;background:none;padding:0;font:inherit;font-weight:800;color:var(--navy);cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
+.cm-pa button.cm-b:hover,.cm-pa button.cm-b:focus-visible{text-decoration-color:var(--acc)}
+.cm-pa .cm-pit{flex:0 0 auto;font-size:11.5px;font-weight:600;color:var(--sub)}
+.cm-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.cm-batter-sheet .cm-pa{margin-top:6px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+@media(max-width:520px){.cm-sum{gap:6px}}
+@media(hover:hover){.cm-pa button.cm-b:hover{color:var(--acc)}}
 </style>
 </head>
 
@@ -2741,28 +2750,59 @@ function clubMatchSummary(e){
 }
 // 이벤트 경기 상세: 이닝별 타석·초능력 → 타자·투수 요약 → 선발 라인업 순으로 한 카드에 담는다.
 function cmOutText(outs){return Math.floor(outs/3)+'.'+(outs%3);}
-function cmStatTable(heads,rows,total){
+function cmStatTable(heads,rows,total,nameCell){
   const cell=(value,index)=>`<td>${index===0?esc(value):value}</td>`;
-  return `<div class="recscroll"><table class="rec"><thead><tr>${heads.map(head=>`<th>${esc(head)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(cell).join('')}</tr>`).join('')}${total?`<tr class="cm-total">${total.map(cell).join('')}</tr>`:''}</tbody></table></div>`;
+  return `<div class="recscroll"><table class="rec"><thead><tr>${heads.map(head=>`<th>${esc(head)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((value,index)=>`<td>${index===0?(nameCell?nameCell(value):esc(value)):value}</td>`).join('')}</tr>`).join('')}${total?`<tr class="cm-total">${total.map(cell).join('')}</tr>`:''}</tbody></table></div>`;
 }
-function cmPlayHTML(play){
+// 이벤트 경기(두파민 매치)의 타자 이름은 그 선수의 당일 기록 시트를 여는 버튼이 된다.
+// 기록은 CLUB_MATCH_RECORDS에만 있고 정규 시즌 개인통계에는 섞이지 않는다.
+let cmBatterSheet=null;
+function cmPlayerButton(recordId,team,name,cls){
+  return `<button type="button" class="playerlink cm-player${cls?' '+cls:''}" data-cmbatter="${esc(name)}" data-cmteam="${esc(team)}" data-cmrecord="${esc(recordId)}" aria-label="${esc(name)} 당일 기록 보기">${esc(name)}</button>`;
+}
+function cmBattingSummary(r,teamName,name){
+  for(const block of (r&&r.batting)||[]){
+    if(teamName&&S(block.team)!==teamName)continue;
+    const row=(block.rows||[]).find(item=>S(item[0])===name);
+    if(row)return {team:S(block.team),row};
+  }
+  return null;
+}
+// 한 타자의 당일 타석을 이닝·투수와 함께 모은다. 투수 교체 항목 뒤부터는 바뀐 투수로 센다.
+function cmPlateAppearances(r,teamName,name){
+  const list=[];
+  for(const inning of (r&&r.innings)||[]){
+    (inning.halves||[]).forEach((half,index)=>{
+      if(teamName&&S(half.team)!==teamName)return;
+      let pitcher=S((half.pitchers||[])[0]);
+      for(const play of half.plays||[]){
+        if(play.t==='pitcher'){pitcher=S(play.name);continue}
+        if(play.t||S(play.b)!==name)continue;
+        list.push({inning:inning.no,half:index===0?'초':'말',result:S(play.r),kind:S(play.s),pitcher});
+      }
+    });
+  }
+  return list;
+}
+function cmHasBattingRecord(r,teamName,name){return !!cmBattingSummary(r,teamName,name)||cmPlateAppearances(r,teamName,name).length>0;}
+function cmPlayHTML(play,teamName,recordId){
   if(play.t==='pitcher')return `<li class="cm-chg">투수 교체 · <b>${esc(play.name)}</b></li>`;
   if(play.t==='ability')return `<li class="cm-power"><span class="cm-power-tag">초능력 · ${esc(play.team)}</span><span><b>${esc(play.name)}</b> · ${esc(play.desc)}</span></li>`;
   const kind=play.s==='h'?' class="cm-hit"':play.s==='k'?' class="cm-k"':'';
-  return `<li${kind}><span class="cm-b">${esc(play.b)}</span><span class="cm-r">${play.s==='h'?'<b>'+esc(play.r)+'</b>':esc(play.r)}</span></li>`;
+  return `<li${kind}>${cmPlayerButton(recordId,teamName,play.b,'cm-b')}<span class="cm-r">${play.s==='h'?'<b>'+esc(play.r)+'</b>':esc(play.r)}</span></li>`;
 }
-function cmHalfHTML(half,inningNo,top,homeName,awayName){
+function cmHalfHTML(half,inningNo,top,homeName,awayName,recordId){
   const fieldTeam=half.team===homeName?awayName:homeName;
-  return `<div class="cm-inning"><div class="cm-inning-hd">${inningNo}회${top?'초':'말'} · ${esc(half.team)} 공격<span class="cm-pit">${esc(fieldTeam)} 투수 ${esc(half.pitchers.join(' → '))}</span></div><ul class="cm-pa">${half.plays.map(cmPlayHTML).join('')}</ul></div>`;
+  return `<div class="cm-inning"><div class="cm-inning-hd">${inningNo}회${top?'초':'말'} · ${esc(half.team)} 공격<span class="cm-pit">${esc(fieldTeam)} 투수 ${esc(half.pitchers.join(' → '))}</span></div><ul class="cm-pa">${half.plays.map(play=>cmPlayHTML(play,half.team,recordId)).join('')}</ul></div>`;
 }
 // 이닝과 이닝 사이에 일어난 이벤트는 어느 공격에도 넣지 않고 독립 카드로 세운다.
 function cmBreakHTML(breaks,afterHalf){
   return (breaks||[]).filter(item=>item.afterHalf===afterHalf).map(item=>`<div class="cm-break"><span class="cm-break-tag">이벤트</span><span class="cm-break-title">${esc(item.title)}</span>${item.detail?`<span class="cm-break-sep" aria-hidden="true">·</span><span class="cm-break-desc">${esc(item.detail)}</span>`:''}</div>`).join('');
 }
-function cmBattingBlock(team){
+function cmBattingBlock(team,recordId){
   const total=['합계',0,0,0,0,0,0];
   team.rows.forEach(row=>{for(let i=1;i<7;i++)total[i]+=row[i];});
-  return `<div class="cm-team-hd">${esc(team.team)}</div>${cmStatTable(['선수','타석','타수','안타','볼넷','사구','삼진'],team.rows,total)}`;
+  return `<div class="cm-team-hd">${esc(team.team)}</div>${cmStatTable(['선수','타석','타수','안타','볼넷','사구','삼진'],team.rows,total,name=>cmPlayerButton(recordId,team.team,name))}`;
 }
 function cmPitchingBlock(team){
   const total=['합계',cmOutText(team.rows.reduce((sum,row)=>sum+row[1],0)),0,0,0,0];
@@ -2770,9 +2810,39 @@ function cmPitchingBlock(team){
   const rows=team.rows.map(row=>[row[0],cmOutText(row[1]),...row.slice(2)]);
   return `<div class="cm-team-hd">${esc(team.team)}</div>${cmStatTable(['투수','이닝','피안타','볼넷','사구','탈삼진'],rows,total)}`;
 }
-function cmLineupHTML(team){
-  return `<div class="cm-lineup"><div class="cm-team-hd">${esc(team.name)}</div><table class="rec"><tbody>${team.players.map(([order,name,position])=>`<tr><td>${order}</td><td>${esc(name)}</td><td>${esc(position)}</td></tr>`).join('')}</tbody></table>${team.subs&&team.subs.length?`<div class="cm-chg-line">교체 출전 · ${team.subs.map(esc).join(', ')}</div>`:''}</div>`;
+function cmLineupHTML(team,r,recordId){
+  const nameCell=name=>cmHasBattingRecord(r,team.name,name)?cmPlayerButton(recordId,team.name,name):esc(name);
+  return `<div class="cm-lineup"><div class="cm-team-hd">${esc(team.name)}</div><table class="rec"><tbody>${team.players.map(([order,name,position])=>`<tr><td>${order}</td><td>${nameCell(name)}</td><td>${esc(position)}</td></tr>`).join('')}</tbody></table>${team.subs&&team.subs.length?`<div class="cm-chg-line">교체 출전 · ${team.subs.map(name=>nameCell(name)).join(', ')}</div>`:''}</div>`;
 }
+// 타자 이름을 눌렀을 때: 당일 요약(타석·타수·안타·볼넷·사구·삼진)과 이닝별 타석·상대 투수를 한 시트에 보여준다.
+function cmBatterSheetHTML(){
+  if(!cmBatterSheet)return '';
+  const r=CLUB_MATCH_RECORDS[S(cmBatterSheet.id)];
+  if(!r)return '';
+  const name=S(cmBatterSheet.name),askedTeam=S(cmBatterSheet.team);
+  const summary=cmBattingSummary(r,askedTeam,name),plays=cmPlateAppearances(r,askedTeam,name);
+  const row=summary?summary.row:null,teamName=summary?summary.team:askedTeam;
+  const box=(value,label)=>`<div class="orderbox"><b>${S(value)===''?'—':esc(value)}</b><span>${label}</span></div>`;
+  const stats=row
+    ?`<div class="cm-sum">${box(row[1],'타석')}${box(row[2],'타수')}${box(row[3],'안타')}${box(row[4],'볼넷')}${box(row[5],'사구')}${box(row[6],'삼진')}</div>`
+    :'<div class="note" style="margin-top:10px">타자 기록 표에 없는 선수예요. 이닝별 타석만 보여줘요.</div>';
+  const list=plays.length
+    ?`<ul class="cm-pa">${plays.map(play=>`<li${play.kind==='h'?' class="cm-hit"':play.kind==='k'?' class="cm-k"':''}><span class="cm-b">${play.inning}회${play.half}</span><span class="cm-r">${play.kind==='h'?`<b>${esc(play.result)}</b>`:esc(play.result)}</span><span class="cm-pit">투수 ${esc(play.pitcher||'—')}</span></li>`).join('')}</ul>`
+    :'<div class="note" style="margin-top:10px">이 경기에서 잡힌 타석이 없어요.</div>';
+  const subtitle=[teamName,r.date,r.time].filter(Boolean).join(' · ');
+  return `<div class="sheetback" data-cmbatterback><div class="sheet cm-batter-sheet" role="dialog" aria-modal="true" aria-labelledby="cm_batter_title"><div class="sheetbar"></div>
+    <div class="sheethead"><div><b id="cm_batter_title">${esc(name)}</b><div class="sb">${esc(subtitle)} · 곰들의 모임 두파민 매치</div></div><button class="sheetclose" type="button" data-cmbatterclose aria-label="닫기">×</button></div>
+    <div class="cm-sub" style="margin-top:16px">당일 기록</div>${stats}
+    <div class="cm-sub">이닝별 타석</div>${list}
+    <div class="note">타수는 볼넷·사구·실책 출루를 뺀 수예요. 이 경기는 이벤트 경기라 정규 시즌 개인기록에는 들어가지 않아요.</div>
+  </div></div>`;
+}
+// ESC로도 시트를 닫는다.
+document.addEventListener('keydown',ev=>{
+  if(ev.key!=='Escape'||ev.isComposing||!cmBatterSheet)return;
+  ev.preventDefault();
+  const y=scrollY;cmBatterSheet=null;route2();scrollTo(0,y);
+});
 function clubMatchRecordHTML(e){
   const r=CLUB_MATCH_RECORDS[S(e&&e.id)];
   if(!r)return '';
@@ -2787,12 +2857,13 @@ function clubMatchRecordHTML(e){
   ].filter(([,value])=>!!S(value));
   const innings=away.runs.map((_,index)=>index+1);
   const scoreboard=`<div class="recscroll" style="margin-top:12px"><table class="rec" style="min-width:340px"><thead><tr><th>팀</th>${innings.map(inning=>`<th>${inning}</th>`).join('')}<th>R</th></tr></thead><tbody>${r.teams.map(team=>`<tr${team.bears?' class="me"':''}><td>${esc(team.name)}</td>${team.runs.map(runs=>`<td>${runs}</td>`).join('')}<td><b>${team.runs.reduce((sum,runs)=>sum+runs,0)}</b></td></tr>`).join('')}</tbody></table></div>`;
-  const inningDetail=(r.innings||[]).map(inning=>inning.halves.map((half,index)=>cmHalfHTML(half,inning.no,index===0,home.name,away.name)+cmBreakHTML(inning.breaks,index)).join('')).join('');
+  const recordId=S(e&&e.id);
+  const inningDetail=(r.innings||[]).map(inning=>inning.halves.map((half,index)=>cmHalfHTML(half,inning.no,index===0,home.name,away.name,recordId)+cmBreakHTML(inning.breaks,index)).join('')).join('');
   return `<div class="dt"><div class="big2">${esc(r.finalScore)}</div><div class="sb">${esc(r.ending)}</div><div class="regular-detail"><div class="meta">${meta.map(([label,value])=>`<span>${label}</span><span>${esc(value)}</span>`).join('')}</div></div>${scoreboard}`
     +(inningDetail?`<div class="cm-sub">이닝별 기록</div>${inningDetail}`:'')
-    +(r.batting?`<div class="cm-sub">타자 기록</div>${r.batting.map(cmBattingBlock).join('')}`:'')
+    +(r.batting?`<div class="cm-sub">타자 기록</div>${r.batting.map(team=>cmBattingBlock(team,recordId)).join('')}`:'')
     +(r.pitching?`<div class="cm-sub">투수 기록</div>${r.pitching.map(cmPitchingBlock).join('')}`:'')
-    +`<div class="cm-sub">선발 라인업</div><div class="cm-lineups">${r.teams.map(cmLineupHTML).join('')}</div><div class="note">${esc(r.note)}</div></div>`;
+    +`<div class="cm-sub">선발 라인업</div><div class="cm-lineups">${r.teams.map(team=>cmLineupHTML(team,r,recordId)).join('')}</div><div class="note">${esc(r.note)}</div></div>`;
 }
 function calendarIconSVG(symbol){
   const shapes={
@@ -3232,7 +3303,7 @@ function home(){
   <h2>${sd.getMonth()+1}월 ${sd.getDate()}일 (${'일월화수목금토'[sd.getDay()]}) 일정</h2>
   ${rescheduleArrivalsHTML(sel)}<div class="card">${evs.length?evs.map(evRow).join(''):'<div class="empty">일정이 없습니다.</div>'}</div>
   ${homeNearMilestonesHTML()}</section></div>
-  <div class="foot">${isOwner?'<a href="#/admin">관리자</a> · <a href="#/players">선수 관리</a>':''}</div>${gameBatterSheetHTML()}`;
+  <div class="foot">${isOwner?'<a href="#/admin">관리자</a> · <a href="#/players">선수 관리</a>':''}</div>${gameBatterSheetHTML()}${cmBatterSheetHTML()}`;
 }
 
 let stYear=TODAY.getFullYear();
@@ -8091,6 +8162,8 @@ document.addEventListener('input',ev=>{if(ev.target.matches('[data-careerinput]'
 document.addEventListener('keydown',ev=>{
   if(ev.key!=='Enter'&&ev.key!==' ')return;
   const card=ev.target?.closest?.('.ev.tap[data-x]');if(!card)return;
+  // 카드 안의 버튼은 자기 클릭을 따로 처리한다(키보드 Enter로 카드가 같이 열리지 않게).
+  if(ev.target?.closest?.('button,a,input,select,textarea'))return;
   ev.preventDefault();card.click();
 });
 document.addEventListener('click',ev=>{
@@ -8108,7 +8181,7 @@ document.addEventListener('click',ev=>{
    else return;
    const y=scrollY;route2();scrollTo(0,y);return;
   }
-  const t=ev.target.closest('[data-careerpitchdetail],[data-careerpitchclose],[data-careerpitchback],[data-recordscope],[data-pmilestone],[data-pmilestonescope],[data-pmilestoneclose],[data-pmilestoneback],[data-mileopen],[data-mileclose],#mile_save,#mile_save_top,#mile_import,#mile_copycareer,[data-milescope],[data-milerole],[data-milemetric],[data-calfilter],[data-d],[data-m],[data-t],[data-x],[data-sort],[data-osort],[data-oppkind],[data-oppsort-pitch],[data-player],[data-sheetclose],[data-sheetback],[data-gamebatter],[data-gameclose],[data-gameback],[data-opphist],[data-oppdetail-stat],[data-opppitchstat],[data-oppclose],[data-oppback],[data-rkind],[data-rptab],[data-rbtab],[data-sdimension],[data-svalue],[data-rleague],[data-hstat],[data-phretry],[data-sstat],[data-pstat],[data-prole],[data-rseason],[data-rpoststage],[data-rperiod],[data-rmonth],[data-rweek],[data-orderhist],[data-ordergame],[data-defenseretry],[data-defensepos],[data-ryear],[data-syear],[data-aroster],[data-aeduroster],[data-ad],[data-am],[data-hrdel],[data-edit],[data-del],[data-hide-auto],[data-restore-auto],#admin_search_btn,#admin_search_clear,#admin_all,#admin_new,#admin_back,#addhr,#save,#saveroster,#saveeduroster,#cancel,#login,#logout');if(!t)return;
+  const t=ev.target.closest('[data-careerpitchdetail],[data-careerpitchclose],[data-careerpitchback],[data-recordscope],[data-pmilestone],[data-pmilestonescope],[data-pmilestoneclose],[data-pmilestoneback],[data-mileopen],[data-mileclose],#mile_save,#mile_save_top,#mile_import,#mile_copycareer,[data-milescope],[data-milerole],[data-milemetric],[data-calfilter],[data-d],[data-m],[data-t],[data-x],[data-sort],[data-osort],[data-oppkind],[data-oppsort-pitch],[data-player],[data-sheetclose],[data-sheetback],[data-gamebatter],[data-gameclose],[data-gameback],[data-cmbatter],[data-cmbatterclose],[data-cmbatterback],[data-opphist],[data-oppdetail-stat],[data-opppitchstat],[data-oppclose],[data-oppback],[data-rkind],[data-rptab],[data-rbtab],[data-sdimension],[data-svalue],[data-rleague],[data-hstat],[data-phretry],[data-sstat],[data-pstat],[data-prole],[data-rseason],[data-rpoststage],[data-rperiod],[data-rmonth],[data-rweek],[data-orderhist],[data-ordergame],[data-defenseretry],[data-defensepos],[data-ryear],[data-syear],[data-aroster],[data-aeduroster],[data-ad],[data-am],[data-hrdel],[data-edit],[data-del],[data-hide-auto],[data-restore-auto],#admin_search_btn,#admin_search_clear,#admin_all,#admin_new,#admin_back,#addhr,#save,#saveroster,#saveeduroster,#cancel,#login,#logout');if(!t)return;
   if(!isOwner&&(t.dataset.edit||t.dataset.del||['save','saveroster','saveeduroster','admin_new','addhr'].includes(t.id)))return;
   const keep=()=>{const historyTop=document.querySelector('.historybox')?.scrollTop;const y=scrollY,left=document.querySelector('.opp-scroll,.record-scroll')?.scrollLeft;route2();const scroller=document.querySelector('.opp-scroll,.record-scroll');if(scroller&&left!==undefined)scroller.scrollLeft=left;const history=document.querySelector('.historybox');if(history&&historyTop!==undefined)history.scrollTop=historyTop;scrollTo(0,y)};
   if(t.dataset.careerpitchdetail!==undefined){if(['g','w','l','s','h','cg','sho'].includes(t.dataset.careerpitchdetail)){careerPitchDetailStat=careerPitchDetailStat===t.dataset.careerpitchdetail?null:t.dataset.careerpitchdetail;keep()}}
@@ -8142,6 +8215,12 @@ document.addEventListener('click',ev=>{
   }
   else if(t.dataset.gameclose!==undefined){gameBatterSheet=null;keep()}
   else if(t.dataset.gameback!==undefined&&ev.target===t){gameBatterSheet=null;keep()}
+  else if(t.dataset.cmbatter!==undefined){
+    cmBatterSheet={id:S(t.dataset.cmrecord),name:S(t.dataset.cmbatter),team:S(t.dataset.cmteam)};
+    keep()
+  }
+  else if(t.dataset.cmbatterclose!==undefined){cmBatterSheet=null;keep()}
+  else if(t.dataset.cmbatterback!==undefined&&ev.target===t){cmBatterSheet=null;keep()}
   else if(t.dataset.opppitchstat!==undefined){
     if(oppHistorySheet?.stat!=='pitcher')return;
     const key=t.dataset.opppitchstat;
