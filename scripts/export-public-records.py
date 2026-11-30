@@ -314,17 +314,28 @@ def export(html, destination, full=False, today=None, allow_shrink=False, keep_s
                 'refresh': {'mode': mode, 'lastFullRefresh': (now if mode == 'full' else last_full).isoformat(), 'liveDays': LIVE_DAYS, 'reconcileDays': RECONCILE_DAYS},
                 'generatedAt': now.isoformat()}
     schedules = build_schedules(records, today, manifest['generatedAt'])
+    repaired = []
     for name, data in objects.items():
-        if not (root / name).exists():
-            (root / name).write_bytes(data)
+        path = root / name
+        # A shard is named after its content digest, so a file carrying this name holds
+        # exactly these bytes. Skipping an existing file is only safe while that is true:
+        # a file edited by hand kept its old name, the manifest went on to list the digest
+        # read from the project, and from then on every run failed to verify the archive
+        # (55 MB full re-read) while the site refused the shard and dropped that table.
+        if path.exists():
+            if hashlib.sha256(path.read_bytes()).hexdigest() == hashlib.sha256(data).hexdigest():
+                continue
+            repaired.append(name)
+        path.write_bytes(data)
     write_atomic(root / 'schedules.json', encode(schedules))
     write_atomic(root / 'manifest.json', encode(manifest))
     pruned, freed = ([], 0) if keep_stale else prune_stale(root, set(objects))
-    print('Published archive: %d shards, %d bytes; read %.1f MB in %d requests from Supabase (%s).'
-          % (len(objects), sum(map(len, objects.values())), dl.bytes / 1048576, dl.requests, mode))
+    print('Published archive: %d shards, %d bytes; read %.1f MB in %d requests from Supabase (%s)%s.'
+          % (len(objects), sum(map(len, objects.values())), dl.bytes / 1048576, dl.requests, mode,
+             ', %d shard files repaired' % len(repaired) if repaired else ''))
     if pruned:
         print('Removed %d stale shard files (%.1f MB) no longer listed in the manifest.' % (len(pruned), freed / 1048576))
-    return {'mode': mode, 'bytes': dl.bytes, 'requests': dl.requests, 'tables': stats, 'kv': len(records['kv']), 'pruned': pruned}
+    return {'mode': mode, 'bytes': dl.bytes, 'requests': dl.requests, 'tables': stats, 'kv': len(records['kv']), 'pruned': pruned, 'repaired': repaired}
 
 
 if __name__ == '__main__':

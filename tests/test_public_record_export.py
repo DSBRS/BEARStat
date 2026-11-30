@@ -298,6 +298,28 @@ class ExportTests(unittest.TestCase):
         result = self.run_export(now=NOW + datetime.timedelta(days=1))
         self.assertEqual(result['mode'], 'full')
         self.assertEqual(self.manifest()['tables']['events']['count'], 25)
+        self.assertEqual(result['repaired'], [shard.name])
+        self.assertNotEqual(shard.read_bytes(), b'[]')
+        for table in self.manifest()['tables'].values():
+            for entry in table['shards']:
+                data = (self.out / entry['file']).read_bytes()
+                self.assertEqual(hashlib.sha256(data).hexdigest(), entry['sha256'])
+
+    def test_hand_edited_shard_that_kept_its_name_is_rewritten(self):
+        """A file edited by hand keeps its old name while the manifest lists the digest
+        read from the project; the next export must publish the project's bytes under
+        that name instead of leaving the two in conflict."""
+        self.run_export()
+        entry = self.manifest()['tables']['events']['shards'][0]
+        path = self.out / entry['file']
+        rows = json.loads(path.read_text())
+        rows[0]['body']['opp'] = 'HAND'
+        path.write_bytes(json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode())
+        result = self.run_export(now=NOW + datetime.timedelta(days=1), today=TODAY + datetime.timedelta(days=1))
+        self.assertIn(entry['file'], result['repaired'])
+        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), entry['sha256'])
+        self.assertNotIn(b'HAND', path.read_bytes())
+        self.assertEqual(self.manifest()['tables']['events']['count'], 25)
 
 
 if __name__ == '__main__':
