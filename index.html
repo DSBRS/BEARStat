@@ -3481,8 +3481,9 @@ async function requestDefenseSource(event,details=false,force=false){
  else{params.set('defenseDate',S(event.date));params.set('opp',S(event.opp));params.set('headerNo',String(+event.headerNo||0));}
  try{
   await loadStaticDefense();
-  const staticBody=STATIC_DEFENSE_CACHE.get(S(resolved.kboGameId));
-  const b=!details&&staticBody?staticBody:await relayJSON(SUPABASE_URL+'/functions/v1/kbo-relay?'+params,90000,'background','defense:'+key+':'+details);
+  const staticBody=STATIC_DEFENSE_CACHE.get(S(resolved.kboGameId)),servedByStatic=!details&&!!staticBody;
+  if(!servedByStatic&&!relayRemoteAllowed(S(resolved.kboGameId))){state.at=Date.now();return;}
+  const b=servedByStatic?staticBody:await relayJSON(SUPABASE_URL+'/functions/v1/kbo-relay?'+params,90000,'background','defense:'+key+':'+details);
   if(b.schemaVersion!==1||b.source!=='kbo'||!Array.isArray(b.errors)||!Array.isArray(b.fielders)||!/^\d{8}[A-Z]{4}\d$/.test(S(b.gameId)))throw Error('실책 조회 기능 업데이트가 필요합니다');
   if(S(b.gameId).slice(0,8)!==S(event.date).replaceAll('-',''))throw Error('실책 경기 날짜 불일치');
   const keep=saved?.detailsReady&&!b.detailsReady?{records:saved.records,detailsReady:true}:{};
@@ -3503,6 +3504,7 @@ async function loadDefenseErrorRelays(name,rows){
  for(const row of targetRows){
   const id=S(row.event?.kboGameId);
   if(id&&SITUATION_RELAY_CACHE.has(id))continue;
+  if(!relayRemoteAllowed(id))continue;
   requestDefenseSource(row.event,true);
  }
  if(recBatTab==='defense')rerender();
@@ -4206,6 +4208,19 @@ async function loadStaticDefense(){
 }
 const relayPlayerKey=(id,name,role)=>JSON.stringify([id,name,role]);
 function cachedPlayerRelay(id,name,role){const game=Repo.all().find(e=>e.kboGameId===id);if(isLiveGame(game))return game.kbo?.liveRelay||null;return SITUATION_RELAY_CACHE.get(id)||RELAY_PLAYER_CACHE.get(relayPlayerKey(id,name,role));}
+function relayGameEvent(id){return Repo.all().find(e=>S(e.kboGameId)===S(id))||null;}
+// Static data first: a relay is asked from Supabase only for a game that can still change
+// (in progress, or not finished yet) and only after data/kbo-relay-*.json had its chance.
+// Every finished game either sits in the per-year static relay file or never had a relay at
+// all, so asking the server again only spent the project's egress for an answer already held.
+function relayRemoteAllowed(id){
+ if(isOwner)return true;
+ const game=relayGameEvent(id);
+ if(!game)return false;
+ if(isLiveGame(game))return true;
+ if(isCancelled(game)||hasScore(game))return false;
+ return S(game.date)<=TS;
+}
 const RELAY_REQUEST_QUEUE=[];let relayRequestsActive=0,relayBackgroundActive=0;
 function relayRequest(task,priority='interactive',requestKey=''){
  return new Promise((resolve,reject)=>{RELAY_REQUEST_QUEUE.push({task,resolve,reject,priority,requestKey});pumpRelayRequests()});
@@ -4247,7 +4262,7 @@ const RELAY_BATCH_INFLIGHT=new Map();
 async function primePlayerRelay(ids,name,role,priority='interactive'){
  ids=[...new Set(ids)];
  await primeStaticRelays(ids);
- const missing=ids.filter(id=>!cachedPlayerRelay(id,name,role));
+ const missing=ids.filter(id=>!cachedPlayerRelay(id,name,role)&&relayRemoteAllowed(id));
  for(let i=0;i<missing.length;i+=100){
   const chunk=missing.slice(i,i+100),query=new URLSearchParams({gameIds:chunk.join(','),player:name,role});
   const key=JSON.stringify([name,role,[...chunk].sort()]);
@@ -4264,7 +4279,11 @@ async function primePlayerRelay(ids,name,role,priority='interactive'){
  }
 }
 async function readSituationRelay(id,name,role,priority='interactive',force=false){
- if(!force&&!cachedPlayerRelay(id,name,role)){
+ // A forced re-read can only talk to the server for a game that can still change; for a
+ // finished game the static per-year file is the only source and a cached relay is enough.
+ const remote=relayRemoteAllowed(id);
+ if(!remote)force=false;
+ if(!remote||!cachedPlayerRelay(id,name,role)){
   await loadStaticRelayYear(String(id||'').slice(0,4));
  }
  const existing=cachedPlayerRelay(id,name,role);if(!force&&existing&&(SITUATION_RELAY_CACHE.has(id)||!((situationHistoryStat==='rbi'||playerHistoryStat==='rbi')&&(existing.validationVersion||0)<5)))return existing;
@@ -4274,6 +4293,7 @@ async function readSituationRelay(id,name,role,priority='interactive',force=fals
 }
 async function fetchSituationRelay(id,name,role,priority='interactive',force=false){
  const existing=cachedPlayerRelay(id,name,role);if(!force&&existing&&(SITUATION_RELAY_CACHE.has(id)||!((situationHistoryStat==='rbi'||playerHistoryStat==='rbi')&&(existing.validationVersion||0)<5)))return existing;
+ if(!relayRemoteAllowed(id))throw Error('저장된 중계 기록이 없는 경기');
  const b=await relayJSON(SUPABASE_URL+'/functions/v1/kbo-relay?gameId='+encodeURIComponent(id),90000,priority,'game:'+id);
  if(b.schemaVersion!==1||b.gameId!==id||!Array.isArray(b.plays))throw Error('응답 기록 형식 또는 경기 ID 불일치');
  SITUATION_RELAY_CACHE.set(id,b);return b;
@@ -6706,16 +6726,16 @@ function scheduleSacrificeFlies({games:requestedGames=null,includePH=true}={}){
  const needs=e=>(e.batting||[]).some(p=>OPS_FIELDS.some(key=>opsBattingLine(e,p)[key]===null)||battingDoublePlays(p,e)===null)||includePH&&(e.batting||[]).some(p=>/^타/.test(S(p.position).trim())&&!pinchHitFirstPlay(e,p.name,cachedPlayerRelay(e.kboGameId,p.name,'hitter')));
  const scopeIds=[...new Set(eligible.map(e=>e.kboGameId))].sort(),key=(includePH?'ph+sf:':'sf:')+scopeIds.join(',');if(!scopeIds.length)return;
  const prior=SACRIFICE_FLY_JOBS.get(key);if(prior?.running||prior&&Date.now()-prior.at<60000)return;
- const needed=eligible.filter(needs);if(!needed.length)return;
+ const needed=eligible.filter(e=>needs(e)&&relayRemoteAllowed(e.kboGameId));if(!needed.length)return;
  const ids=[...new Set(needed.map(e=>e.kboGameId))].sort();
  const job={running:true,at:Date.now(),done:0,total:0};SACRIFICE_FLY_JOBS.set(key,job);
  Promise.resolve().then(async()=>{
   // The per-year static relay file answers most games without a server round trip and is the only source while the Supabase relay is unavailable.
   try{await primeStaticRelays(ids)}catch{}
-  const queued=eligible.filter(needs),queuedIds=[...new Set(queued.map(e=>e.kboGameId))].sort();
+  const queued=eligible.filter(e=>needs(e)&&relayRemoteAllowed(e.kboGameId)),queuedIds=[...new Set(queued.map(e=>e.kboGameId))].sort();
   if(queuedIds.length<ids.length)rerender();
   for(let i=0;i<queuedIds.length;i+=40){const chunk=queuedIds.slice(i,i+40);try{const query=new URLSearchParams({select:'key,body',key:'in.('+chunk.map(id=>'kbo_relay_'+id).join(',')+')'}),rows=await relayJSON(SUPABASE_URL+'/rest/v1/kv?'+query,20000,'background','sf-cache:'+chunk.join(','));for(const row of rows){const b=row.body;if(b?.schemaVersion===1&&chunk.includes(b.gameId)&&Array.isArray(b.plays))SITUATION_RELAY_CACHE.set(b.gameId,b);}}catch{} }
-  const missing=eligible.filter(needs);job.total=missing.length;rerender();let next=0;
+  const missing=eligible.filter(e=>needs(e)&&relayRemoteAllowed(e.kboGameId));job.total=missing.length;rerender();let next=0;
   await Promise.all(Array.from({length:2},async()=>{while(next<missing.length){const e=missing[next++];try{await readSituationRelay(e.kboGameId,'','hitter','background',true);}catch{}job.done++;rerender();}}));
  }).catch(()=>{}).finally(()=>{job.running=false;job.at=Date.now();rerender();});
 }
