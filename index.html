@@ -6727,7 +6727,7 @@ function scheduleSacrificeFlies({games:requestedGames=null,includePH=true}={}){
  const needs=e=>(e.batting||[]).some(p=>OPS_FIELDS.some(key=>opsBattingLine(e,p)[key]===null)||battingDoublePlays(p,e)===null)||includePH&&(e.batting||[]).some(p=>/^타/.test(S(p.position).trim())&&!pinchHitFirstPlay(e,p.name,cachedPlayerRelay(e.kboGameId,p.name,'hitter')));
  const scopeIds=[...new Set(eligible.map(e=>e.kboGameId))].sort(),key=(includePH?'ph+sf:':'sf:')+scopeIds.join(',');if(!scopeIds.length)return;
  const prior=SACRIFICE_FLY_JOBS.get(key);if(prior?.running||prior&&Date.now()-prior.at<60000)return;
- const needed=eligible.filter(e=>needs(e)&&relayRemoteAllowed(e.kboGameId));if(!needed.length)return;
+ const needed=eligible.filter(needs);if(!needed.length)return;
  const ids=[...new Set(needed.map(e=>e.kboGameId))].sort();
  const job={running:true,at:Date.now(),done:0,total:0};SACRIFICE_FLY_JOBS.set(key,job);
  Promise.resolve().then(async()=>{
