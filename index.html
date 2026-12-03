@@ -3238,10 +3238,10 @@ async function publishFeatureAnnouncement(){
  finally{s.busy=false;refreshPushSettings()}
 }
 let scheduleSearch='',scheduleSearchDraft='',scheduleSearchLimit=30,scheduleSearchCategory='all';
-const SCHEDULE_SEARCH_CATEGORIES=[['all','전체'],['kbo','KBO'],['post','포스트시즌'],['futures','퓨처스리그'],['edu','교육리그'],['national','국가대표'],['handball','핸드볼'],['club','구단 행사'],['fan','팬 행사'],['media','방송·라디오'],['ticket','티켓팅'],['etc','기타']];
+const SCHEDULE_SEARCH_CATEGORIES=[['all','전체'],['kbo','정규시즌'],['preseason','시범경기'],['post','포스트시즌'],['futures','퓨처스리그'],['edu','교육리그'],['national','국가대표'],['handball','핸드볼'],['club','구단 행사'],['fan','팬 행사'],['media','방송·라디오'],['ticket','티켓팅'],['etc','기타']];
 function scheduleSearchCategoryKey(event){
  const type=S(event&&event.type);
- if(type==='kbo')return S(event.stage)?'post':'kbo';
+ if(type==='kbo'){const stage=S(event.stage);return stage?(stage.includes('시범')?'preseason':'post'):'kbo'}
  if(type==='national'||(event&&event.notificationCategory==='national'))return 'national';
  if(['futures','edu','handball','club','fan','ticket'].includes(type))return type;
  if(type==='broadcast'||type==='radio')return 'media';
@@ -3327,7 +3327,8 @@ document.addEventListener('submit',event=>{
 document.addEventListener('input',event=>{
  if(event.target.id!=='schedule-search-query')return;
  scheduleSearchDraft=event.target.value;
- if(!scheduleSearchDraft&&scheduleSearch){scheduleSearch='';scheduleSearchLimit=30;scheduleSearchCategory='all';route2();document.getElementById('schedule-search-query')?.focus()}
+ // 입력창을 비우는 순간에는 화면을 다시 그리지 않는다. iOS에서 입력창이 교체되면 키보드와 커서가 끊긴다.
+ if(!scheduleSearchDraft&&scheduleSearch){scheduleSearch='';scheduleSearchLimit=30;scheduleSearchCategory='all';const results=document.getElementById('schedule-search-results');if(results)results.hidden=true;document.querySelector('[data-schedule-search-clear]')?.remove()}
 });
 document.addEventListener('click',event=>{
  if(event.target.closest('[data-schedule-search-clear]')){scheduleSearch='';scheduleSearchDraft='';scheduleSearchLimit=30;scheduleSearchCategory='all';route2();document.getElementById('schedule-search-query')?.focus();return;}
