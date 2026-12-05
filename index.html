@@ -3011,6 +3011,33 @@ const VIDEO_LINKS_2024_2026={
   "20261012LTOB0":["SB0000157528","SB0000157538",null],
   "20261014OBLG0":["SB0000157803","SB0000157843",null]
 };
+// 퓨처스리그 티빙 영상(2026년 22경기). 게임 ID → [하이라이트 클립, 다시보기 클립]
+// 퓨처스는 1군 gameCode 규칙이 통하지 않아 KBO 영상검색에서 경기별 클립코드를 직접 모았다.
+// 조사: handoffs/🎥-bearstat-퓨처스-티빙-영상-반영 (2026-12-05, 게임 기록과 날짜·홈원정 대조 완료)
+const FUTURES_VIDEO_LINKS_2026={
+  "20260523LTOB0":["E004561442","E004561439"],
+  "20260524LTOB0":["E004561452","E004561438"],
+  "20260525LTOB0":["E004561451","E004561437"],
+  "20260624OBHH0":["E004582269","E004582256"],
+  "20260625OBHH0":["E004582268","E004582255"],
+  "20260626OBHH0":["E004582267","E004582254"],
+  "20260627SMOB0":["E004582266","E004582253"],
+  "20260628SMOB0":["E004582265","E004582276"],
+  "20260629SMOB0":["E004582264","E004582275"],
+  "20260722OBSS0":["E004599128","E004599120"],
+  "20260723OBSS0":["E004599127","E004599119"],
+  "20260724OBSS0":["E004599126","E004599118"],
+  "20260726OBUL0":["E004599122","E004599115"],
+  "20260729SMOB0":["E004599123","E004599114"],
+  "20260730SMOB0":["E004603037","E004600101"],
+  "20260819KTOB0":["E004607648","E004607642"],
+  "20260820KTOB0":["E004615337","E004607643"],
+  "20260905OBNC0":["E004622856","E004622848"],
+  "20260907OBNC0":["E004622859","E004622852"],
+  "20260912SKOB0":["E004626892","E004626884"],
+  "20260913SKOB0":["E004626893","E004626885"],
+  "20260914SKOB0":["E004626895","E004626887"]
+};
 // 티빙 gameCode: 정규·시범경기는 KBO 게임 ID + 연도, 포스트시즌은 시리즈 접두어(준PO 3333·WC 4444·PO 5555·KS 7777)를 앞에 붙인다.
 function tvingGameCode(e){
   const m=S(e?.kboGameId).toUpperCase().match(/^(\d{8})([A-Z]{4})(\d)(\d{4})?$/);
@@ -3026,8 +3053,18 @@ function tvingGameUrlFor(e){
 }
 // 2024년부터는 네이버 대신 티빙·베어스TV 버튼을 단다. 베어스TV 하이라이트가 있으면 하이라이트는 베어스TV,
 // 티빙은 전체보기만 두고, 없으면 티빙 하이라이트를 단다. 다시보기가 없으면 티빙 경기 영상 페이지로 보낸다.
+// 퓨처스 경기는 영상이 있는 경기에만 버튼을 단다. 1군처럼 gameCode로 경기 페이지를 만들 수 없으므로
+// 매핑에 없는 경기에는 아무 링크도 만들지 않는다(빈 경기 페이지 링크 금지).
+function futuresVideoLinks(e){
+  const entry=FUTURES_VIDEO_LINKS_2026[S(e?.kboGameId)]||[],links=[];
+  if(entry[0])links.push({label:'티빙 하이라이트',href:'https://www.tving.com/contents/'+entry[0]});
+  if(entry[1])links.push({label:'티빙 전체보기',href:'https://www.tving.com/contents/'+entry[1]});
+  return links;
+}
 function gameVideoLinks(e){
-  if(!e||e.type!=='kbo')return [];
+  if(!e)return [];
+  if(e.type==='futures')return futuresVideoLinks(e);
+  if(e.type!=='kbo')return [];
   const year=+S(e.date).slice(0,4)||+S(e.kboGameId).slice(0,4)||0;
   if(year>=2024){
     const entry=VIDEO_LINKS_2024_2026[S(e.kboGameId)]||[];

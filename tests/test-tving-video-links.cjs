@@ -73,7 +73,18 @@ same('2023 와일드카드', kbo('2023-10-19', '20231019OBNC0', { stage: '와일
   { label: '네이버에서 하이라이트 보기', href: NAVER + '44441019OBNC02023/video' },
 ]);
 same('2007 정규시즌은 버튼 없음', kbo('2007-06-23', '20070623HTOB0'), []);
-same('KBO가 아닌 경기(퓨처스)', { type: 'futures', date: '2026-06-25', kboGameId: '20260625OBHH0' }, []);
+// 퓨처스리그(2026): 티빙 하이라이트·다시보기가 있는 22경기에만 버튼 두 개를 단다.
+same('2026 퓨처스 영상 있는 경기', { type: 'futures', date: '2026-09-14', kboGameId: '20260914SKOB0' }, [
+  { label: '티빙 하이라이트', href: TVING + 'E004626895' },
+  { label: '티빙 전체보기', href: TVING + 'E004626887' },
+]);
+same('2026 퓨처스 영상 있는 경기(원정)', { type: 'futures', date: '2026-05-23', kboGameId: '20260523LTOB0' }, [
+  { label: '티빙 하이라이트', href: TVING + 'E004561442' },
+  { label: '티빙 전체보기', href: TVING + 'E004561439' },
+]);
+// 영상이 없는 퓨처스 경기: 빈 경기 페이지 링크를 만들지 않고 버튼을 숨긴다.
+same('2026 퓨처스 영상 없는 경기', { type: 'futures', date: '2026-03-20', kboGameId: '20260320OBLG0' }, []);
+same('2025 퓨처스(기록·매핑 없음)', { type: 'futures', date: '2025-08-14', kboGameId: '20250814OBLT0' }, []);
 same('KBO가 아닌 경기(교육리그)', { type: 'edu', date: '2026-06-25', kboGameId: '20260625OBHH0' }, []);
 
 // gameCode 규칙(정규·시범은 ID+연도, 포스트시즌은 접두어).
@@ -107,6 +118,32 @@ for (const key of keys) {
   tvingHl++;
 }
 checks += 5;
+
+// 퓨처스 매핑 자체 점검: 22경기, 2026년, 게임 기록(futures_game_records)에 실제로 있는 경기만,
+// 클립 코드 형식·버튼 중복·영상 없는 경기 숨김까지 확인한다.
+const futuresMap = vm.runInContext('FUTURES_VIDEO_LINKS_2026', ctx);
+const futuresKeys = Object.keys(futuresMap);
+const futuresFile = fs.readdirSync(path.join(root, 'data')).find(f => /^futures_game_records-2026-.+\.json$/.test(f));
+assert.ok(futuresFile, '2026 퓨처스 기록 파일');
+const futuresRecords = JSON.parse(fs.readFileSync(path.join(root, 'data', futuresFile), 'utf8'));
+const futuresIds = new Set(futuresRecords.map(r => r.game_id));
+assert.ok(futuresKeys.length >= 22, `휴처스 매핑 ${futuresKeys.length}경기`);
+assert.ok(futuresKeys.every(k => /^\d{8}[A-Z]{4}\d$/.test(k) && k.startsWith('2026')), '휴처스 키 형식·연도');
+assert.ok(futuresKeys.every(k => futuresIds.has(k)), '휴처스 매핑 키는 실제 경기 기록과 일치');
+for (const key of futuresKeys) {
+  const [hl, rp] = futuresMap[key];
+  assert.ok(/^E\d{9}$/.test(hl), `${key} 휴처스 하이라이트 코드`);
+  assert.ok(/^E\d{9}$/.test(rp), `${key} 휴처스 다시보기 코드`);
+  const out = links({ type: 'futures', date: key.slice(0, 4) + '-' + key.slice(4, 6) + '-' + key.slice(6, 8), kboGameId: key });
+  assert.equal(out.length, 2, `${key} 휴처스 버튼 2개`);
+  assert.equal(out[0].label, '티빙 하이라이트', `${key} 하이라이트 라벨`);
+  assert.equal(out[1].label, '티빙 전체보기', `${key} 전체보기 라벨`);
+  assert.equal(new Set(out.map(l => l.href)).size, 2, `${key} 휴처스 중복 링크 없음`);
+}
+const futuresHidden = futuresRecords.filter(r => !futuresMap[r.game_id]);
+assert.ok(futuresHidden.length === futuresRecords.length - futuresKeys.length, '휴처스 나머지 경기는 매핑 없음');
+assert.ok(futuresHidden.every(r => links({ type: 'futures', date: r.date, kboGameId: r.game_id }).length === 0), '영상 없는 휴처스 경기는 버튼 없음');
+checks += 6;
 
 // 화면 연결: 버튼 묶음(줄바꿈) 안에 넣고, 취소 경기에서는 링크를 만들지 않는다.
 const detailSrc = html.slice(html.indexOf('function detail(e){'), html.indexOf('function gamePitchingTable(e){'));

@@ -1,0 +1,62 @@
+{
+  "title": "두산 퓨처스리그 티빙 하이라이트·다시보기 목록 (2025~2026)",
+  "collectedAt": "2026-12-05",
+  "source": "TVING KBO 영상검색 (https://www.tving.com/sports/kbo/search) + 프로그램 회차 목록",
+  "note": "퓨처스리그는 1군 gameCode 규칙(KBO game_id + 연도)이 통하지 않는다. 티빙 퓨처스 프로그램은 「2026 메디힐 KBO 퓨처스리그 하이라이트」(P001784299, 130화), 「2026 메디힐 KBO 퓨처스리그」(P001784188, 128화)이며 2025년은 하이라이트 프로그램만 있다. 클립은 게스트에게 바로 재생되지 않는다(하이라이트는 로그인, 다시보기는 이용권 필요, 전체 시청가).",
+  "programs": {
+    "2026": [
+      { "code": "P001784299", "name": "2026 메디힐 KBO 퓨처스리그 하이라이트", "episodes": 130 },
+      { "code": "P001784188", "name": "2026 메디힐 KBO 퓨처스리그", "episodes": 128 }
+    ],
+    "2025": [
+      { "code": null, "name": "2025 KBO 퓨처스리그 하이라이트", "episodes": null }
+    ]
+  },
+  "games": [
+    { "year": 2026, "date": "2026-05-23", "gameId": "20260523LTOB0", "matchup": "롯데 vs 두산", "highlight": "E004561442", "replay": "E004561439", "inBearStat": true },
+    { "year": 2026, "date": "2026-05-24", "gameId": "20260524LTOB0", "matchup": "롯데 vs 두산", "highlight": "E004561452", "replay": "E004561438", "inBearStat": true },
+    { "year": 2026, "date": "2026-05-25", "gameId": "20260525LTOB0", "matchup": "롯데 vs 두산", "highlight": "E004561451", "replay": "E004561437", "inBearStat": true },
+    { "year": 2026, "date": "2026-06-24", "gameId": "20260624OBHH0", "matchup": "두산 vs 한화", "highlight": "E004582269", "replay": "E004582256", "inBearStat": true },
+    { "year": 2026, "date": "2026-06-25", "gameId": "20260625OBHH0", "matchup": "두산 vs 한화", "highlight": "E004582268", "replay": "E004582255", "inBearStat": true },
+    { "year": 2026, "date": "2026-06-26", "gameId": "20260626OBHH0", "matchup": "두산 vs 한화", "highlight": "E004582267", "replay": "E004582254", "inBearStat": true },
+    { "year": 2026, "date": "2026-06-27", "gameId": "20260627SMOB0", "matchup": "상무 vs 두산", "highlight": "E004582266", "replay": "E004582253", "inBearStat": true },
+    { "year": 2026, "date": "2026-06-28", "gameId": "20260628SMOB0", "matchup": "상무 vs 두산", "highlight": "E004582265", "replay": "E004582276", "inBearStat": true },
+    { "year": 2026, "date": "2026-06-29", "gameId": "20260629SMOB0", "matchup": "상무 vs 두산", "highlight": "E004582264", "replay": "E004582275", "inBearStat": true },
+    { "year": 2026, "date": "2026-07-22", "gameId": "20260722OBSS0", "matchup": "두산 vs 삼성", "highlight": "E004599128", "replay": "E004599120", "inBearStat": true },
+    { "year": 2026, "date": "2026-07-23", "gameId": "20260723OBSS0", "matchup": "두산 vs 삼성", "highlight": "E004599127", "replay": "E004599119", "inBearStat": true },
+    { "year": 2026, "date": "2026-07-24", "gameId": "20260724OBSS0", "matchup": "두산 vs 삼성", "highlight": "E004599126", "replay": "E004599118", "inBearStat": true },
+    { "year": 2026, "date": "2026-07-26", "gameId": "20260726OBUL0", "matchup": "두산 vs 울산", "highlight": "E004599122", "replay": "E004599115", "inBearStat": true },
+    { "year": 2026, "date": "2026-07-29", "gameId": "20260729SMOB0", "matchup": "상무 vs 두산", "highlight": "E004599123", "replay": "E004599114", "inBearStat": true },
+    { "year": 2026, "date": "2026-07-30", "gameId": "20260730SMOB0", "matchup": "상무 vs 두산", "highlight": "E004603037", "replay": "E004600101", "inBearStat": true },
+    { "year": 2026, "date": "2026-08-19", "gameId": "20260819KTOB0", "matchup": "KT vs 두산", "highlight": "E004607648", "replay": "E004607642", "inBearStat": true },
+    { "year": 2026, "date": "2026-08-20", "gameId": "20260820KTOB0", "matchup": "KT vs 두산", "highlight": "E004615337", "replay": "E004607643", "inBearStat": true },
+    { "year": 2026, "date": "2026-09-05", "gameId": "20260905OBNC0", "matchup": "두산 vs NC", "highlight": "E004622856", "replay": "E004622848", "inBearStat": true },
+    { "year": 2026, "date": "2026-09-07", "gameId": "20260907OBNC0", "matchup": "두산 vs NC", "highlight": "E004622859", "replay": "E004622852", "inBearStat": true },
+    { "year": 2026, "date": "2026-09-12", "gameId": "20260912SKOB0", "matchup": "SSG vs 두산", "highlight": "E004626892", "replay": "E004626884", "inBearStat": true },
+    { "year": 2026, "date": "2026-09-13", "gameId": "20260913SKOB0", "matchup": "SSG vs 두산", "highlight": "E004626893", "replay": "E004626885", "inBearStat": true },
+    { "year": 2026, "date": "2026-09-14", "gameId": "20260914SKOB0", "matchup": "SSG vs 두산", "highlight": "E004626895", "replay": "E004626887", "inBearStat": true },
+
+    { "year": 2025, "date": "2025-03-26", "gameId": "20250326OBHH0", "matchup": "두산 vs 한화", "highlight": "E004338678", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-03-27", "gameId": "20250327OBHH0", "matchup": "두산 vs 한화", "highlight": "E004338946", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-04-25", "gameId": "20250425HHOB0", "matchup": "한화 vs 두산", "highlight": "E004353430", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-04-26", "gameId": "20250426HHOB0", "matchup": "한화 vs 두산", "highlight": "E004354084", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-05-02", "gameId": "20250502LTOB0", "matchup": "롯데 vs 두산", "highlight": "E004356033", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-05-03", "gameId": "20250503LTOB0", "matchup": "롯데 vs 두산", "highlight": "E004356280", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-05-04", "gameId": "20250504LTOB0", "matchup": "롯데 vs 두산", "highlight": "E004357928", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-05-23", "gameId": "20250523NCOB0", "matchup": "NC vs 두산", "highlight": "E004367598", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-05-24", "gameId": "20250524NCOB0", "matchup": "NC vs 두산", "highlight": "E004368214", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-05-25", "gameId": "20250525NCOB0", "matchup": "NC vs 두산", "highlight": "E004368681", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-05-30", "gameId": "20250530OBLG0", "matchup": "두산 vs LG", "highlight": "E004371254", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-05-31", "gameId": "20250531OBLG0", "matchup": "두산 vs LG", "highlight": "E004371814", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-06-20", "gameId": "20250620OBHT0", "matchup": "두산 vs KIA", "highlight": "E004382301", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-07-25", "gameId": "20250725OBWO0", "matchup": "두산 vs 고양", "highlight": "E004401529", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-07-26", "gameId": "20250726OBWO0", "matchup": "두산 vs 고양", "highlight": "E004402126", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-07-27", "gameId": "20250727OBWO0", "matchup": "두산 vs 고양", "highlight": "E004402760", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-08-13", "gameId": "20250813OBLT0", "matchup": "두산 vs 롯데", "highlight": "E004412123", "replay": null, "inBearStat": false },
+    { "year": 2025, "date": "2025-08-14", "gameId": "20250814OBLT0", "matchup": "두산 vs 롯데", "highlight": "E004412718", "replay": null, "inBearStat": false }
+  ],
+  "notIncluded": {
+    "2024": "2024년 퓨처스리그 하이라이트 프로그램 없음(티빙 퓨처스 중계는 2025년부터).",
+    "2025": "BEARStat Supabase futures_game_records에 2025년 경기 기록이 없어(전체 127행 모두 2026년) game_id 검증이 불가능하다. 위 2025 항목의 gameId는 제목의 날짜·대진으로 만든 추정값이며 사이트에는 넣지 않았다."
+  }
+}
