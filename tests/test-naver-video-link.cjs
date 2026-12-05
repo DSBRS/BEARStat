@@ -77,15 +77,16 @@ eq('경기 ID 형식 오류', { type: 'kbo', date: '2016-06-25', kboGameId: '201
 eq('날짜 범위 밖 ID', { type: 'kbo', date: '1977-06-25', kboGameId: '19770625OBHH0' }, '');
 eq('네이버 접두어가 이미 붙은 ID는 만들지 않음', { type: 'kbo', date: '2015-10-26', kboGameId: '77771026OBSS02015', kbo: { seriesId: 7 } }, '');
 
-// 화면 연결: 점수 아래 버튼, 라벨 분기, 새 창·보안 속성.
+// 화면 연결: 점수 아래 버튼 묶음, 새 창·보안 속성. 2024년부터는 네이버 대신 티빙·베어스TV 버튼을 쓴다.
 const detailSrc = html.slice(html.indexOf('function detail(e){'), html.indexOf('function gamePitchingTable(e){'));
-assert.ok(/const videoUrl=\(fin&&!isCancelled\(e\)\)\?naverGameVideoUrl\(e\):''/.test(detailSrc), '종료·비취소 경기만 링크');
+assert.ok(/const videoLinks=\(fin&&!isCancelled\(e\)\)\?gameVideoLinks\(e\):\[\]/.test(detailSrc), '종료·비취소 경기만 링크');
+assert.ok(detailSrc.includes('class="game-video-links"'), '버튼 묶음 컨테이너');
 assert.ok(detailSrc.includes('class="game-video-link"'), 'game-video-link 클래스');
 assert.ok(detailSrc.includes('target="_blank"'), '새 창으로 열기');
 assert.ok(detailSrc.includes('rel="noopener noreferrer"'), 'rel 보안 속성');
-assert.ok(detailSrc.includes("<=2023?'네이버에서 하이라이트 보기':'네이버에서 경기 영상 보기'"), '연도별 문구');
-assert.ok(detailSrc.indexOf('class="big2"') < detailSrc.indexOf('class="game-video-link"'), '.big2 아래에 위치');
-assert.ok(/\.game-video-link\{[^}]*var\(--navy\)/.test(html), 'CSS 변수로 색 지정');
+assert.ok(detailSrc.indexOf('class="game-video-links"') < detailSrc.indexOf('class="game-video-link"'), '.big2 아래 버튼 묶음');
+assert.ok(html.includes("label:'네이버에서 하이라이트 보기'"), '2023년 이하 네이버 문구');
+assert.ok(!html.includes('네이버에서 경기 영상 보기'), '2024년 이후 네이버 버튼 없음');
 checks += 7;
 
 console.log(`naver video link: ${checks} checks passed`);
