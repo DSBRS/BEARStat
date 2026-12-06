@@ -2358,13 +2358,21 @@ const BEARS_MILITARY_SERVICE=[
  ['박지호','상무','2025-12-15','2027-06-14'],['여동건','상무','2025-12-15','2027-06-14'],['이상혁','상무','2025-12-15','2027-06-14'],
  ['주양준','현역','2026-05-04','2027-11-03'],['신우열','현역','2026-05-12','2027-11-11'],['김성재','현역','2026-06-09','2027-12-08'],
  ['이주호','현역','2026-06-09','2027-12-08'],['이선우','현역','2026-06-09','2027-12-08'],['한다현','현역','2026-06-09','2027-12-08'],
- ['양재훈','현역','2026-10-13','2028-04-12'],['김유성','현역','2026-10-13','2028-04-12']
+ ['양재훈','현역','2026-10-13','2028-04-12'],['김유성','현역','2026-10-13','2028-04-12'],
+ // 다섯 번째 항목은 선택: 복무 부대(unit)와 전역 표기(endLabel)를 그 선수 카드에만 덧붙인다.
+ ['최지강','상무','2026-12-07','2028-06-06',{unit:'상무 피닉스 야구단',endLabel:'전역'}]
 ];
 function bearsMilitaryEvents(ds){
  const rows=[];
- for(const [name,service,start,end] of BEARS_MILITARY_SERVICE){
-  if(ds===start)rows.push({id:'mil-start-'+name+'-'+ds,date:ds,time:'',type:'military',title:name+' 선수 '+(service==='상무'?'상무 입대':'입대'),desc:name+' 선수가 '+(service==='상무'?'상무에 입대합니다.':'현역으로 입대합니다.'),place:'',militaryAction:'start',service});
-  if(ds===end){const future=ds>TS;rows.push({id:'mil-end-'+name+'-'+ds,date:ds,time:'',type:'military',title:name+' 선수 '+(service==='상무'?'소집해제':'전역'),desc:name+' 선수의 '+(service==='상무'?(future?'소집해제 예정일입니다.':'소집해제일입니다.'):(future?'전역 예정일입니다.':'전역일입니다.')),place:'',militaryAction:'end',service});}
+ for(const [name,service,start,end,detail] of BEARS_MILITARY_SERVICE){
+  const unit=detail&&detail.unit?detail.unit:'';
+  if(ds===start)rows.push({id:'mil-start-'+name+'-'+ds,date:ds,time:'',type:'military',title:name+' 선수 '+(service==='상무'?'상무 입대':'입대'),desc:name+' 선수가 '+(service==='상무'?(unit||'상무')+'에 입대합니다.':'현역으로 입대합니다.')+(unit?'\n전역 예정일 '+end.replaceAll('-','.'):''),place:'',militaryAction:'start',service});
+  if(ds===end){
+   const future=ds>TS;
+   // 부대가 적힌 선수는 입대일과 부대를 전역 카드에도 함께 남긴다.
+   const desc=unit?(future?name+' 선수의 '+unit+' 복무 종료 예정일입니다.':name+' 선수가 '+unit+' 복무를 마칩니다.')+'\n입대일 '+start.replaceAll('-','.'):name+' 선수의 '+(service==='상무'?(future?'소집해제 예정일입니다.':'소집해제일입니다.'):(future?'전역 예정일입니다.':'전역일입니다.'));
+   rows.push({id:'mil-end-'+name+'-'+ds,date:ds,time:'',type:'military',title:name+' 선수 '+((detail&&detail.endLabel)||(service==='상무'?'소집해제':'전역')),desc,place:'',militaryAction:'end',service});
+  }
  }
  return rows;
 }
@@ -3298,7 +3306,8 @@ function evRow(e){
   const g=['kbo','edu','futures'].includes(e.type),n=e.type==='national',
     // 티켓·클럽처럼 긴 안내문(desc)이 붙은 일정은 목록에는 요약만 두고, 카드를 눌렀을 때 펼쳐 보여준다.
     // 생일 인사처럼 한 줄짜리 문구는 접지 않고 그대로 보여준다.
-    info=['ticket','club','fan','broadcast','radio','etc'].includes(e.type)&&!!S(e.desc),expandable=g||n||info,o=expandable&&openIds.has(e.id);
+    // 군복무도 안내가 여러 줄이면 한 줄 카드에 밀어 넣지 않고 상세 보기로 펼친다.
+    info=(['ticket','club','fan','broadcast','radio','etc'].includes(e.type)&&!!S(e.desc))||(e.type==='military'&&evInfoLines(e.desc).length>1),expandable=g||n||info,o=expandable&&openIds.has(e.id);
   return `<div class="ev${expandable?' tap':''}"${expandable?` data-x="${esc(e.id)}" role="button" tabindex="0" aria-expanded="${o?'true':'false'}"`:''}><div class="bd">${showUpcomingScheduleTime(e)?`<div class="event-start-time">${esc(handballInfo?.time||e.time||'--:--')}</div>`:''}<div class="ti"><span class="tag">${TYPES[e.type]||'기타'}</span>${g?esc(gameTitleWithHeader(e)):e.type==='handball'?esc(handballTitle):e.title}${e.demo?' <span class="tag">DEMO</span>':''}</div>${sb?`<div class="sb">${sb}</div>`:''}${rescheduleNoticeHTML(e)}${e.desc&&!info&&!(e.type==='national'&&S(e.score))?`<div class="sb">${e.desc}</div>`:''}${e.emblem?`<img class="championship-emblem" src="${e.emblem}" alt="${esc(e.title)} 엠블럼">`:''}${expandable?`<div class="more">${o?'접기 ▴':g||n?'경기 상세 ▾':'상세 보기 ▾'}</div>`:''}${o?(n?nationalDetail(e):g?detail(e):evInfoDetail(e)):''}</div></div>`;
 }
 // 안내문은 적은 줄바꿈을 그대로 살리고, 줄바꿈이 없는 예전 한 줄 안내문은 가운뎃점으로 나눈다.
@@ -3563,14 +3572,16 @@ function calendarCategoryMatch(e,category=calendarCategory){
 function calendarEventsOnDate(ds){return eventsOnDate(ds).filter(isPublicScheduleEvent).filter(e=>calendarCategoryMatch(e));}
 function calendarFilterHTML(){return `<div class="calendar-filter" role="group" aria-label="캘린더 일정 분류">${CALENDAR_FILTERS.map(([key,label])=>`<button type="button" data-calfilter="${key}" class="${calendarCategory===key?'active':''}" aria-pressed="${calendarCategory===key}">${label}</button>`).join('')}</div>`;}
 function calendar(){
-  const y=view.getFullYear(),m=view.getMonth(),first=new Date(y,m,1),start=addDays(first,-first.getDay()),all=Repo.all();
+  const y=view.getFullYear(),m=view.getMonth(),first=new Date(y,m,1),start=addDays(first,-first.getDay()),all=Repo.all(),
+    // 연도 선택지는 내년까지가 아니라 일정이 들어 있는 마지막 해까지 연다(군복무 전역일처럼 몇 년 뒤 일정이 있다).
+    lastYear=Math.max(y,TODAY.getFullYear()+1,...all.map(e=>+S(e.date).slice(0,4)),...BEARS_MILITARY_SERVICE.map(row=>+row[3].slice(0,4)));
   let cells='';
   for(let i=0;i<42;i++){
     const d=addDays(start,i),ds=ymd(d);
     const dot=calendarMarks(calendarEventsOnDate(ds),true);
     cells+=`<button class="d${d.getMonth()!==m?' o':''}${d.getDay()===0?' sun':''}${ds===TS?' today':''}${ds===sel?' sel':''}" data-d="${ds}">${d.getDate()}${dot}</button>`;
   }
-  return `<div class="card"><div class="calhead"><button class="ib" data-m="-1">‹</button><div class="calendar-period"><label class="calendar-period-select"><select id="calendar_jump_year" aria-label="캘린더 연도">${Array.from({length:Math.max(y,TODAY.getFullYear()+1)-Math.min(1982,y)+1},(_,i)=>Math.max(y,TODAY.getFullYear()+1)-i).map(v=>`<option value="${v}"${v===y?' selected':''}>${v}년</option>`).join('')}</select><span aria-hidden="true">⌄</span></label><span class="calendar-period-divider" aria-hidden="true"></span><label class="calendar-period-select"><select id="calendar_jump_month" aria-label="캘린더 월">${Array.from({length:12},(_,i)=>`<option value="${i+1}"${i===m?' selected':''}>${i+1}월</option>`).join('')}</select><span aria-hidden="true">⌄</span></label></div><span><button class="ib" data-m="0">오늘</button> <button class="ib" data-m="1">›</button></span></div>
+  return `<div class="card"><div class="calhead"><button class="ib" data-m="-1">‹</button><div class="calendar-period"><label class="calendar-period-select"><select id="calendar_jump_year" aria-label="캘린더 연도">${Array.from({length:lastYear-Math.min(1982,y)+1},(_,i)=>lastYear-i).map(v=>`<option value="${v}"${v===y?' selected':''}>${v}년</option>`).join('')}</select><span aria-hidden="true">⌄</span></label><span class="calendar-period-divider" aria-hidden="true"></span><label class="calendar-period-select"><select id="calendar_jump_month" aria-label="캘린더 월">${Array.from({length:12},(_,i)=>`<option value="${i+1}"${i===m?' selected':''}>${i+1}월</option>`).join('')}</select><span aria-hidden="true">⌄</span></label></div><span><button class="ib" data-m="0">오늘</button> <button class="ib" data-m="1">›</button></span></div>
   <div class="grid">${'일월화수목금토'.split('').map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div></div>`;
 }
 let adminSecretTaps=0,adminSecretLastTap=0;
