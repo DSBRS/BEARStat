@@ -13,6 +13,9 @@ RECONCILE_DAYS days; that is what catches in-place edits of older rows. The row 
 the project reports are authoritative: when the published set would not match them
 (count change, missing row, empty response) nothing is published and the last good
 archive keeps being served.
+
+On GitHub, a push that only changed the screen (index.html, assets) skips the read
+entirely and leaves the committed archive in place for the deploy job: see ARCHIVE_INPUTS.
 """
 import argparse
 import datetime
@@ -41,6 +44,52 @@ RECONCILE_DAYS = int(os.getenv('BEARSTAT_RECONCILE_DAYS') or 14)
 
 def public_key(k):
     return any(re.fullmatch(re.escape(p).replace('%', '.*'), k) for p in PUBLIC_KEYS)
+
+
+# Files whose change means the archive itself may have changed. A push that touched only
+# the screen (index.html, assets) is rebuilt from the archive already committed in data/;
+# reading the whole project again for it would spend the free plan's egress quota on rows
+# that cannot have moved, and turned every front-end fix into a red run while the project
+# was restricted.
+ARCHIVE_INPUTS = ('scripts/export-public-records.py', '.github/workflows/bearstat-public-archive.yml')
+
+
+def pushed_files(event):
+    """Files changed by a push event, or None when the payload does not list them all.
+
+    The event carries the commits of the push; a push large enough to be truncated
+    cannot say which files changed, and then the caller refreshes as before.
+    """
+    commits = event.get('commits')
+    if not isinstance(commits, list) or not commits:
+        return None
+    size = event.get('size')
+    if isinstance(size, int) and size > len(commits):
+        return None
+    files = set()
+    for commit in commits:
+        if not isinstance(commit, dict):
+            return None
+        for key in ('added', 'modified', 'removed'):
+            files.update(str(name) for name in commit.get(key) or [])
+    return files
+
+
+def front_end_only_push(environ=None):
+    """True when GitHub ran this job for a push that only changed the screen."""
+    environ = os.environ if environ is None else environ
+    if environ.get('GITHUB_EVENT_NAME') != 'push':
+        return False
+    path = environ.get('GITHUB_EVENT_PATH')
+    if not path or not Path(path).is_file():
+        return False
+    try:
+        files = pushed_files(json.loads(Path(path).read_text(encoding='utf-8')))
+    except (OSError, ValueError):
+        return False
+    if files is None:
+        return False
+    return not any(name in ARCHIVE_INPUTS for name in files)
 
 
 def encode(value):
@@ -353,6 +402,11 @@ if __name__ == '__main__':
     parser.add_argument('--keep-stale-shards', action='store_true', help='leave shard files the manifest no longer lists on disk')
     args = parser.parse_args()
     force = args.full or os.getenv('BEARSTAT_FORCE_FULL', '').strip().lower() in ('1', 'true', 'yes')
+    if not force and front_end_only_push():
+        # Nothing the archive is built from changed, so the deploy job publishes data/ as it
+        # stands. Exiting 0 keeps the run green and leaves the committed archive untouched.
+        print('Front-end-only push: deploying the archive already committed in data/ without reading Supabase.')
+        raise SystemExit(0)
     try:
         export(args.html, args.output, full=force, today=datetime.date.fromisoformat(args.today) if args.today else None,
                allow_shrink=args.allow_shrink, keep_stale=args.keep_stale_shards)

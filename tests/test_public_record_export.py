@@ -334,5 +334,51 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(self.manifest()['tables']['events']['count'], 25)
 
 
+class PushScopeTests(unittest.TestCase):
+    """A screen-only push must not read the project; anything else must."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(self.tmp, ignore_errors=True))
+        self.event = self.tmp / 'event.json'
+
+    def scope(self, payload, name='push'):
+        self.event.write_text(json.dumps(payload), encoding='utf-8')
+        return module.front_end_only_push({'GITHUB_EVENT_NAME': name, 'GITHUB_EVENT_PATH': str(self.event)})
+
+    def push(self, *files, size=None):
+        commits = [{'added': [], 'modified': list(files), 'removed': []}]
+        return {'commits': commits, 'size': size if size is not None else len(commits)}
+
+    def test_screen_only_push_skips_the_read(self):
+        self.assertTrue(self.scope(self.push('index.html')))
+        self.assertTrue(self.scope(self.push('index.html', 'assets/result-bears/a.png')))
+        self.assertTrue(self.scope(self.push('scripts/export-notification-events.py')))
+
+    def test_changes_to_the_archive_inputs_refresh(self):
+        self.assertFalse(self.scope(self.push('scripts/export-public-records.py')))
+        self.assertFalse(self.scope(self.push('index.html', 'scripts/export-public-records.py')))
+        self.assertFalse(self.scope(self.push('.github/workflows/bearstat-public-archive.yml')))
+
+    def test_events_other_than_a_push_always_refresh(self):
+        self.assertFalse(self.scope(self.push('index.html'), name='schedule'))
+        self.assertFalse(self.scope(self.push('index.html'), name='workflow_dispatch'))
+
+    def test_a_truncated_push_refreshes_instead_of_guessing(self):
+        self.assertFalse(self.scope(self.push('index.html', size=25)))
+        self.assertFalse(self.scope({'commits': [], 'size': 0}))
+        self.assertFalse(self.scope({}))
+
+    def test_a_missing_event_file_refreshes(self):
+        self.assertFalse(module.front_end_only_push({'GITHUB_EVENT_NAME': 'push', 'GITHUB_EVENT_PATH': str(self.tmp / 'none.json')}))
+        self.assertFalse(module.front_end_only_push({'GITHUB_EVENT_NAME': 'push'}))
+
+    def test_added_and_removed_files_are_read_too(self):
+        payload = {'commits': [{'added': ['scripts/export-public-records.py'], 'modified': [], 'removed': []}], 'size': 1}
+        self.assertFalse(self.scope(payload))
+        payload = {'commits': [{'added': ['index.html'], 'modified': [], 'removed': ['scripts/export-public-records.py']}], 'size': 1}
+        self.assertFalse(self.scope(payload))
+
+
 if __name__ == '__main__':
     unittest.main()
