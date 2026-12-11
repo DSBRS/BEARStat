@@ -291,6 +291,18 @@ class ExportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_export()
 
+    def test_archive_from_another_project_is_read_again(self):
+        """Rows kept from a manifest built against another Supabase project would mix two
+        sources under one archive, so a changed project forces a full read."""
+        self.run_export()
+        manifest = self.manifest()
+        manifest['project'] = 'https://other-project.supabase.co'
+        (self.out / 'manifest.json').write_bytes(json.dumps(manifest, ensure_ascii=False, separators=(',', ':')).encode())
+        result = self.run_export(now=NOW + datetime.timedelta(days=1))
+        self.assertEqual(result['mode'], 'full')
+        self.assertEqual(result['tables']['events']['kept'], 0)
+        self.assertEqual(self.manifest()['project'], self.url)
+
     def test_corrupt_previous_archive_falls_back_to_a_full_read(self):
         self.run_export()
         shard = self.out / self.manifest()['tables']['events']['shards'][0]['file']

@@ -289,6 +289,11 @@ def export(html, destination, full=False, today=None, allow_shrink=False, keep_s
     now = now or datetime.datetime.now(datetime.timezone.utc)
     today = today or (now + datetime.timedelta(hours=9)).date()
     old = json.loads((root / 'manifest.json').read_text()) if (root / 'manifest.json').exists() else None
+    if old and str(old.get('project') or '').rstrip('/') != url.rstrip('/'):
+        # The archive belongs to another project: keeping rows from it would mix two
+        # sources under one manifest, so everything is read again from the current one.
+        print('The archive was built from another Supabase project; reading every row again.')
+        old = None
     old_rows = None
     if old:
         try:
