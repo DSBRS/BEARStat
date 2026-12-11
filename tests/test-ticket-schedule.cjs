@@ -30,19 +30,35 @@ assert.ok(!general.desc.includes('유료회원 선예매'), '일반 예매 설�
 checks += 8;
 
 // 2. The push feed the worker reads carries the same two ticket openings.
+//    data/schedules.json is the published archive and keeps only today-1 .. today+45 at the
+//    moment it was generated, so a past ticket opening drops out of it on purpose; the
+//    built-in feed (data/notification-events.json) is the one that always keeps them.
 const feeds = ['data/schedules.json', 'data/notification-events.json'].map(file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')));
+const archiveKeeps = date => {
+  const generated = new Date(Date.parse(feeds[0].generatedAt) + 9 * 3600e3);
+  const day = offset => new Date(generated.getTime() + offset * 864e5).toISOString().slice(0, 10);
+  return date >= day(-1) && date <= day(45);
+};
 for (const feed of feeds) {
   const tickets = feed.events.filter(e => e.id.startsWith('ticket-bearsmeeting-20261121-'));
-  assert.equal(tickets.length, 2, '두 예매 일정이 모두 들어가야 합니다');
-  assert.deepEqual(tickets.map(e => e.time).sort(), ['10:00', '11:00']);
+  if (feed !== feeds[0] || archiveKeeps('2026-11-21')) {
+    assert.equal(tickets.length, 2, '두 예매 일정이 모두 들어가야 합니다');
+    assert.deepEqual(tickets.map(e => e.time).sort(), ['10:00', '11:00']);
+  } else {
+    assert.equal(tickets.length, 0, '보관 아카이브는 범위를 벗어난 예매 일정을 담지 않습니다');
+  }
   checks++;
 }
 
 // The app, the public feed and the push feed must carry the same notice text.
 for (const id of ['ticket-bearsmeeting-20261121-presale-40', 'ticket-bearsmeeting-20261121-39', 'club-bearsmeeting-20261128-38']) {
-  const builtin = club.find(e => e.id === id).desc;
-  assert.equal(feeds[0].events.find(e => e.id === id).desc, builtin, id + ' 공개 피드 설명이 앱과 같아야 합니다');
-  assert.equal(feeds[1].events.find(e => e.id === id).desc, builtin, id + ' 푸시 피드 설명이 앱과 같아야 합니다');
+  const event = club.find(e => e.id === id);
+  assert.equal(feeds[1].events.find(e => e.id === id).desc, event.desc, id + ' 푸시 피드 설명이 앱과 같아야 합니다');
+  const archived = feeds[0].events.find(e => e.id === id);
+  if (archiveKeeps(event.date)) {
+    assert.ok(archived, id + ' 공개 피드에 일정이 있어야 합니다');
+    assert.equal(archived.desc, event.desc, id + ' 공개 피드 설명이 앱과 같아야 합니다');
+  } else assert.equal(archived, undefined, id + ' 아카이브에는 범위 안의 일정만 남습니다');
   checks++;
 }
 
@@ -87,7 +103,10 @@ const rowCtx = vm.createContext({
   openIds,
   TS: '2026-11-19',
   TODAY: new Date('2026-11-19T00:00:00'),
-  TYPES: { ticket: '티켓 예매', club: '클럽 행사' }
+  TYPES: { ticket: '티켓 예매', club: '클럽 행사' },
+  // The slice above also carries a page-level keydown listener; only evRow is exercised here.
+  document: { addEventListener() {}, querySelector() { return null; } },
+  CLUB_MATCH_RECORDS: {}
 });
 vm.runInContext(rowSource, rowCtx);
 const collapsed = rowCtx.evRow(presale);
@@ -189,6 +208,11 @@ for (const [id, expected] of Object.entries(upcoming)) {
 for (const feed of feeds) {
   for (const id of Object.keys(upcoming)) {
     const event = feed.events.find(e => e.id === id);
+    if (feed === feeds[0] && !archiveKeeps(upcoming[id][0])) {
+      assert.equal(event, undefined, id + ' 아카이브에는 범위 안의 일정만 남습니다');
+      checks++;
+      continue;
+    }
     assert.ok(event, id + ' 일정이 피드에 있어야 합니다');
     assert.equal(event.desc, club.find(e => e.id === id).desc, id + ' 안내문이 앱과 같아야 합니다');
     checks++;
