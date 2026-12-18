@@ -3966,10 +3966,10 @@ addEventListener('hashchange',()=>{if(faYangOnHome())openFaYangModal();else clos
 addEventListener('load',()=>openFaYangModal());
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&faYangModalHost&&!event.isComposing){event.preventDefault();dismissFaYangModal()}});
 
-/* 2026-12-18 정수빈 FA 잔류(4년 총액 44억 원) 축하 배너·팝업.
- * 상단 현수막 배너 이미지는 사용자가 직접 만든 assets/fa-banner-soobin-20261218.jpg(1200×240)를 쓴다. */
+/* 2026-12-18 정수빈 FA 잔류(4년 총액 44억 원) 축하 팝업.
+ * 사용자 결정: 상단 현수막 배너는 빼고 팝업만 남긴다. 배너를 켤 때는 FA_SOOBIN_BANNER_SRC에 이미지 경로를 넣는다. */
 const FA_SOOBIN_DAY='2026-12-18';
-const FA_SOOBIN_BANNER_SRC='assets/fa-banner-soobin-20261218.jpg'; /* 1200×240 현수막 */
+const FA_SOOBIN_BANNER_SRC='';
 function faSoobinBannerHTML(){
  if(TS!==FA_SOOBIN_DAY||!FA_SOOBIN_BANNER_SRC)return '';
  return `<aside class="fa-banner" aria-label="정수빈 FA 계약 소식"><button type="button" class="fa-banner-open" data-fa-soobin-open aria-label="정수빈 FA 계약 축하 팝업 열기"><img class="fa-banner-img" src="${FA_SOOBIN_BANNER_SRC}" alt="2026.12.18 두산 베어스 정수빈 선수 FA 계약을 축하합니다!" width="1200" height="240" decoding="async"></button></aside>`;
