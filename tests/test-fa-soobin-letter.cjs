@@ -173,7 +173,7 @@ ok('expandable club cards still render their 상세 보기 control', () => {
   assert.ok(clubRow.includes('class="ev tap"'));
 });
 
-// 4. 손편지 상세 내용(배지·계약 조건·사진·전문·강조 문구)
+// 4. 손편지 상세 시트: 배지·계약 조건·사진·전문 6문단과 강조 문구, 자필 손글씨 카드는 없다.
 const LETTER_LINES = [
   '안녕하세요, 두산베어스 정수빈입니다.',
   '먼저 이렇게 다시 두산베어스의 정수빈으로 인사드릴 수 있게 되어 너무나 기쁘고 또 감개무량합니다.',
@@ -195,18 +195,27 @@ ok('letter modal header shows date badge and contract terms', () => {
   assert.ok(letterHtml.includes('class="fa-letter-backdrop" data-fa-letter-backdrop'));
   assert.ok(letterHtml.includes('role="dialog" aria-modal="true" aria-labelledby="fa_letter_title"'));
   assert.ok(letterHtml.includes('<span class="fa-letter-badge">2026.12.18 · 정수빈 FA 잔류</span>'));
+  assert.ok(letterHtml.includes('<h2 class="fa-letter-title" id="fa_letter_title">정수빈 선수의 손편지</h2>'));
   assert.ok(letterHtml.includes('4년 총액 44억 원 <span>(계약금 20억 · 연봉 총액 12억 · 인센티브 12억)</span>'));
   assert.ok(letterHtml.includes('<button type="button" class="fa-letter-close" data-fa-letter-close aria-label="손편지 닫기">×</button>'));
 });
 ok('letter modal shows the photo and full text without typos', () => {
-  assert.ok(letterHtml.includes('<img src="assets/fa-soobin-letter-20261218.jpg" alt="두산베어스 정수빈 선수의 FA 잔류 자필 손편지" width="1206" height="1603"'));
-  for (const line of LETTER_LINES) assert.ok(letterHtml.includes(`<p>${line}</p>`), 'missing paragraph: ' + line.slice(0, 24));
-  assert.equal((letterHtml.match(/<p>/g) || []).length, LETTER_LINES.length);
+  assert.ok(letterHtml.includes('<figure class="fa-letter-photo"><img src="assets/fa-soobin-letter-20261218.jpg" alt="두산베어스 정수빈 선수의 FA 잔류 자필 손편지" width="1206" height="1603" decoding="async"></figure>'), '손편지 사진이 본문에 들어갑니다');
+  for (let i = 0; i < LETTER_LINES.length; i++) {
+    if (i === 4) continue;
+    if (i === 5) continue;
+    assert.ok(letterHtml.includes(`<p>${LETTER_LINES[i]}</p>`), 'missing paragraph: ' + LETTER_LINES[i].slice(0, 24));
+  }
+  assert.equal((letterHtml.match(/<p>/g) || []).length, 5, '일반 문단 5개(5·6번째는 강조 처리)');
+  assert.ok(letterHtml.includes(`<p class="fa-letter-strong">${LETTER_LINES[4]}</p>`), '5번째 문단은 강조 문단이어야 합니다');
+  assert.ok(letterHtml.includes(`<p>${LETTER_LINES[5].replace('최강 10번 타자', '<strong class="fa-letter-em">최강 10번 타자</strong>')}</p>`), '6번째 문단의 최강 10번 타자 구절이 강조되어야 합니다');
+  assert.equal((letterHtml.match(/class="fa-letter-em"/g) || []).length, 1, '구절 강조는 최강 10번 타자 한 곳');
   assert.ok(letterHtml.includes(`<blockquote class="fa-letter-quote">${LETTER_CLOSING}</blockquote>`), '마지막 문구가 인용 강조되어야 합니다');
-  assert.ok(letterHtml.includes('<figure class="fa-letter-hand"><img src="assets/fa-soobin-handwriting-20261218.png"'), '실제 손글씨 누끼가 붙어야 합니다');
-  assert.ok(letterHtml.includes('width="617" height="140"'), '손글씨 원본 비율을 지켜야 합니다');
-  assert.ok(letterHtml.indexOf('fa-letter-hand') > letterHtml.indexOf('fa-letter-quote'), '손글씨는 강조 문구 아래에 놓입니다');
-  assert.ok(letterHtml.includes('<figcaption>정수빈 선수 자필</figcaption>'));
+  assert.ok(letterHtml.indexOf('fa-letter-strong') < letterHtml.indexOf('fa-letter-em') && letterHtml.indexOf('fa-letter-em') < letterHtml.indexOf('fa-letter-quote'), '강조 순서: 5번째 문단 → 최강 10번 타자 → 마지막 문구');
+  assert.ok(!letterHtml.includes('fa-letter-hand'), '자필 손글씨 카드는 넣지 않습니다');
+  assert.ok(!letterHtml.includes('fa-soobin-handwriting'), '손편지 시트에는 손글씨 누끼를 넣지 않습니다');
+  assert.ok(!letterHtml.includes('<figcaption'), '캡션을 붙이지 않습니다');
+  assert.ok(!letterHtml.includes('정수빈 선수 자필'));
   // 사이트 공통 곰 아이콘 장식이 손편지 본문 글자를 건드리지 않도록 SKIP에 넣는다.
   assert.equal((html.match(/,\.fa-letter-text'/g) || []).length, 2, '두 곰 아이콘 장식 모두 손편지 본문을 건너뛰어야 합니다');
   const visibleText = letterHtml.replace(/<[^>]+>/g, '');
@@ -216,12 +225,21 @@ ok('letter photo is framed for light and dark themes', () => {
   assert.match(html, /\.fa-letter-photo\{[^}]*padding:8px[^}]*border-radius:16px[^}]*background:#fff/);
   assert.match(html, /\.fa-letter-photo img\{[^}]*width:100%;height:auto;border-radius:10px/);
   assert.match(html, /\.fa-letter-sheet\{[^}]*background:var\(--card\)[^}]*color:var\(--ink\)/);
-  assert.match(html, /\.fa-letter-quote\{[^}]*background:var\(--chip\)[^}]*color:var\(--navy\)/);
-  // 실제 손글씨는 밝은 종이 톤 카드 위에 올려 다크모드에서도 잉크가 읽히게 한다.
-  assert.match(html, /\.fa-letter-hand\{[^}]*border-radius:14px[^}]*background:linear-gradient\(180deg,#fbf8ef,#f3eddd\)/);
-  assert.match(html, /\.fa-letter-hand img\{[^}]*width:100%;max-width:440px;height:auto/);
-  assert.match(html, /\.fa-modal-hand\{[^}]*border-radius:12px[^}]*background:linear-gradient\(180deg,#fbf8ef,#f3eddd\)/);
-  assert.match(html, /\.fa-modal-hand img\{[^}]*width:100%;max-width:360px;height:auto/);
+  // 강조는 배경 박스·왼쪽 선 없이 글자 색(#D81921)과 굵기만으로 한다.
+  assert.match(html, /\.fa-letter-strong\{[^}]*font-weight:800;color:#D81921\}/);
+  assert.match(html, /\.fa-letter-em\{[^}]*font-weight:800;color:#D81921\}/);
+  assert.match(html, /\.fa-letter-quote\{[^}]*padding:0;border:0;background:none;color:#D81921;font-size:14\.5px;font-weight:800/);
+  assert.ok(!/\.fa-letter-quote\{[^}]*(background:var|border-left)/.test(html), '인용구에 배경·왼쪽 선이 남으면 안 됩니다');
+  assert.ok(!/\.fa-letter-strong\{[^}]*(background|border-left|padding)/.test(html), '강조 문단은 배경 없이 색만 바꿉니다');
+  assert.ok(html.includes(':root[data-theme="dark"] .fa-letter-strong,:root[data-theme="dark"] .fa-letter-em,:root[data-theme="dark"] .fa-letter-quote{color:#ff8a8a}'), '다크 모드에서는 밝은 포인트 색으로 강조합니다');
+  assert.ok(html.includes('@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-strong,:root:not([data-theme="light"]) .fa-letter-em,:root:not([data-theme="light"]) .fa-letter-quote{color:#ff8a8a}}'), '시스템 다크 모드에서도 밝은 포인트 색으로 강조합니다');
+  assert.ok(!html.includes('.fa-letter-hand'), '손글씨 카드 스타일은 정리했습니다');
+  // 팝업 손글씨는 종이색 배경·테두리 없이 남색 배경 위에 하얗게 뜨는 누끼여야 한다.
+  assert.match(html, /\.fa-modal-hand\{margin:2px 0 0\}/);
+  assert.ok(!/\.fa-modal-hand\{[^}]*(background|border|box-shadow)/.test(html), '팝업 손글씨 카드에 배경·테두리·그림자가 없어야 합니다');
+  assert.match(html, /\.fa-modal-hand img\{[^}]*width:100%;max-width:360px;height:auto[^}]*filter:brightness\(0\) invert\(1\)/);
+  // 데스크톱은 사진 왼쪽·본문 오른쪽 2단.
+  assert.match(html, /\.fa-letter-body\{display:grid;grid-template-columns:330px minmax\(0,1fr\);align-items:start;gap:26px/);
 });
 
 // 5. 축하 팝업에도 손편지로 바로 가는 버튼이 있다.
@@ -239,6 +257,10 @@ ok('celebration popup offers 손편지 자세히 보기', () => {
   assert.ok(popupHtml.indexOf('data-fa-letter-open') < popupHtml.indexOf('fa-modal-actions'));
   assert.ok(popupHtml.includes('<figure class="fa-modal-hand"><img src="assets/fa-soobin-handwriting-20261218.png"'), '팝업에도 실제 손글씨 누끼가 들어갑니다');
   assert.ok(popupHtml.includes('alt="— 앞으로도 저는, 여전히 두산베어스 정수빈 입니다. 감사합니다."'));
+  assert.ok(!popupHtml.includes('<figcaption'), '팝업 손글씨 카드에는 자필 캡션을 붙이지 않습니다');
+  assert.ok(!popupHtml.includes('손편지 자필'));
+  assert.ok(popupHtml.includes('<blockquote class="fa-modal-quote"><span>“영원히, 잠실아이돌”</span></blockquote>'), '인용구에는 잠실아이돌 한 줄만 남습니다');
+  assert.ok(!popupHtml.includes('그 소중한'), '두 번째 인용구는 빠집니다');
   assert.ok(popupHtml.indexOf('fa-modal-hand') > popupHtml.indexOf('fa-modal-quote') && popupHtml.indexOf('fa-modal-hand') < popupHtml.indexOf('data-fa-letter-open'), '손글씨는 인용구 아래, 손편지 버튼 위에 놓입니다');
 });
 
