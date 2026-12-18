@@ -60,9 +60,13 @@ ok('career box mappings and wiring', () => {
   assert.ok(html.includes("const CAREER_PITCHER_HISTORY_STATS={g:'games',w:'w',l:'l',s:'s',h:'h',ipOuts:'ip',hits:'hits',homeRuns:'homeRuns',strikeouts:'strikeouts',bb:'walks',hbp:'hitByPitch',runs:'runs',er:'earnedRuns'};"));
   assert.ok(html.includes('data-hstat') && html.includes('data-pstat'));
   assert.ok(html.includes("if(careerPitchDetailStat){playerHistoryStat=null;pitcherHistoryStat=null}keep()"));
-  assert.ok(html.includes("if(playerHistoryStat==='phAvg')startPinchHitHistory();careerPitchDetailStat=null;keep()"));
-  assert.ok(html.includes("pitcherHistoryStat=pitcherHistoryStat===t.dataset.pstat?null:t.dataset.pstat;careerPitchDetailStat=null;keep()"));
-  assert.ok(html.includes("recScope=t.dataset.recordscope;recSort=null;playerSheet=null;playerHistoryStat=null;pitcherHistoryStat=null;careerPitchDetailStat=null;keep()"));
+  assert.ok(html.includes("if(playerHistoryStat==='phAvg')startPinchHitHistory();careerPitchDetailStat=null;careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;keep()"));
+  assert.ok(html.includes("pitcherHistoryStat=pitcherHistoryStat===t.dataset.pstat?null:t.dataset.pstat;careerPitchDetailStat=null;careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;keep()"));
+  assert.ok(html.includes("recScope=t.dataset.recordscope;recSort=null;playerSheet=null;playerHistoryStat=null;pitcherHistoryStat=null;careerPitchDetailStat=null;careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;keep()"));
+  assert.ok(html.includes("const CAREER_HISTORY_PAGE_SIZE=30;"));
+  assert.ok(html.includes("[data-careerhistorymore]"));
+  assert.ok(html.includes("t.dataset.careerhistorymore!==undefined){careerHistoryLimit+=CAREER_HISTORY_PAGE_SIZE;keep()}"));
+  assert.ok(html.includes("pitcherHistoryStat=null;pitcherHistoryRole='all';careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;keep()}"), 'sheet close resets career history pagination');
 });
 
 // 2. Career hitter/pitcher stat boxes.
@@ -216,11 +220,12 @@ ok('historyHTML renders career cards and only primes static relays', () => {
   const ctx = vm.createContext({
     S, esc, recLeague: 'kbo', recYear: 2026, recSeason: 'regular', recPostStage: 'all', recScope: 'career',
     playerSheet: '테스트', playerHistoryStat: 'hit', hitterRecordRelayJob: null,
+    STATIC_RELAY_START_YEAR: 2016, STATIC_RELAY_INFLIGHT: new Map(), STATIC_RELAY_YEARS: new Map(),
     SUPABASE_URL: 'https://example.supabase.co',
     TODAY: new Date(2026, 11, 18), TS: '2026-12-18',
     careerGameRecordGames: () => [{ kboGameId: '20260818OBNC0', date: '2026-08-18', opp: 'NC', homeAway: 'away' }],
     hitterRecordHistoryRows: () => [{ event: { kboGameId: '20260818OBNC0', date: '2026-08-18', opp: 'NC', homeAway: 'away' }, date: '2026-08-18', opp: 'NC', count: 2, detail: '', details: [] }],
-    startHitterRecordRelay: (name, stat, rows, career) => { relayCalls.push([name, stat, career]); },
+    startHitterRecordRelay: (name, stat, rows, career) => { relayCalls.push([name, stat, rows.length, career]); },
     hitterRecordPlays: () => null,
     cachedPlayerRelay: () => null,
     hitterRecordPitchers: () => '투수 미확인',
@@ -228,7 +233,7 @@ ok('historyHTML renders career cards and only primes static relays', () => {
     teamDisplayName: v => v,
     careerBoxScoreCoverageText: () => '2001~2026년 두산 정규시즌 경기 박스스코어 기준'
   });
-  vm.runInContext(functionSource('historyCardHeader') + '\n' + functionSource('historyHTML'), ctx);
+  vm.runInContext("const CAREER_HISTORY_PAGE_SIZE=30;\nlet careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;\n" + functionSource('historyCardHeader') + '\n' + functionSource('hitterRecordPending') + '\n' + functionSource('historyHTML'), ctx);
   const out = ctx.historyHTML('테스트', true);
   assert.match(out, /안타 경기별 기록/);
   assert.match(out, /총 2개/);
@@ -236,9 +241,13 @@ ok('historyHTML renders career cards and only primes static relays', () => {
   assert.match(out, /2026\.08\.18 · vs NC/);
   assert.match(out, /이닝·결과 미확인/);
   assert.match(out, /투수 미확인/);
-  assert.deepEqual(relayCalls, [['테스트', 'hit', true]]);
+  assert.deepEqual(relayCalls, [['테스트', 'hit', 1, true]]);
   const careerRelay = functionSource('startHitterRecordRelay').split('if(career){')[1].split('if(!SUPABASE_URL)')[0];
-  assert.ok(careerRelay.includes('primeStaticRelays(ids)'), 'career relay job primes static relay archives');
+  assert.ok(careerRelay.includes('rows.slice(0,careerHistoryLimit)'), 'career relay job only targets cards currently shown');
+  assert.ok(careerRelay.includes('STATIC_RELAY_START_YEAR'), 'career relay job skips years before static relay archives');
+  assert.ok(careerRelay.includes('loadStaticRelayYear(year)'), 'career relay job loads static archives year by year');
+  assert.ok(careerRelay.includes('for(const year of years)'), 'career relay job loads newest year first, one at a time');
+  assert.ok(careerRelay.includes('if(active())rerender()'), 'career relay job rerenders after each year');
   for (const remote of ['primePlayerRelay', 'readSituationRelay', 'relayJSON', 'fetch(']) assert.ok(!careerRelay.includes(remote), 'no Supabase call in career relay job: ' + remote);
   assert.ok(careerRelay.includes("isCareerScope()"));
 });
@@ -253,7 +262,7 @@ ok('pitcherHistoryHTML renders year date and coverage note', () => {
     teamDisplayName: v => v,
     careerBoxScoreCoverageText: () => '2001~2026년 두산 정규시즌 경기 박스스코어 기준'
   });
-  vm.runInContext(functionSource('historyCardHeader') + '\n' + functionSource('pitcherHistoryHTML'), ctx);
+  vm.runInContext("const CAREER_HISTORY_PAGE_SIZE=30;\nlet careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;\n" + functionSource('historyCardHeader') + '\n' + functionSource('pitcherHistoryHTML'), ctx);
   const out = ctx.pitcherHistoryHTML('테스트', true);
   assert.match(out, /승리 경기별 기록/);
   assert.match(out, /총 1경기/);
@@ -273,4 +282,166 @@ ok('static box score and relay archives cover the expected years', () => {
   assert.ok(!files.some(f => f.startsWith('kbo_game_records-2000-')), 'no 2000 box score archive');
 });
 
-console.log(`career game history: ${checks} checks passed`);
+// 9. Static relay years before 2016 are skipped without any network request.
+const asyncChecks = [];
+asyncChecks.push((async () => {
+  const fetched = [];
+  const ctx = vm.createContext({
+    STATIC_RELAY_START_YEAR: 2016,
+    STATIC_RELAY_YEARS: new Map(),
+    STATIC_RELAY_INFLIGHT: new Map(),
+    SITUATION_RELAY_CACHE: new Map(),
+    location: { href: 'https://dsbrs.github.io/BEARStat/' },
+    URL, AbortSignal, console,
+    fetch: async url => { fetched.push(String(url)); return { status: 404, ok: false, json: async () => [] }; }
+  });
+  vm.runInContext('async ' + functionSource('loadStaticRelayYear') + '\n' + 'async ' + functionSource('primeStaticRelays'), ctx);
+  assert.equal(await ctx.loadStaticRelayYear('2015'), false);
+  assert.equal(await ctx.loadStaticRelayYear('2001'), false);
+  assert.equal(fetched.length, 0, 'no fetch for years before 2016');
+  assert.equal(ctx.STATIC_RELAY_YEARS.get('2015'), false);
+  await ctx.primeStaticRelays(['20150101OBLG0', '20050601OBLG0', '20180715OBLG0', '20260818OBNC0']);
+  assert.deepEqual(fetched.map(url => String(url).split('/').pop()), ['kbo-relay-2018.json', 'kbo-relay-2026.json']);
+  assert.equal(ctx.STATIC_RELAY_YEARS.has('2005'), false);
+  await ctx.loadStaticRelayYear('2018');
+  assert.equal(fetched.length, 2, '404 result stays cached');
+  checks++;
+})());
+
+ok('hitterRecordPending only waits for loading years from 2016', () => {
+  const ctx = vm.createContext({
+    S, STATIC_RELAY_START_YEAR: 2016,
+    STATIC_RELAY_INFLIGHT: new Map(), STATIC_RELAY_YEARS: new Map(),
+    hitterRecordRelayJob: { running: true, years: ['2026'], season: false }
+  });
+  vm.runInContext(functionSource('hitterRecordPending'), ctx);
+  assert.equal(ctx.hitterRecordPending({ kboGameId: '20260818OBNC0' }), true);
+  assert.equal(ctx.hitterRecordPending({ kboGameId: '20150818OBNC0' }), false, 'pre-2016 never pending');
+  assert.equal(ctx.hitterRecordPending({ kboGameId: '20240818OBNC0' }), false, 'year outside the loading set is not pending');
+  ctx.STATIC_RELAY_INFLIGHT.set('2024', Promise.resolve());
+  assert.equal(ctx.hitterRecordPending({ kboGameId: '20240818OBNC0' }), true, 'inflight year is pending');
+  ctx.STATIC_RELAY_INFLIGHT.delete('2024');
+  ctx.STATIC_RELAY_YEARS.set('2026', true);
+  assert.equal(ctx.hitterRecordPending({ kboGameId: '20260818OBNC0' }), false, 'loaded year is no longer pending');
+  ctx.hitterRecordRelayJob.running = false;
+  assert.equal(ctx.hitterRecordPending({ kboGameId: '20260818OBNC0' }), false);
+});
+
+// 10. Career hitter cards show the latest 30 games first, then add 30 per tap.
+ok('career hitter history paginates 30 games at a time and keeps full totals', () => {
+  const rows = [];
+  const add = (year, n) => {
+    for (let i = 0; i < n; i++) {
+      const date = `${year}-${String(10 - Math.floor(i / 28)).padStart(2, '0')}-${String(28 - (i % 28)).padStart(2, '0')}`;
+      const id = `${date.replaceAll('-', '')}OBNC${i % 10}`;
+      rows.push({ event: { kboGameId: id, date, opp: 'NC', homeAway: 'away' }, date, opp: 'NC', count: 2, detail: '', details: [] });
+    }
+  };
+  add(2026, 20); add(2015, 15); add(2005, 30);
+  const relayCalls = [];
+  const ctx = vm.createContext({
+    S, esc, recLeague: 'kbo', recYear: 2026, recSeason: 'regular', recPostStage: 'all', recScope: 'career',
+    playerSheet: '테스트', playerHistoryStat: 'hit',
+    hitterRecordRelayJob: { running: true, years: ['2026'], season: false },
+    STATIC_RELAY_START_YEAR: 2016, STATIC_RELAY_INFLIGHT: new Map(), STATIC_RELAY_YEARS: new Map(),
+    TODAY: new Date(2026, 11, 18), TS: '2026-12-18',
+    careerGameRecordGames: () => rows.map(r => r.event),
+    hitterRecordHistoryRows: () => rows,
+    startHitterRecordRelay: (name, stat, all, career) => { relayCalls.push([name, stat, all.length, career]); },
+    hitterRecordPlays: () => null, cachedPlayerRelay: () => null, hitterRecordPitchers: () => '투수 미확인',
+    historyCalendarEvent: row => row.event || row, teamDisplayName: v => v,
+    careerBoxScoreCoverageText: () => '2001~2026년 두산 정규시즌 경기 박스스코어 기준'
+  });
+  vm.runInContext("const CAREER_HISTORY_PAGE_SIZE=30;\nlet careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;\n" + functionSource('historyCardHeader') + '\n' + functionSource('hitterRecordPending') + '\n' + functionSource('historyHTML'), ctx);
+  let out = ctx.historyHTML('테스트', true);
+  assert.match(out, /총 130개/, 'total uses all career rows');
+  assert.equal((out.match(/<section class="historyrow">/g) || []).length, 30, 'renders only the latest 30');
+  assert.match(out, /이전 경기 더 보기 \(35경기 남음\)/);
+  assert.match(out, /data-careerhistorymore/);
+  assert.equal((out.match(/이닝·결과 확인 중…/g) || []).length, 20, '2026 cards wait for the loading year');
+  assert.equal((out.match(/이닝·결과 미확인/g) || []).length, 10, '2015 cards are unknown immediately, not pending');
+  assert.match(out, /2015\.\d\d\.\d\d/);
+  assert.match(out, /문자중계가 없는 2015년 이전 및 일부 경기는 이닝·결과와 상대 투수를 확인할 수 없어요\./);
+  assert.deepEqual(relayCalls[0], ['테스트', 'hit', 65, true]);
+  vm.runInContext('careerHistoryLimit+=CAREER_HISTORY_PAGE_SIZE;', ctx);
+  out = ctx.historyHTML('테스트', true);
+  assert.equal((out.match(/<section class="historyrow">/g) || []).length, 60);
+  assert.match(out, /이전 경기 더 보기 \(5경기 남음\)/);
+  assert.match(out, /총 130개/);
+  vm.runInContext('careerHistoryLimit+=CAREER_HISTORY_PAGE_SIZE;', ctx);
+  out = ctx.historyHTML('테스트', true);
+  assert.equal((out.match(/<section class="historyrow">/g) || []).length, 65);
+  assert.ok(!out.includes('data-careerhistorymore'), 'no more button once every game is shown');
+  assert.match(out, /총 130개/);
+  assert.equal((out.match(/이닝·결과 확인 중…/g) || []).length, 20, 'only the loading 2026 year stays pending after expanding');
+  assert.match(out, /2005\.\d\d\.\d\d/);
+});
+
+// 11. Career pitcher cards use the same pagination.
+ok('career pitcher history paginates 30 games at a time and keeps full totals', () => {
+  const rows = Array.from({ length: 45 }, (_, i) => ({ event: { date: `20${String(26 - Math.floor(i / 20)).padStart(2, '0')}-05-01`, opp: '키움', homeAway: 'home', kboGameId: `${2026 - Math.floor(i / 20)}0501OBKI0` }, date: `${2026 - Math.floor(i / 20)}-05-01`, opp: '키움', value: 1, detail: '2자책 · 평균자책점 3.00', summary: '6이닝 · 2실점', role: 'start' }));
+  const ctx = vm.createContext({
+    S, esc, pitcherHistoryStat: 'w', pitcherHistoryRole: 'all', recLeague: 'kbo', recScope: 'career',
+    careerGameRecordGames: () => [],
+    pitcherStatHistory: () => rows,
+    historyCalendarEvent: row => row.event || row,
+    teamDisplayName: v => v,
+    careerBoxScoreCoverageText: () => '2001~2026년 두산 정규시즌 경기 박스스코어 기준'
+  });
+  vm.runInContext("const CAREER_HISTORY_PAGE_SIZE=30;\nlet careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;\n" + functionSource('historyCardHeader') + '\n' + functionSource('pitcherHistoryHTML'), ctx);
+  let out = ctx.pitcherHistoryHTML('테스트', true);
+  assert.match(out, /총 45경기/);
+  assert.equal((out.match(/class="historyrow"/g) || []).length, 30);
+  assert.match(out, /이전 경기 더 보기 \(15경기 남음\)/);
+  vm.runInContext('careerHistoryLimit+=CAREER_HISTORY_PAGE_SIZE;', ctx);
+  out = ctx.pitcherHistoryHTML('테스트', true);
+  assert.match(out, /총 45경기/);
+  assert.equal((out.match(/class="historyrow"/g) || []).length, 45);
+  assert.ok(!out.includes('data-careerhistorymore'));
+});
+
+// 12. Career relay job loads only displayed years, newest first, one at a time.
+asyncChecks.push((async () => {
+  const rows = [];
+  const add = (year, n) => { for (let i = 0; i < n; i++) rows.push({ event: { kboGameId: `${year}0818OBNC${i % 10}`, date: `${year}-08-18` }, count: 1, details: [] }); };
+  add(2026, 25); add(2024, 5); add(2015, 10); add(2022, 10);
+  const order = [];
+  const ctx = vm.createContext({
+    S, recLeague: 'kbo', recScope: 'career', recSeason: 'regular', recPostStage: 'all',
+    playerSheet: '테스트', playerHistoryStat: 'hit', hitterRecordRelayJob: null,
+    STATIC_RELAY_START_YEAR: 2016, STATIC_RELAY_YEARS: new Map(), STATIC_RELAY_INFLIGHT: new Map(),
+    isCareerScope: () => true,
+    loadStaticRelayYear: async year => { order.push('load:' + year); ctx.STATIC_RELAY_YEARS.set(year, true); return true; },
+    rerender: () => { order.push('render'); },
+    SUPABASE_URL: '', finalBoxBattingPlays: () => null, recordPeriodKey: () => '',
+    primePlayerRelay: async () => {}, readSituationRelay: async () => {}
+  });
+  vm.runInContext("const CAREER_HISTORY_PAGE_SIZE=30;\nlet careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;\n" + functionSource('startHitterRecordRelay'), ctx);
+  ctx.startHitterRecordRelay('테스트', 'hit', rows, true);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.deepEqual(order, ['load:2026', 'render', 'load:2024', 'render', 'render']);
+  assert.deepEqual([...ctx.hitterRecordRelayJob.years], ['2026', '2024']);
+  assert.equal(ctx.hitterRecordRelayJob.running, false);
+  order.length = 0;
+  vm.runInContext('careerHistoryLimit+=CAREER_HISTORY_PAGE_SIZE;', ctx);
+  ctx.startHitterRecordRelay('테스트', 'hit', rows, true);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.deepEqual([...ctx.hitterRecordRelayJob.years], ['2022'], 'expanding loads only newer-than-2015 years not yet loaded');
+  assert.deepEqual(order, ['load:2022', 'render', 'render']);
+  assert.ok(!order.includes('load:2015'));
+  checks++;
+})());
+
+// 13. Career regular-season sacrifice fly relays only ask for seasons after the career baselines, newest first.
+ok('career sacrifice fly scheduling skips seasons before the baselines and loads years one at a time', () => {
+  assert.ok(html.includes("if(career&&recSeason==='regular'){"), 'career regular season scope restricts the sacrifice fly source');
+  assert.ok(html.includes("const rows=personalCareerRows('hitter'),baselineYears=rows.filter(r=>!r.missingBaseline&&r.baselineYear>0)"), 'uses the career table baseline years');
+  assert.ok(html.includes('source=source.filter(e=>+S(e.date).slice(0,4)>since)'), 'drops games on or before the baseline year');
+  assert.ok(html.includes('for(const year of years){if(!isCareerScope())break;try{await loadStaticRelayYear(year)}catch{}if(isCareerScope())rerender()}'), 'loads relay archives year by year and stops when the career view is left');
+  assert.ok(html.includes('ids.every(id=>+String(id).slice(0,4)<STATIC_RELAY_START_YEAR||STATIC_RELAY_YEARS.has(String(id).slice(0,4)))'), 'skips the job once every supported year is cached');
+  assert.ok(html.includes("recordRenderMemo('personal-career-rows:'"), 'career rows are shared within one render');
+});
+
+Promise.all(asyncChecks).then(() => {
+  console.log(`career game history: ${checks} checks passed`);
+}).catch(error => { console.error(error); process.exit(1); });
