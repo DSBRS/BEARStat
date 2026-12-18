@@ -4924,25 +4924,26 @@ function playerSheetBaseHTML(){
   const r=hitterDetail(playerSheet);
   if(!r)return '';
   const avg=r.avg>=1?'1.000':r.avg.toFixed(3).slice(1);
+  const hideFuturesEmpty=futuresHidesHitterStat(recLeague);
   return `<div class="sheetback" data-sheetback><div class="sheet"><div class="sheetbar"></div>
     <div class="sheethead"><div><b>${esc(playerSheet)}</b><div class="sb">${recYear}년 ${recordLeagueLabel()}${recordSeasonLabel()?' · '+recordSeasonLabel():''} · 타격 기록${recPeriod==='season'?'':' · '+esc(recordPeriodLabel())}</div></div><button class="sheetclose" data-sheetclose>×</button></div>
     <div class="ordergrid">
       <button type="button" class="orderbox statclick${playerHistoryStat==='ab'?' on':''}" data-hstat="ab" aria-pressed="${playerHistoryStat==='ab'}"><b>${r.ab}</b><span>타수</span></button>
       <button type="button" class="orderbox statclick${playerHistoryStat==='hit'?' on':''}" data-hstat="hit" aria-pressed="${playerHistoryStat==='hit'}"><b>${r.hit}</b><span>안타</span></button>
       <button type="button" class="orderbox statclick${playerHistoryStat==='rbi'?' on':''}" data-hstat="rbi" aria-pressed="${playerHistoryStat==='rbi'}"><b>${r.rbi}</b><span>타점</span></button>
-      <div class="orderbox"><b>${avg}</b><span>타율</span></div><div class="orderbox"><b>${formatOPS(r.ops)}</b><span>OPS</span></div>${advancedCards(playerSheet,'hitter')}
-      <button type="button" class="orderbox statclick${playerHistoryStat==='phAvg'?' on':''}" data-hstat="phAvg" aria-pressed="${playerHistoryStat==='phAvg'}"><b>${pinchHitAverageText(r.phAvg)}</b><span>대타타율</span></button>
+      <div class="orderbox"><b>${avg}</b><span>타율</span></div>${hideFuturesEmpty?'':`<div class="orderbox"><b>${formatOPS(r.ops)}</b><span>OPS</span></div>`}${advancedCards(playerSheet,'hitter')}
+      ${hideFuturesEmpty?'':`<button type="button" class="orderbox statclick${playerHistoryStat==='phAvg'?' on':''}" data-hstat="phAvg" aria-pressed="${playerHistoryStat==='phAvg'}"><b>${pinchHitAverageText(r.phAvg)}</b><span>대타타율</span></button>`}
       <button type="button" class="orderbox statclick${playerHistoryStat==='d2'?' on':''}" data-hstat="d2" aria-pressed="${playerHistoryStat==='d2'}"><b>${r.d2}</b><span>2루타</span></button>
       <button type="button" class="orderbox statclick${playerHistoryStat==='d3'?' on':''}" data-hstat="d3" aria-pressed="${playerHistoryStat==='d3'}"><b>${r.d3}</b><span>3루타</span></button>
       <button type="button" class="orderbox statclick${playerHistoryStat==='hr'?' on':''}" data-hstat="hr" aria-pressed="${playerHistoryStat==='hr'}"><b>${r.hr}</b><span>홈런</span></button>
       <button type="button" class="orderbox statclick${playerHistoryStat==='sb'?' on':''}" data-hstat="sb" aria-pressed="${playerHistoryStat==='sb'}"><b>${r.sb}</b><span>도루</span></button>
-      <button type="button" class="orderbox statclick${playerHistoryStat==='so'?' on':''}" data-hstat="so" aria-pressed="${playerHistoryStat==='so'}"><b>${r.so??'—'}</b><span>삼진</span></button>
-      <button type="button" class="orderbox statclick${playerHistoryStat==='gdp'?' on':''}" data-hstat="gdp" aria-pressed="${playerHistoryStat==='gdp'}"><b>${r.gdp??'—'}</b><span>병살타</span></button>
+      ${hideFuturesEmpty?'':`<button type="button" class="orderbox statclick${playerHistoryStat==='so'?' on':''}" data-hstat="so" aria-pressed="${playerHistoryStat==='so'}"><b>${r.so??'—'}</b><span>삼진</span></button>`}
+      ${hideFuturesEmpty?'':`<button type="button" class="orderbox statclick${playerHistoryStat==='gdp'?' on':''}" data-hstat="gdp" aria-pressed="${playerHistoryStat==='gdp'}"><b>${r.gdp??'—'}</b><span>병살타</span></button>`}
         <button type="button" class="orderbox statclick${playerHistoryStat==='bb'?' on':''}" data-hstat="bb" aria-pressed="${playerHistoryStat==='bb'}"><b>${r.bb}</b><span>볼넷</span></button>
         <button type="button" class="orderbox statclick${playerHistoryStat==='hbp'?' on':''}" data-hstat="hbp" aria-pressed="${playerHistoryStat==='hbp'}"><b>${r.hbp}</b><span>사구</span></button>
         <button type="button" class="orderbox statclick${playerHistoryStat==='ibb'?' on':''}" data-hstat="ibb" aria-pressed="${playerHistoryStat==='ibb'}"><b>${r.ibb}</b><span>고의4구</span></button>
         <button type="button" class="orderbox statclick${playerHistoryStat==='runs'?' on':''}" data-hstat="runs" aria-pressed="${playerHistoryStat==='runs'}"><b>${r.runs}</b><span>득점</span></button>
-      <button type="button" class="orderbox statclick${playerHistoryStat==='sf'?' on':''}" data-hstat="sf" aria-pressed="${playerHistoryStat==='sf'}"><b>${r.sf??'—'}</b><span>희생플라이</span></button>
+      ${hideFuturesEmpty?'':`<button type="button" class="orderbox statclick${playerHistoryStat==='sf'?' on':''}" data-hstat="sf" aria-pressed="${playerHistoryStat==='sf'}"><b>${r.sf??'—'}</b><span>희생플라이</span></button>`}
     </div>
     ${historyHTML(playerSheet)}
     ${playerRecordGuideHTML(r)}
@@ -5494,6 +5495,17 @@ function selectedRecordColumns(cols,key){
   if(!key||key==='n'||!cols.some(([k])=>k===key))return cols;
   return [...cols.filter(([k])=>k==='n'),...cols.filter(([k])=>k===key),...cols.filter(([k])=>k!=='n'&&k!==key)];
 }
+// Futures box scores carry no strikeouts, double plays, sacrifice flies or pinch-hit splits, so these columns would be — for every player.
+const FUTURES_HIDDEN_HITTER_STATS=['phAvg','ops','so','gdp','sf'];
+function recordColumnsForLeague(cols,league,kind,tab){
+  if(league==='futures'&&kind==='hitter'&&(tab||'main')==='main')return cols.filter(([k])=>!FUTURES_HIDDEN_HITTER_STATS.includes(k));
+  return cols;
+}
+function recordSortForColumns(sort,cols){
+  if(!sort||sort.k==='n'||cols.some(([k])=>k===sort.k))return sort;
+  return {k:cols.some(([k])=>k==='avg')?'avg':(cols[1]?.[0]||'n'),dir:'desc'};
+}
+function futuresHidesHitterStat(league,stat){return league==='futures'&&FUTURES_HIDDEN_HITTER_STATS.includes(stat);}
 
 function situationRecords(){
   if(recLeague==='kbo'&&recSeason==='regular')loadArchivedSituational(recYear);
@@ -5735,6 +5747,8 @@ function records(){
 
   if(advancedRecordContext()&&recKind==='hitter'&&recBatTab==='main'){const i=cols.findIndex(([k])=>k==='ops');cols.splice(i+1,0,['wrcPlus','wRC+'],['war','WAR']);}
   if(advancedRecordContext()&&recKind==='pitcher'&&recPitchTab==='pitching')cols.splice(4,0,['war','WAR']);
+  cols=recordColumnsForLeague(cols,recLeague,recKind,recBatTab);
+  if(recLeague==='futures'&&recKind==='hitter'&&recBatTab==='main')recSort=recordSortForColumns(recSort,cols);
   cols=selectedRecordColumns(cols,recSort?.k);
 
   const rows=(recKind==='pitcher'
