@@ -52,7 +52,7 @@ jobs:
       - name: Require an existing valid snapshot before deployment
         run: python -c "import json; m=json.load(open('data/manifest.json')); assert m['schemaVersion']==1"
       - uses: actions/configure-pages@v5
-      - name: Export built-in national and handball notification schedules
+      - name: Export built-in national and club notification schedules
         run: python scripts/export-notification-events.py
       - name: Prepare public site only
         run: |
