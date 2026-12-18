@@ -35,8 +35,8 @@ CREATE TABLE IF NOT EXISTS request_limits (ip_hash TEXT PRIMARY KEY, minute INTE
 // path is gone on purpose: the archive workflow publishes data/schedules.json instead.
 async function lt(t,e=!1){let r=Date.now(),a=Number(await E(t,"schedule-checked"))||0;if(!e&&r-a<3e5)return;await S(t,"schedule-checked",String(r));try{let u=await fetch(N+"data/schedules.json",{cf:{cacheTtl:120},signal:AbortSignal.timeout(1e4)});if(!u.ok)return;let n=await u.json();if(!j(n))return;let s=JSON.parse(await E(t,"schedules")||"null");(!s||Date.parse(n.generatedAt)>=Date.parse(s.generatedAt))&&await S(t,"schedules",JSON.stringify(n))}catch{}}
 async function F(t,e,r){if(!K(e))throw Error("\uC218\uC2E0 \uAE30\uAE30 \uC815\uBCF4\uAC00 \uC62C\uBC14\uB974\uC9C0 \uC54A\uC544\uC694.");let a=await M(t),o={data:r,options:{ttl:["records-updated","feature-added","birthday"].includes(r.kind)?86400:Math.max(1,Math.min(120,Math.floor(((Date.parse(r.expiresAt||r.startAt)||Date.now()+6e4)-Date.now())/1e3))),urgency:"high"}},i=await C(o,e,a);return delete i.headers["content-length"],(await fetch(e.endpoint,{...i,redirect:"manual",signal:AbortSignal.timeout(8e3)})).status}// Additive preference storage: existing subscriptions, tokens and VAPID keys stay intact.
-const NOTIFICATION_KEYS=['features','records','kbo','futures','edu','handball','national','birthday','ticket','club','fan','broadcast','radio','etc'];
-const NOTIFICATION_LABELS={kbo:'야구',futures:'퓨처스',edu:'교육리그',handball:'핸드볼',national:'국가대표',birthday:'생일',ticket:'티켓 예매',club:'구단 행사',fan:'팬 행사',broadcast:'방송',radio:'라디오·유튜브',etc:'일정'};
+const NOTIFICATION_KEYS=['features','records','kbo','futures','edu','national','birthday','ticket','club','fan','broadcast','radio','etc'];
+const NOTIFICATION_LABELS={kbo:'야구',futures:'퓨처스',edu:'교육리그',national:'국가대표',birthday:'생일',ticket:'티켓 예매',club:'구단 행사',fan:'팬 행사',broadcast:'방송',radio:'라디오·유튜브',etc:'일정'};
 // A birthday notice is one push on the day itself: from 00:00 KST (15 hours of window).
 const BIRTHDAY_WINDOW=54000000;
 function normalizeNotificationPreferences(input={},legacyRecord=true){

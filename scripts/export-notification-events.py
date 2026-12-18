@@ -23,7 +23,6 @@ BIRTHDAY_MAX_SEASON_GAP = 1
 # each array is allowed to hold. CLUB_EVENTS carries the club notices (ticket
 # openings, club and fan events) that the calendar already shows.
 SCHEDULE_ARRAYS = (
-    ('HANDBALL_AUTO', ('handball',)),
     ('NATIONAL_TEAM_GAMES', ('national',)),
     ('CLUB_EVENTS', ('club', 'fan', 'ticket', 'broadcast', 'radio', 'etc')),
 )
@@ -166,7 +165,7 @@ def main():
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n')
-    counts = {t: sum(e['type'] == t for e in value['events']) for t in ('national', 'handball', 'club', 'fan', 'ticket', 'birthday')}
+    counts = {t: sum(e['type'] == t for e in value['events']) for t in ('national', 'club', 'fan', 'ticket', 'birthday')}
     print('Exported notification schedules:', counts)
 
 if __name__ == '__main__':
