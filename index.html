@@ -5505,7 +5505,7 @@ function recordSortForColumns(sort,cols){
   if(!sort||sort.k==='n'||cols.some(([k])=>k===sort.k))return sort;
   return {k:cols.some(([k])=>k==='avg')?'avg':(cols[1]?.[0]||'n'),dir:'desc'};
 }
-function futuresHidesHitterStat(league,stat){return league==='futures'&&FUTURES_HIDDEN_HITTER_STATS.includes(stat);}
+function futuresHidesHitterStat(league,stat){return league==='futures'&&(stat===undefined||FUTURES_HIDDEN_HITTER_STATS.includes(stat));}
 
 function situationRecords(){
   if(recLeague==='kbo'&&recSeason==='regular')loadArchivedSituational(recYear);

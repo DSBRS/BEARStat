@@ -46,6 +46,9 @@ assert.equal(ctx.recordSortForColumns(null, futures), null);
 checks += 5;
 
 // The futures player sheet hides the same five all-empty stat boxes only for futures hitters.
+assert.equal(ctx.futuresHidesHitterStat('futures'), true, 'futures sheet hides all five');
+assert.equal(ctx.futuresHidesHitterStat('kbo'), false, 'kbo sheet hides none');
+assert.equal(ctx.futuresHidesHitterStat('futures', undefined), true);
 for (const stat of ['phAvg','ops','so','gdp','sf']) {
   assert.equal(ctx.futuresHidesHitterStat('futures', stat), true, stat);
   assert.equal(ctx.futuresHidesHitterStat('kbo', stat), false, `kbo ${stat}`);
