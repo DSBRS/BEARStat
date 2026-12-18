@@ -183,6 +183,7 @@ const LETTER_LINES = [
   '최강 10번 타자가 외쳐주시는 제 이름을 다시 들을 수 있다는 생각에 벌써부터 내년 시즌이 기다려집니다. 새로운 잠실야구장에서 팬분들과 함께 또 다른 추억을 쌓을 수 있도록 이번 겨울도 최선을 다해 준비해서 좋은 모습 보여드리겠습니다.'
 ];
 const LETTER_CLOSING = '- 앞으로도 저는, 여전히 두산베어스 정수빈 입니다. 감사합니다.';
+const LETTER_CLOSING_EMPHASIS = '두산베어스 정수빈';
 const letterStart = html.indexOf('const FA_SOOBIN_LETTER_ID=');
 const letterEnd = html.indexOf('\nfunction openFaLetterModal(){', letterStart);
 assert.ok(letterStart > 0 && letterEnd > letterStart, 'letter constants and HTML found');
@@ -209,9 +210,18 @@ ok('letter modal shows the photo and full text without typos', () => {
   assert.equal((letterHtml.match(/<p>/g) || []).length, 5, '일반 문단 5개(5·6번째는 강조 처리)');
   assert.ok(letterHtml.includes(`<p class="fa-letter-strong">${LETTER_LINES[4]}</p>`), '5번째 문단은 강조 문단이어야 합니다');
   assert.ok(letterHtml.includes(`<p>${LETTER_LINES[5].replace('최강 10번 타자', '<strong class="fa-letter-em">최강 10번 타자</strong>')}</p>`), '6번째 문단의 최강 10번 타자 구절이 강조되어야 합니다');
-  assert.equal((letterHtml.match(/class="fa-letter-em"/g) || []).length, 1, '구절 강조는 최강 10번 타자 한 곳');
-  assert.ok(letterHtml.includes(`<blockquote class="fa-letter-quote">${LETTER_CLOSING}</blockquote>`), '마지막 문구가 인용 강조되어야 합니다');
-  assert.ok(letterHtml.indexOf('fa-letter-strong') < letterHtml.indexOf('fa-letter-em') && letterHtml.indexOf('fa-letter-em') < letterHtml.indexOf('fa-letter-quote'), '강조 순서: 5번째 문단 → 최강 10번 타자 → 마지막 문구');
+  assert.equal((letterHtml.match(/class="fa-letter-em"/g) || []).length, 2, '구절 강조는 최강 10번 타자와 마지막 줄 두산베어스 정수빈 두 곳');
+  const closingEmphasized = LETTER_CLOSING.replace(LETTER_CLOSING_EMPHASIS, `<strong class="fa-letter-em">${LETTER_CLOSING_EMPHASIS}</strong>`);
+  assert.ok(letterHtml.includes(`<blockquote class="fa-letter-quote">${closingEmphasized}</blockquote>`), '마지막 줄은 두산베어스 정수빈 부분만 굵게 강조하고 앞뒤는 일반 문구로 둡니다');
+  const closingMatch = letterHtml.match(/<blockquote class="fa-letter-quote">([\s\S]*?)<\/blockquote>/);
+  assert.ok(closingMatch, '마지막 줄 blockquote가 있어야 합니다');
+  assert.equal(closingMatch[1].replace(/<[^>]+>/g, ''), LETTER_CLOSING, '마지막 줄 문구는 그대로 유지되어야 합니다');
+  const closingEm = closingMatch[1].match(/<strong class="fa-letter-em">([^<]+)<\/strong>/g) || [];
+  assert.equal(closingEm.length, 1, '마지막 줄 안의 강조는 한 곳뿐이어야 합니다');
+  assert.equal(closingEm[0], `<strong class="fa-letter-em">${LETTER_CLOSING_EMPHASIS}</strong>`, '마지막 줄에서는 두산베어스 정수빈만 강조합니다');
+  const firstEm = letterHtml.indexOf('fa-letter-em');
+  const quoteAt = letterHtml.indexOf('fa-letter-quote');
+  assert.ok(letterHtml.indexOf('fa-letter-strong') < firstEm && firstEm < quoteAt && quoteAt < letterHtml.lastIndexOf('fa-letter-em'), '강조 순서: 5번째 문단 → 최강 10번 타자 → 마지막 줄 두산베어스 정수빈');
   assert.ok(!letterHtml.includes('fa-letter-hand'), '자필 손글씨 카드는 넣지 않습니다');
   assert.ok(!letterHtml.includes('fa-soobin-handwriting'), '손편지 시트에는 손글씨 누끼를 넣지 않습니다');
   assert.ok(!letterHtml.includes('<figcaption'), '캡션을 붙이지 않습니다');
@@ -225,17 +235,19 @@ ok('letter photo is framed for light and dark themes', () => {
   assert.match(html, /\.fa-letter-photo\{[^}]*padding:8px[^}]*border-radius:16px[^}]*background:#fff/);
   assert.match(html, /\.fa-letter-photo img\{[^}]*width:100%;height:auto;border-radius:10px/);
   assert.match(html, /\.fa-letter-sheet\{[^}]*background:var\(--card\)[^}]*color:var\(--ink\)/);
-  // 일반 본문은 얇고 부드러운 톤(#4b5563/400, 다크 #cbd5e1/400)으로 두고, 강조 3곳은 배경 박스·왼쪽 선 없이 두산 네이비(#1A1748)와 굵은 볼드(800)로 한다.
+  // 일반 본문과 마지막 줄 앞뒤는 얇고 부드러운 톤(#4b5563/400, 다크 #cbd5e1/400)으로 두고, 강조 문단·구절과 마지막 줄의 두산베어스 정수빈은 배경 박스·왼쪽 선 없이 두산 네이비(#1A1748)와 굵은 볼드(800)로 한다.
   assert.match(html, /\.fa-letter-text p:not\(\.fa-letter-strong\)\{font-weight:400;color:#4b5563\}/);
   assert.match(html, /\.fa-letter-strong\{[^}]*font-weight:800;color:#1A1748\}/);
   assert.match(html, /\.fa-letter-em\{[^}]*font-weight:800;color:#1A1748\}/);
-  assert.match(html, /\.fa-letter-quote\{[^}]*padding:0;border:0;background:none;color:#1A1748;font-size:14\.5px;font-weight:800/);
-  assert.ok(!/\.fa-letter-quote\{[^}]*(background:var|border-left)/.test(html), '인용구에 배경·왼쪽 선이 남으면 안 됩니다');
+  assert.match(html, /\.fa-letter-quote\{[^}]*padding:0;border:0;background:none;color:#4b5563;font-size:14px;font-weight:400;line-height:1\.85\}/);
+  assert.ok(!/\.fa-letter-quote\{[^}]*(background:var|border-left)/.test(html), '마지막 줄에 배경·왼쪽 선이 남으면 안 됩니다');
+  assert.ok(!/\.fa-letter-quote\{[^}]*font-weight:800/.test(html), '마지막 줄 전체를 굵게 강조하지 않습니다');
   assert.ok(!/\.fa-letter-strong\{[^}]*(background|border-left|padding)/.test(html), '강조 문단은 배경 없이 색·굵기만으로 강조합니다');
-  assert.ok(html.includes(':root[data-theme="dark"] .fa-letter-text p:not(.fa-letter-strong){font-weight:400;color:#cbd5e1}'), '다크 모드 일반 본문은 밝은 회색 톤으로 읽기 쉽게 둡니다');
-  assert.ok(html.includes(':root[data-theme="dark"] .fa-letter-strong,:root[data-theme="dark"] .fa-letter-em,:root[data-theme="dark"] .fa-letter-quote{color:#ffffff}'), '다크 모드에서는 선명한 화이트로 강조합니다');
-  assert.ok(html.includes('@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-text p:not(.fa-letter-strong){font-weight:400;color:#cbd5e1}}'), '시스템 다크 모드에서도 일반 본문은 밝은 회색 톤입니다');
-  assert.ok(html.includes('@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-strong,:root:not([data-theme="light"]) .fa-letter-em,:root:not([data-theme="light"]) .fa-letter-quote{color:#ffffff}}'), '시스템 다크 모드에서도 선명한 화이트로 강조합니다');
+  assert.ok(html.includes(':root[data-theme="dark"] .fa-letter-text p:not(.fa-letter-strong),:root[data-theme="dark"] .fa-letter-quote{font-weight:400;color:#cbd5e1}'), '다크 모드 일반 본문과 마지막 줄 앞뒤는 밝은 회색 톤으로 읽기 쉽게 둡니다');
+  assert.ok(html.includes(':root[data-theme="dark"] .fa-letter-strong,:root[data-theme="dark"] .fa-letter-em{color:#ffffff}'), '다크 모드에서는 강조 부분만 선명한 화이트로 둡니다');
+  assert.ok(html.includes('@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-text p:not(.fa-letter-strong),:root:not([data-theme="light"]) .fa-letter-quote{font-weight:400;color:#cbd5e1}}'), '시스템 다크 모드에서도 일반 본문과 마지막 줄 앞뒤는 밝은 회색 톤입니다');
+  assert.ok(html.includes('@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-strong,:root:not([data-theme="light"]) .fa-letter-em{color:#ffffff}}'), '시스템 다크 모드에서도 강조 부분만 선명한 화이트입니다');
+  assert.ok(!html.includes(':root[data-theme="dark"] .fa-letter-quote{color:#ffffff}') && !html.includes(':root[data-theme="dark"] .fa-letter-em,:root[data-theme="dark"] .fa-letter-quote{color:#ffffff}'), '다크 모드에서 마지막 줄 전체를 화이트로 강조하지 않습니다');
   assert.ok(!html.includes('.fa-letter-hand'), '손글씨 카드 스타일은 정리했습니다');
   // 팝업 손글씨는 종이색 배경·테두리 없이 남색 배경 위에 하얗게 뜨는 누끼여야 한다.
   assert.match(html, /\.fa-modal-hand\{margin:2px 0 0\}/);

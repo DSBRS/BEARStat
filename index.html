@@ -1027,15 +1027,15 @@ html.fa-modal-open{overflow:hidden}
 .fa-letter-photo img{display:block;width:100%;height:auto;border-radius:10px}
 .fa-letter-text{font-size:14px;line-height:1.85;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
 .fa-letter-text p{margin:0 0 12px}
-/* 일반 본문은 얇고 부드러운 톤으로 두고, 강조 문단·구절·마지막 인용구만 배경 박스·줄 없이 두산 네이비와 굵은 볼드로 강조한다. */
+/* 일반 본문과 마지막 줄 앞뒤는 얇고 부드러운 톤으로 두고, 강조 문단·구절과 마지막 줄의 '두산베어스 정수빈'만 배경 박스·줄 없이 두산 네이비와 굵은 볼드로 강조한다. */
 .fa-letter-text p:not(.fa-letter-strong){font-weight:400;color:#4b5563}
 .fa-letter-strong{margin:0 0 12px;font-weight:800;color:#1A1748}
 .fa-letter-em{font-weight:800;color:#1A1748}
-.fa-letter-quote{margin:16px 0 0;padding:0;border:0;background:none;color:#1A1748;font-size:14.5px;font-weight:800;line-height:1.65}
-:root[data-theme="dark"] .fa-letter-text p:not(.fa-letter-strong){font-weight:400;color:#cbd5e1}
-:root[data-theme="dark"] .fa-letter-strong,:root[data-theme="dark"] .fa-letter-em,:root[data-theme="dark"] .fa-letter-quote{color:#ffffff}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-text p:not(.fa-letter-strong){font-weight:400;color:#cbd5e1}}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-strong,:root:not([data-theme="light"]) .fa-letter-em,:root:not([data-theme="light"]) .fa-letter-quote{color:#ffffff}}
+.fa-letter-quote{margin:16px 0 0;padding:0;border:0;background:none;color:#4b5563;font-size:14px;font-weight:400;line-height:1.85}
+:root[data-theme="dark"] .fa-letter-text p:not(.fa-letter-strong),:root[data-theme="dark"] .fa-letter-quote{font-weight:400;color:#cbd5e1}
+:root[data-theme="dark"] .fa-letter-strong,:root[data-theme="dark"] .fa-letter-em{color:#ffffff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-text p:not(.fa-letter-strong),:root:not([data-theme="light"]) .fa-letter-quote{font-weight:400;color:#cbd5e1}}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-strong,:root:not([data-theme="light"]) .fa-letter-em{color:#ffffff}}
 @keyframes fa-letter-up{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
 @media(min-width:1024px){
  .fa-modal-letter{font-size:15px;padding:13px 20px}
@@ -4103,6 +4103,7 @@ const FA_SOOBIN_LETTER_LINES=[
  '최강 10번 타자가 외쳐주시는 제 이름을 다시 들을 수 있다는 생각에 벌써부터 내년 시즌이 기다려집니다. 새로운 잠실야구장에서 팬분들과 함께 또 다른 추억을 쌓을 수 있도록 이번 겨울도 최선을 다해 준비해서 좋은 모습 보여드리겠습니다.'
 ];
 const FA_SOOBIN_LETTER_CLOSING='- 앞으로도 저는, 여전히 두산베어스 정수빈 입니다. 감사합니다.';
+const FA_SOOBIN_LETTER_CLOSING_EMPHASIS='두산베어스 정수빈';
 const FA_SOOBIN_LETTER_EMPHASIS='최강 10번 타자';
 let faLetterModalHost=null;
 function faSoobinLetterHTML(){
@@ -4111,7 +4112,8 @@ function faSoobinLetterHTML(){
   if(i===5)return `<p>${esc(line).replace(FA_SOOBIN_LETTER_EMPHASIS,`<strong class="fa-letter-em">${FA_SOOBIN_LETTER_EMPHASIS}</strong>`)}</p>`;
   return `<p>${esc(line)}</p>`;
  }).join('');
- return `<div class="fa-letter-backdrop" data-fa-letter-backdrop><div class="fa-letter-sheet" role="dialog" aria-modal="true" aria-labelledby="fa_letter_title" tabindex="-1"><div class="fa-letter-head"><div><span class="fa-letter-badge">2026.12.18 · 정수빈 FA 잔류</span><h2 class="fa-letter-title" id="fa_letter_title">정수빈 선수의 손편지</h2><p class="fa-letter-contract">4년 총액 44억 원 <span>(계약금 20억 · 연봉 총액 12억 · 인센티브 12억)</span></p></div><button type="button" class="fa-letter-close" data-fa-letter-close aria-label="손편지 닫기">×</button></div><div class="fa-letter-body"><figure class="fa-letter-photo"><img src="${FA_SOOBIN_LETTER_SRC}" alt="두산베어스 정수빈 선수의 FA 잔류 자필 손편지" width="1206" height="1603" decoding="async"></figure><div class="fa-letter-text">${lines}<blockquote class="fa-letter-quote">${esc(FA_SOOBIN_LETTER_CLOSING)}</blockquote></div></div></div></div>`;
+ const closing=esc(FA_SOOBIN_LETTER_CLOSING).replace(FA_SOOBIN_LETTER_CLOSING_EMPHASIS,`<strong class="fa-letter-em">${FA_SOOBIN_LETTER_CLOSING_EMPHASIS}</strong>`);
+ return `<div class="fa-letter-backdrop" data-fa-letter-backdrop><div class="fa-letter-sheet" role="dialog" aria-modal="true" aria-labelledby="fa_letter_title" tabindex="-1"><div class="fa-letter-head"><div><span class="fa-letter-badge">2026.12.18 · 정수빈 FA 잔류</span><h2 class="fa-letter-title" id="fa_letter_title">정수빈 선수의 손편지</h2><p class="fa-letter-contract">4년 총액 44억 원 <span>(계약금 20억 · 연봉 총액 12억 · 인센티브 12억)</span></p></div><button type="button" class="fa-letter-close" data-fa-letter-close aria-label="손편지 닫기">×</button></div><div class="fa-letter-body"><figure class="fa-letter-photo"><img src="${FA_SOOBIN_LETTER_SRC}" alt="두산베어스 정수빈 선수의 FA 잔류 자필 손편지" width="1206" height="1603" decoding="async"></figure><div class="fa-letter-text">${lines}<blockquote class="fa-letter-quote">${closing}</blockquote></div></div></div></div>`;
 }
 function openFaLetterModal(){
  if(faLetterModalHost)return;
