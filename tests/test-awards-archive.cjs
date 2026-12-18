@@ -34,7 +34,14 @@ const expected = [
   {year: 2018, name: '김재환', category: 'etc', title: '한은회 최고의 선수상', role: 'hitter', team: '두산'},
   {year: 2024, name: '김택연', category: 'etc', title: '한은회 최고의 신인상', role: 'pitcher', team: '두산'},
   {year: 2026, name: '정재훈', category: 'ilgoo', title: '일구상 프로야구 지도자상', role: 'coach', team: '두산', entityType: 'coach'},
+  {year: 2009, name: '윤석환', category: 'ilgoo', title: '일구상 프로지도자상', role: 'coach', team: '두산', entityType: 'coach'},
+  {year: 2015, name: '김태형', category: 'ilgoo', title: '일구상 프로지도자상', role: 'manager', team: '두산', entityType: 'coach'},
+  {year: 2015, name: '김태형', category: 'etc', title: '카스포인트 어워즈 최우수 감독상', role: 'manager', team: '두산', entityType: 'coach'},
+  {year: 2016, name: '김태형', category: 'etc', title: '카스포인트 어워즈 최우수 감독상', role: 'manager', team: '두산', entityType: 'coach'},
+  {year: 2016, name: '김태형', category: 'etc', title: '스포츠서울 올해의 감독상', role: 'manager', team: '두산', entityType: 'coach'},
+  {year: 2019, name: '김태형', category: 'etc', title: '스포츠서울 올해의 감독상', role: 'manager', team: '두산', entityType: 'coach'},
 ];
+assert.equal(awards.length, 306, 'archive award count is 306');
 for (const want of expected) {
   const found = awards.filter(item => Object.entries(want).every(([key, value]) => item[key] === value));
   assert.equal(found.length, 1, JSON.stringify(want));
