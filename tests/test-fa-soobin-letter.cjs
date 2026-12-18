@@ -225,14 +225,17 @@ ok('letter photo is framed for light and dark themes', () => {
   assert.match(html, /\.fa-letter-photo\{[^}]*padding:8px[^}]*border-radius:16px[^}]*background:#fff/);
   assert.match(html, /\.fa-letter-photo img\{[^}]*width:100%;height:auto;border-radius:10px/);
   assert.match(html, /\.fa-letter-sheet\{[^}]*background:var\(--card\)[^}]*color:var\(--ink\)/);
-  // 강조는 배경 박스·왼쪽 선 없이 글자 색(#D81921)과 굵기만으로 한다.
-  assert.match(html, /\.fa-letter-strong\{[^}]*font-weight:800;color:#D81921\}/);
-  assert.match(html, /\.fa-letter-em\{[^}]*font-weight:800;color:#D81921\}/);
-  assert.match(html, /\.fa-letter-quote\{[^}]*padding:0;border:0;background:none;color:#D81921;font-size:14\.5px;font-weight:800/);
+  // 일반 본문은 얇고 부드러운 톤(#4b5563/400, 다크 #cbd5e1/400)으로 두고, 강조 3곳은 배경 박스·왼쪽 선 없이 두산 네이비(#1A1748)와 굵은 볼드(800)로 한다.
+  assert.match(html, /\.fa-letter-text p:not\(\.fa-letter-strong\)\{font-weight:400;color:#4b5563\}/);
+  assert.match(html, /\.fa-letter-strong\{[^}]*font-weight:800;color:#1A1748\}/);
+  assert.match(html, /\.fa-letter-em\{[^}]*font-weight:800;color:#1A1748\}/);
+  assert.match(html, /\.fa-letter-quote\{[^}]*padding:0;border:0;background:none;color:#1A1748;font-size:14\.5px;font-weight:800/);
   assert.ok(!/\.fa-letter-quote\{[^}]*(background:var|border-left)/.test(html), '인용구에 배경·왼쪽 선이 남으면 안 됩니다');
-  assert.ok(!/\.fa-letter-strong\{[^}]*(background|border-left|padding)/.test(html), '강조 문단은 배경 없이 색만 바꿉니다');
-  assert.ok(html.includes(':root[data-theme="dark"] .fa-letter-strong,:root[data-theme="dark"] .fa-letter-em,:root[data-theme="dark"] .fa-letter-quote{color:#ff8a8a}'), '다크 모드에서는 밝은 포인트 색으로 강조합니다');
-  assert.ok(html.includes('@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-strong,:root:not([data-theme="light"]) .fa-letter-em,:root:not([data-theme="light"]) .fa-letter-quote{color:#ff8a8a}}'), '시스템 다크 모드에서도 밝은 포인트 색으로 강조합니다');
+  assert.ok(!/\.fa-letter-strong\{[^}]*(background|border-left|padding)/.test(html), '강조 문단은 배경 없이 색·굵기만으로 강조합니다');
+  assert.ok(html.includes(':root[data-theme="dark"] .fa-letter-text p:not(.fa-letter-strong){font-weight:400;color:#cbd5e1}'), '다크 모드 일반 본문은 밝은 회색 톤으로 읽기 쉽게 둡니다');
+  assert.ok(html.includes(':root[data-theme="dark"] .fa-letter-strong,:root[data-theme="dark"] .fa-letter-em,:root[data-theme="dark"] .fa-letter-quote{color:#ffffff}'), '다크 모드에서는 선명한 화이트로 강조합니다');
+  assert.ok(html.includes('@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-text p:not(.fa-letter-strong){font-weight:400;color:#cbd5e1}}'), '시스템 다크 모드에서도 일반 본문은 밝은 회색 톤입니다');
+  assert.ok(html.includes('@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-strong,:root:not([data-theme="light"]) .fa-letter-em,:root:not([data-theme="light"]) .fa-letter-quote{color:#ffffff}}'), '시스템 다크 모드에서도 선명한 화이트로 강조합니다');
   assert.ok(!html.includes('.fa-letter-hand'), '손글씨 카드 스타일은 정리했습니다');
   // 팝업 손글씨는 종이색 배경·테두리 없이 남색 배경 위에 하얗게 뜨는 누끼여야 한다.
   assert.match(html, /\.fa-modal-hand\{margin:2px 0 0\}/);

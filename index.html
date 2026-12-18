@@ -1027,12 +1027,15 @@ html.fa-modal-open{overflow:hidden}
 .fa-letter-photo img{display:block;width:100%;height:auto;border-radius:10px}
 .fa-letter-text{font-size:14px;line-height:1.85;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
 .fa-letter-text p{margin:0 0 12px}
-/* 강조 문단·구절·마지막 인용구: 배경 박스나 줄 없이 글자 색·굵기만으로 강조한다. */
-.fa-letter-strong{margin:0 0 12px;font-weight:800;color:#D81921}
-.fa-letter-em{font-weight:800;color:#D81921}
-.fa-letter-quote{margin:16px 0 0;padding:0;border:0;background:none;color:#D81921;font-size:14.5px;font-weight:800;line-height:1.65}
-:root[data-theme="dark"] .fa-letter-strong,:root[data-theme="dark"] .fa-letter-em,:root[data-theme="dark"] .fa-letter-quote{color:#ff8a8a}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-strong,:root:not([data-theme="light"]) .fa-letter-em,:root:not([data-theme="light"]) .fa-letter-quote{color:#ff8a8a}}
+/* 일반 본문은 얇고 부드러운 톤으로 두고, 강조 문단·구절·마지막 인용구만 배경 박스·줄 없이 두산 네이비와 굵은 볼드로 강조한다. */
+.fa-letter-text p:not(.fa-letter-strong){font-weight:400;color:#4b5563}
+.fa-letter-strong{margin:0 0 12px;font-weight:800;color:#1A1748}
+.fa-letter-em{font-weight:800;color:#1A1748}
+.fa-letter-quote{margin:16px 0 0;padding:0;border:0;background:none;color:#1A1748;font-size:14.5px;font-weight:800;line-height:1.65}
+:root[data-theme="dark"] .fa-letter-text p:not(.fa-letter-strong){font-weight:400;color:#cbd5e1}
+:root[data-theme="dark"] .fa-letter-strong,:root[data-theme="dark"] .fa-letter-em,:root[data-theme="dark"] .fa-letter-quote{color:#ffffff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-text p:not(.fa-letter-strong){font-weight:400;color:#cbd5e1}}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fa-letter-strong,:root:not([data-theme="light"]) .fa-letter-em,:root:not([data-theme="light"]) .fa-letter-quote{color:#ffffff}}
 @keyframes fa-letter-up{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
 @media(min-width:1024px){
  .fa-modal-letter{font-size:15px;padding:13px 20px}
