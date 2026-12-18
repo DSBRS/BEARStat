@@ -1628,7 +1628,19 @@ const BEAR_NATIONAL_MEDALS=[
 const BEAR_BUILTIN_AWARDS=[
  {id:'builtin-2023-kim-taekyeon-highschool-choi-dongwon',year:2023,category:'choi-dongwon',name:'김택연 (인천고)',title:'고교 최동원상'},
  {id:'defense_2026_68220',year:2026,category:'defense',name:'곽빈',title:'투수 KBO 수비상',role:'pitcher',team:'두산',playerId:'68220',source:'https://www.koreabaseball.com/Player/Awards/DefensePrize.aspx'},
- {id:'ilgoo_2026_68220',year:2026,category:'ilgoo',name:'곽빈',title:'일구상 최고투수상',field:'일구상 최고투수상',role:'pitcher',team:'두산',playerId:'68220',source:'https://www.yna.co.kr/view/AKR20261123061100007'}
+ {id:'ilgoo_2026_68220',year:2026,category:'ilgoo',name:'곽빈',title:'일구상 최고투수상',field:'일구상 최고투수상',role:'pitcher',team:'두산',playerId:'68220',source:'https://www.yna.co.kr/view/AKR20261123061100007'},
+ {id:'golden_2026_68220',year:2026,category:'golden',name:'곽빈',title:'투수 골든글러브',role:'pitcher',team:'두산',playerId:'68220',source:'https://www.koreabaseball.com/Player/Awards/GoldenGlove.aspx'},
+ {id:'fairplay_2011_78232',year:2011,category:'etc',name:'김선우',title:'KBO 페어플레이상',role:'pitcher',team:'두산',playerId:'78232'},
+ {id:'fairplay_2016_74206',year:2016,category:'etc',name:'김재호',title:'KBO 페어플레이상',role:'hitter',team:'두산',playerId:'74206'},
+ {id:'fairplay_2026_79231',year:2026,category:'etc',name:'정수빈',title:'KBO 페어플레이상',role:'hitter',team:'두산',playerId:'79231'},
+ {id:'etc_2026_68220_hanunhoe_bestpitcher',year:2026,category:'etc',name:'곽빈',title:'한은회 최고의 투수상',role:'pitcher',team:'두산',playerId:'68220'},
+ {id:'etc_2026_68220_mardi_bestpitcher',year:2026,category:'etc',name:'곽빈',title:'마르디 메크르디 프로야구대상 최고투수상',role:'pitcher',team:'두산',playerId:'68220'},
+ {id:'etc_2026_55268_mardi_jumpup',year:2026,category:'etc',name:'최민석',title:'마르디 메크르디 프로야구대상 점프업상',role:'pitcher',team:'두산',playerId:'55268'},
+ {id:'etc_2014_79231_hanunhoe_bestdefense',year:2014,category:'etc',name:'정수빈',title:'한은회 최고의 수비상',role:'hitter',team:'두산',playerId:'79231'},
+ {id:'etc_2016_74513_hanunhoe_bestpitcher',year:2016,category:'etc',name:'장원준',title:'한은회 최고의 투수상',role:'pitcher',team:'두산',playerId:'74513'},
+ {id:'etc_2018_78224_hanunhoe_bestplayer',year:2018,category:'etc',name:'김재환',title:'한은회 최고의 선수상',role:'hitter',team:'두산',playerId:'78224'},
+ {id:'etc_2024_54263_hanunhoe_bestrookie',year:2024,category:'etc',name:'김택연',title:'한은회 최고의 신인상',role:'pitcher',team:'두산',playerId:'54263'},
+ {id:'ilgoo_2026_정재훈_지도자상',year:2026,category:'ilgoo',name:'정재훈',title:'일구상 프로야구 지도자상',field:'일구상 프로야구 지도자상',role:'coach',team:'두산',entityType:'coach'}
 ];
 let BEAR_MANAGED_AWARDS=[];
 let bearAwardEditId='';
@@ -5506,6 +5518,19 @@ function recordSortForColumns(sort,cols){
   return {k:cols.some(([k])=>k==='avg')?'avg':(cols[1]?.[0]||'n'),dir:'desc'};
 }
 function futuresHidesHitterStat(league,stat){return league==='futures'&&(stat===undefined||FUTURES_HIDDEN_HITTER_STATS.includes(stat));}
+// Futures career totals have no caught stealing, strikeouts, double plays, errors or sacrifice flies,
+// and futures pitching boxes carry no walks, hit batters, complete games or shutouts.
+const FUTURES_CAREER_HIDDEN_HITTER_STATS=['ops','obp','cs','strikeouts','gdp','errors','sf'];
+const FUTURES_CAREER_HIDDEN_PITCHER_STATS=['bb','hbp','cg','sho'];
+function futuresCareerHiddenStats(league,kind,tab){
+ if(league!=='futures')return [];
+ if(kind==='hitter')return FUTURES_CAREER_HIDDEN_HITTER_STATS;
+ return tab==='result'?[]:FUTURES_CAREER_HIDDEN_PITCHER_STATS;
+}
+function recordCareerColumnsForLeague(cols,league,kind,tab){
+ const hidden=futuresCareerHiddenStats(league,kind,tab);
+ return hidden.length?cols.filter(([k])=>!hidden.includes(k)):cols;
+}
 
 function situationRecords(){
   if(recLeague==='kbo'&&recSeason==='regular')loadArchivedSituational(recYear);
@@ -8307,7 +8332,10 @@ function careerRecordsView(){
  if((recKind==='hitter'?recBatTab:recPitchTab)==='situational'){recBatTab='main';recPitchTab='pitching';recSort=null;situationHistoryStat=null;}
  if(!recSort&&recKind==='hitter'&&recBatTab==='main')recSort={k:'avg',dir:'desc'};
  if(!['pitching','result'].includes(recPitchTab))recPitchTab='pitching';if(recBatTab!=='main')recBatTab='main';
- const cols=selectedRecordColumns([['n','선수'],...personalCareerColumns()],recSort?.k),rows=applyRecordLimit(personalCareerRows(),'career',recKind);
+ let cols=recordCareerColumnsForLeague([['n','선수'],...personalCareerColumns()],recLeague,recKind,recKind==='pitcher'?recPitchTab:'main');
+ recSort=recordSortForColumns(recSort,cols);
+ cols=selectedRecordColumns(cols,recSort?.k);
+ const rows=applyRecordLimit(personalCareerRows(),'career',recKind);
  rows.sort((a,b)=>{
   const k=recSort?.k||'n',dir=recSort?.dir==='desc'?-1:1,byName=a.n.localeCompare(b.n,'ko');if(k==='n')return dir*byName;
   const av=personalCareerValue(a,k),bv=personalCareerValue(b,k),valid=v=>v!==null&&v!==undefined&&v!=='—'&&Number.isFinite(+v);
@@ -8377,7 +8405,8 @@ function personalCareerSheetHTML(){
  if(!playerSheet)return '';
  const row=personalCareerRows().find(r=>r.n===playerSheet);if(!row)return '';
  const rateFields=recKind==='hitter'?[['avg','타율'],['ops','OPS'],['slg','장타율'],['obp','출루율']]:[['era','평균자책점'],['wpct','승률']];
- const fields=[...CAREER_INPUT_FIELDS[recKind].map(m=>[m.key,m.label]),...rateFields],clickable=new Set(['g','w','l','s','h','cg','sho']);
+ const hidden=futuresCareerHiddenStats(recLeague,recKind);
+ const fields=[...CAREER_INPUT_FIELDS[recKind].map(m=>[m.key,m.label]),...rateFields].filter(([key])=>!hidden.includes(key)),clickable=new Set(['g','w','l','s','h','cg','sho']);
  return `<div class="sheetback" data-sheetback><div class="sheet"><div class="sheetbar"></div><div class="sheethead"><div><b>${esc(row.n)}</b><div class="sb">KBO ${recordSeasonLabel()} · ${careerScopeLabel()} 개인기록</div></div><button class="sheetclose" data-sheetclose>×</button></div><div class="note">${careerCoverageNote()}</div>${row.missingBaseline?'<div class="note">통산 기준 기록이 아직 입력되지 않았어요.</div>':''}<div class="ordergrid" style="margin-top:16px">${fields.map(([key,label])=>recKind==='pitcher'&&clickable.has(key)?`<button type="button" class="orderbox statclick${careerPitchDetailStat===key?' on':''}" data-careerpitchdetail="${key}" aria-pressed="${careerPitchDetailStat===key}"><b>${personalCareerDisplay(row,key)}</b><span>${label}</span></button>`:`<div class="orderbox"><b>${personalCareerDisplay(row,key)}</b><span>${label}</span></div>`).join('')}</div>${careerPitchDetailHTML(row)}</div></div>`;
 }
 
