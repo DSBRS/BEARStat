@@ -1063,6 +1063,8 @@ html.fa-modal-open{overflow:hidden}
 <script>
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
+// Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
+const BEARSTAT_BUILD_VERSION='e88a5a457287';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -6064,14 +6066,29 @@ function h2hOfficialSeason(year){
  if(!['w','l','d'].every(k=>sum[k]===own[0][k]))return null;
  return {row,rows:b.rows,own:own[0]};
 }
-function h2hCareerTeams(){
+// User-approved franchise lineage groups for the career "전신 합산" view only.
+// Grouped ("구단명별") views keep each historical name separate.
+const H2H_LINEAGE_GROUPS=[
+ {key:'LG',members:['MBC','LG'],former:['MBC 청룡']},
+ {key:'KIA',members:['해태','KIA'],former:['해태 타이거즈']},
+ {key:'한화',members:['빙그레','한화'],former:['빙그레 이글스']},
+ {key:'SSG',members:['SK','SSG'],former:['SK 와이번스']},
+ {key:'키움',members:['우리','히어로즈','넥센','키움'],former:['우리 히어로즈','히어로즈','넥센 히어로즈']},
+ {key:'현대',members:['삼미','청보','태평양','현대'],former:['삼미 슈퍼스타즈','청보 핀토스','태평양 돌핀스']}
+];
+function h2hLineageGroup(team){const key=h2hTeamKey(team),group=H2H_LINEAGE_GROUPS.find(g=>g.key===key||g.members.includes(key));return group?group.key:key;}
+function h2hLineageMembers(team){const group=H2H_LINEAGE_GROUPS.find(g=>g.key===h2hLineageGroup(team));return group?group.members.slice():[h2hTeamKey(team)];}
+function h2hLineageNote(team){const group=H2H_LINEAGE_GROUPS.find(g=>g.key===h2hLineageGroup(team));return group&&group.former.length?`${group.former.join('·')} 포함`:'';}
+function h2hCareerMerged(){return typeof h2hCareerMerge!=='undefined'&&!!h2hCareerMerge;}
+function h2hCareerTeams(mergeLineage){
  const names=new Set(h2hRegularGames().map(h2hGameTeam).filter(Boolean));
  for(let y=1982;y<=TODAY.getFullYear();y++){
   const season=h2hOfficialSeason(y);
   if(season)for(const n of Object.keys(season.row))names.add(h2hTeamKey(n));
  }
  names.delete('두산');
- return [...names].sort((a,b)=>{
+ const list=mergeLineage?[...new Set([...names].map(h2hLineageGroup))]:[...names];
+ return list.filter(n=>n!=='두산').sort((a,b)=>{
   const ai=TEAMS.indexOf(a),bi=TEAMS.indexOf(b);
   return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b,'ko');
  });
@@ -6082,21 +6099,32 @@ function h2hSeasonTeams(year){
  return official.rows.slice().sort((a,b)=>a.rank-b.rank).map(r=>h2hTeamKey(r.n)).filter(n=>n!=='두산');
 }
 function ensureH2hOpponentSelection(){
- const teams=h2hPeriod==='career'?h2hCareerTeams():h2hSeasonTeams(h2hYear);
+ const teams=h2hPeriod==='career'?h2hCareerTeams(h2hCareerMerged()):h2hSeasonTeams(h2hYear);
  if(!teams.includes(h2hOpponent))h2hOpponent='';
 }
-function h2hCareerRecord(team){
- const key=h2hTeamKey(team),count={W:0,L:0,D:0},years=[],missing=[];
+function h2hSetCareerMerge(merge){
+ h2hCareerMerge=!!merge;
+ const teams=h2hCareerTeams(h2hCareerMerge);
+ if(h2hOpponent&&!teams.includes(h2hOpponent)){
+  const mapped=h2hCareerMerge?h2hLineageGroup(h2hOpponent):h2hOpponent;
+  h2hOpponent=teams.includes(mapped)?mapped:'';
+ }
+}
+function h2hCareerRecord(team,options){
+ const mergeLineage=!!(options&&typeof options==='object'?options.mergeLineage:options);
+ const key=h2hTeamKey(team),target=mergeLineage?h2hLineageGroup(key):key,members=mergeLineage?h2hLineageMembers(target):[key];
+ const count={W:0,L:0,D:0},years=[],missing=[];
  for(let y=1982;y<=TODAY.getFullYear();y++){
   const season=h2hOfficialSeason(y);
   if(!season){missing.push(y);continue;}
-  for(const [name,r] of Object.entries(season.row))if(h2hTeamKey(name)===key){count.W+=r.w;count.L+=r.l;count.D+=r.d;years.push(y);}
+  for(const [name,r] of Object.entries(season.row))if(members.includes(h2hTeamKey(name))){count.W+=r.w;count.L+=r.l;count.D+=r.d;years.push(y);}
  }
- return {team:key,count,years,missing};
+ return {team:target,count,years,missing,members};
 }
 function h2hCounts(games){const c={W:0,L:0,D:0};for(const e of games){const r=result(e);if(r!==null)c[r]++;}return c;}
 function h2hCountText(c){return `${c.W}승 ${c.D}무 ${c.L}패`;}
 let h2hPeriod='season';
+let h2hCareerMerge=false;
 let h2hYear=TODAY.getFullYear(),h2hYearPicked=false;
 function h2hSeasonYears(){
  const years=new Set(Object.keys(KBO_OFFICIAL_RANK_BY_YEAR).map(Number));
@@ -6153,7 +6181,7 @@ function normalizeH2hVenue(value,date=''){
 function h2hVenueAffiliation(name,year,homeAway='',opp=''){
  const y=Number(year), v=S(name), side=S(homeAway).toLowerCase();
  if(/잠실/.test(v)){
-  if(side==='away'&&/LG|엘지/i.test(S(opp)))return 'LG 홈구장';
+  if(side==='away'&&/LG|엘지|MBC/i.test(S(opp)))return 'LG 홈구장';
   if(side==='home'||y>=1999)return '두산 홈구장';
  }
  const rules=[
@@ -6191,13 +6219,14 @@ function h2hVenueGameLabel(e){
  const name=normalizeH2hVenue(e.venue||e.place,e.date),side=S(e.homeAway).toLowerCase();
  if(/잠실/.test(name)){
   if(side==='home')return '두산 홈구장';
-  if(side==='away'&&/LG|엘지/i.test(S(e.opp)))return 'LG 홈구장';
+  if(side==='away'&&/LG|엘지|MBC/i.test(S(e.opp)))return 'LG 홈구장';
  }
  return [h2hHomeAwayLabel(e),h2hVenueAffiliation(name,S(e.date).slice(0,4),e.homeAway,e.opp)].filter(Boolean).join(' · ');
 }
 function h2hView(){
   if(!h2hYearPicked)h2hYear=h2hDefaultYear();
   ensureH2hOpponentSelection();
+  const merge=h2hPeriod==='career'&&h2hCareerMerged();
   const futureSeason=h2hPeriod==='season'&&h2hScheduleOnlySeason(h2hYear);
   const kb=h2hRegularGames().filter(e=>h2hPeriod==='career'||S(e.date).slice(0,4)===String(h2hYear));
   const winPct=c=>{
@@ -6206,11 +6235,13 @@ function h2hView(){
   };
   let body='';
   if(h2hOpponent){
-    const g=kb.filter(e=>h2hGameTeam(e)===h2hOpponent).sort((a,b)=>a.date.localeCompare(b.date)),
+    const oppGroup=merge?h2hLineageGroup(h2hOpponent):'';
+    const g=kb.filter(e=>merge?h2hLineageGroup(h2hGameTeam(e))===oppGroup:h2hGameTeam(e)===h2hOpponent).sort((a,b)=>a.date.localeCompare(b.date)),
           done=g.filter(e=>result(e)!==null),
           left=g.filter(e=>(!hasScore(e)||isLiveGame(e))&&!isCancelled(e)&&S(e.date)>=TS),
           cancelled=g.filter(e=>isCancelled(e));
-    const career=h2hPeriod==='career'?h2hCareerRecord(h2hOpponent):null;
+    const career=h2hPeriod==='career'?h2hCareerRecord(h2hOpponent,{mergeLineage:merge}):null;
+    const lineageNote=merge?h2hLineageNote(h2hOpponent):'';
     const c=career?career.count:h2hCounts(done);
 
     const venueMap=new Map();
@@ -6229,15 +6260,17 @@ function h2hView(){
         <div class="bd">
           <div class="ti">${esc(name)}</div>
           <div class="sb">${vc.W}승 ${vc.D}무 ${vc.L}패 · 승률 ${winPct(vc)}</div>
-          <div class="sb" style="margin-top:5px">${[...new Set(vc.games.map(e=>{if(/잠실/.test(name)){const side=S(e.homeAway).toLowerCase();if(side==='home')return '두산 홈구장';if(side==='away'&&/LG|엘지/i.test(S(e.opp)))return 'LG 홈구장';}const year=S(e.date).slice(0,4);const owner=h2hVenueAffiliation(name,year,e.homeAway,e.opp);const ha=h2hHomeAwayLabel(e);return [ha,owner].filter(Boolean).join(' · ')}).filter(Boolean))].map(x=>esc(x)).join('<br>')||'홈구장 정보 확인 필요'}</div>
+          <div class="sb" style="margin-top:5px">${[...new Set(vc.games.map(e=>{if(/잠실/.test(name)){const side=S(e.homeAway).toLowerCase();if(side==='home')return '두산 홈구장';if(side==='away'&&/LG|엘지|MBC/i.test(S(e.opp)))return 'LG 홈구장';}const year=S(e.date).slice(0,4);const owner=h2hVenueAffiliation(name,year,e.homeAway,e.opp);const ha=h2hHomeAwayLabel(e);return [ha,owner].filter(Boolean).join(' · ')}).filter(Boolean))].map(x=>esc(x)).join('<br>')||'홈구장 정보 확인 필요'}</div>
         </div>
       </div>`;}).join('');
 
     const scheduleVenue=e=>{const venue=normalizeH2hVenue(e.venue||e.place,e.date);const jamsil=/잠실/.test(venue);return [venue,e.stage,(futureSeason&&!jamsil)?h2hVenueAffiliation(venue,S(e.date).slice(0,4),e.homeAway,e.opp):h2hVenueGameLabel(e)].filter(Boolean).join(' · ')};
     const row=e=>{const r=result(e);return `<div class="ev"><div class="tm" style="flex-shrink:0">${h2hPeriod==='career'?`<span style="display:block;font-size:11px;color:var(--sub)">${esc(e.date.slice(0,4))}</span>`:''}${esc(e.date.slice(5).replace('-','.'))}</div><div class="bd"><div class="ti">${hasScore(e)?`${e.score.d}:${e.score.v} <span class="res ${r}" style="margin:0">${RL[r]||esc(e.statusText||'진행 중')}</span>`:(e.time||(futureSeason?h2hHomeAwayLabel(e)||'시간 미정':'시간 미정'))}</div><div class="sb">${esc(scheduleVenue(e))}</div></div></div>`};
     const cancelRow=e=>`<div class="ev"><div class="tm" style="flex-shrink:0">${h2hPeriod==='career'?`<span style="display:block;font-size:11px;color:var(--sub)">${esc(e.date.slice(0,4))}</span>`:''}${esc(e.date.slice(5).replace('-','.'))}</div><div class="bd"><div class="ti">${e.cancelReason?`${esc(e.cancelReason)}취소`:'경기취소'}</div><div class="sb">${esc(normalizeH2hVenue(e.venue||e.place,e.date))}</div>${rescheduleNoticeHTML(e)}</div></div>`;
+    const careerLabel=h2hPeriod==='career'?'통산':h2hYear+' 시즌';
     body=`<div class="card" style="margin-top:14px">
-      <div class="top"><span class="h2h-matchup-title">${h2hPeriod==='career'?'통산':h2hYear+' 시즌'} 상대전적 · 두산베어스 vs ${esc(teamDisplayName(h2hOpponent))}</span></div>
+      <div class="top"><span class="h2h-matchup-title">${careerLabel} 상대전적${merge?'(전신 합산)':''} · 두산베어스 vs ${esc(teamDisplayName(h2hOpponent))}</span></div>
+      ${lineageNote?`<div class="sb" style="font-size:12px;margin:2px 0 4px">${esc(lineageNote)}</div>`:''}
       <div class="big">${career&&!career.years.length?'공식 집계 미확인':h2hCountText(c)} <span class="sb" style="font-size:16px;font-weight:800">· 승률 ${career&&!career.years.length?'—':winPct(c)}</span></div>
       ${venueRows?`<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:6px">${venueRows}</div>`:''}
     </div>
@@ -6261,7 +6294,7 @@ function h2hView(){
       <div class="note" style="margin-bottom:0">${h2hYear} KBO 정규시즌 편성 일정이에요. 상대 구단을 누르면 그 팀과의 상대전적과 일정만 모아 볼 수 있어요.</div>
     </div>`+[...months].map(([m,list])=>`<h2>${+m.slice(5,7)}월 · ${list.length}경기</h2><div class="card">${list.map(scheduleRow).join('')}</div>`).join(''):`<div class="card" style="margin-top:14px"><div class="empty">${h2hYear} 시즌 편성 일정이 없어요.</div></div>`;
   }
-  return `<div class="brand"><div class="logo">맞대결</div></div><div class="chips" role="group" aria-label="맞대결 집계 기간" style="margin-bottom:12px">${[['season','시즌별'],['career','통산']].map(([key,label])=>`<button type="button" class="chip${h2hPeriod===key?' on':''}" data-h2h-period="${key}" aria-pressed="${h2hPeriod===key}">${label}</button>`).join('')}</div>${h2hPeriod==='season'?`<div class="chips" role="group" aria-label="맞대결 시즌 선택" style="margin-bottom:12px">${h2hSeasonYears().map(y=>`<button type="button" class="chip${h2hYear===y?' on':''}" data-h2h-year="${y}" aria-pressed="${h2hYear===y}">${y}년</button>`).join('')}</div>`:''}<div class="team-selection-buttons" role="group" aria-label="맞대결 상대 구단 선택">${futureSeason?`<button type="button" class="chip${!h2hOpponent?' on':''}" data-h2h-team="" aria-pressed="${!h2hOpponent}">전체</button>`:''}${(h2hPeriod==='season'?h2hSeasonTeams(h2hYear):h2hCareerTeams()).map(t=>`<button class="chip${t===h2hOpponent?' on':''}" data-h2h-team="${t}" aria-pressed="${t===h2hOpponent}">${esc(teamDisplayName(t))}</button>`).join('')}</div>${body||'<div class="empty">상대팀을 선택하세요.</div>'}`;
+  return `<div class="brand"><div class="logo">맞대결</div></div><div class="chips" role="group" aria-label="맞대결 집계 기간" style="margin-bottom:12px">${[['season','시즌별'],['career','통산']].map(([key,label])=>`<button type="button" class="chip${h2hPeriod===key?' on':''}" data-h2h-period="${key}" aria-pressed="${h2hPeriod===key}">${label}</button>`).join('')}</div>${h2hPeriod==='season'?`<div class="chips" role="group" aria-label="맞대결 시즌 선택" style="margin-bottom:12px">${h2hSeasonYears().map(y=>`<button type="button" class="chip${h2hYear===y?' on':''}" data-h2h-year="${y}" aria-pressed="${h2hYear===y}">${y}년</button>`).join('')}</div>`:''}${h2hPeriod==='career'?`<div class="chips" role="group" aria-label="맞대결 전신 합산" style="margin-bottom:12px">${[['separate','구단명별'],['merge','전신 합산']].map(([key,label])=>`<button type="button" class="chip${(key==='merge')===merge?' on':''}" data-h2h-lineage="${key}" aria-pressed="${(key==='merge')===merge}">${label}</button>`).join('')}</div>`:''}<div class="team-selection-buttons" role="group" aria-label="맞대결 상대 구단 선택">${futureSeason?`<button type="button" class="chip${!h2hOpponent?' on':''}" data-h2h-team="" aria-pressed="${!h2hOpponent}">전체</button>`:''}${(h2hPeriod==='season'?h2hSeasonTeams(h2hYear):h2hCareerTeams(merge)).map(t=>`<button class="chip${t===h2hOpponent?' on':''}" data-h2h-team="${t}" aria-pressed="${t===h2hOpponent}">${esc(teamDisplayName(t))}</button>`).join('')}</div>${body||'<div class="empty">상대팀을 선택하세요.</div>'}`;
 }
 let opponentYear=TODAY.getFullYear();
 let opponentSeason='regular',opponentPostStage='all',opponentDefenseJob=null;
@@ -9390,6 +9423,8 @@ document.addEventListener('keydown',ev=>{
 document.addEventListener('click',ev=>{
   const matchupTeam=ev.target.closest('[data-h2h-team]');
   if(matchupTeam){h2hOpponent=h2hTeamKey(matchupTeam.dataset.h2hTeam);ensureH2hOpponentSelection();route2();return;}
+  const lineageButton=ev.target.closest('[data-h2h-lineage]');
+  if(lineageButton){if(h2hPeriod==='career'){h2hSetCareerMerge(lineageButton.dataset.h2hLineage==='merge');route2();}return;}
   const yearButton=ev.target.closest('[data-h2h-year]');
   if(yearButton){const y=Number(yearButton.dataset.h2hYear);if(Number.isInteger(y)&&h2hSeasonYears().includes(y)){h2hYear=y;h2hYearPicked=true;h2hPeriod='season';h2hOpponent='';route2()}return;}
   const periodButton=ev.target.closest('[data-h2h-period]');
@@ -9679,7 +9714,66 @@ document.addEventListener('click',ev=>{
  if(ev.target.closest('[data-admin-more]')){adminListLimit+=80;const y=scrollY;route2();scrollTo(0,y)}
  if(ev.target.closest('[data-retry-records]')){void refreshLatestData(true,{metadata:true})}
 });
+/* ============ 새 배포 즉시 반영 (작은 version.json만 확인) ============ */
+const BEARSTAT_VERSION_FILE='./assets/version.json';
+const BEARSTAT_VERSION_RELOAD_KEY='bearstat-version-reload';
+let bearstatVersionChecking=false;
+function bearstatVersionCleanUrl(href){
+ try{const u=new URL(href);u.searchParams.delete('_v');return u.href;}catch{return href;}
+}
+function bearstatVersionTargetUrl(href,version){
+ try{const u=new URL(href);u.searchParams.set('_v',version);return u.href;}catch{return href;}
+}
+function bearstatVersionShouldReload(current,remote,storage){
+ if(!remote||remote===current)return false;
+ if(!storage)return false;
+ try{return storage.getItem(BEARSTAT_VERSION_RELOAD_KEY)!==remote;}catch{return false;}
+}
+function bearstatVersionMarkReload(version,storage){
+ try{if(storage)storage.setItem(BEARSTAT_VERSION_RELOAD_KEY,version);}catch{}
+}
+function bearstatVersionReadStorage(){
+ try{return window.sessionStorage;}catch{return null;}
+}
+function bearstatVersionStripUrl(){
+ try{const href=location.href,clean=bearstatVersionCleanUrl(href);if(clean!==href&&history.replaceState)history.replaceState(history.state||null,'',clean);}catch{}
+}
+function bearstatServiceWorkerUpdate(){
+ try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration('./').then(reg=>{if(reg&&reg.update)return reg.update();}).catch(()=>{});}catch{}
+}
+function bearstatCheckVersion(){
+ if(bearstatVersionChecking)return Promise.resolve(false);
+ bearstatVersionChecking=true;
+ const done=v=>{bearstatVersionChecking=false;return v;};
+ return fetch(BEARSTAT_VERSION_FILE+'?t='+Date.now(),{cache:'no-store'}).then(res=>res&&res.ok?res.json():null).then(data=>{
+  const remote=S(data&&data.version);
+  if(!remote||remote===BEARSTAT_BUILD_VERSION)return done(false);
+  const storage=bearstatVersionReadStorage();
+  if(!bearstatVersionShouldReload(BEARSTAT_BUILD_VERSION,remote,storage))return done(false);
+  bearstatVersionMarkReload(remote,storage);
+  location.replace(bearstatVersionTargetUrl(location.href,remote));
+  return done(true);
+ }).catch(()=>done(false));
+}
+function bearstatVersionBoot(){
+ bearstatVersionStripUrl();
+ void bearstatCheckVersion();
+ try{
+  if(navigator.serviceWorker){
+   if(navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener('controllerchange',()=>{void bearstatCheckVersion();});
+   if(navigator.serviceWorker.register){
+    const regPromise=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+    Promise.resolve(regPromise).then(reg=>{if(reg&&reg.update)return reg.update();}).catch(()=>{});
+   }else bearstatServiceWorkerUpdate();
+  }
+ }catch{}
+ if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){bearstatServiceWorkerUpdate();void bearstatCheckVersion();}
+ });
+ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('pageshow',()=>{bearstatServiceWorkerUpdate();void bearstatCheckVersion();});
+}
 addEventListener('hashchange',route);route();
+bearstatVersionBoot();
 
 /* ============ 3. PWA (아이콘/manifest 런타임 생성) ============ */
 try{
