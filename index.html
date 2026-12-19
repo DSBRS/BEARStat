@@ -6180,7 +6180,7 @@ function h2hVenueAffiliation(name,year,homeAway='',opp=''){
   [/한화생명 볼파크/,[[2025,9999,'한화 이글스','제1구장']]],
   [/한밭|한화생명 이글스파크|대전야구장/,[[1982,1985,'OB 베어스','제1구장'],[1986,1993,'빙그레 이글스','제1구장'],[1994,2024,'한화 이글스','제1구장']]],
  ];
- for(const [pattern,periods] of rules){if(!pattern.test(v))continue;const found=periods.find(([a,b])=>y>=a&&y<=b);return found?`${found[2]} · ${found[3]}`:'';}
+ for(const [pattern,periods] of rules){if(!pattern.test(v))continue;const found=periods.find(([a,b])=>y>=a&&y<=b);return found?(found[3]==='제1구장'?found[2]:`${found[2]} · ${found[3]}`):'';}
  return '';
 }
 function h2hHomeAwayLabel(e){

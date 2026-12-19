@@ -208,7 +208,8 @@ function assignmentSource(target) {
     assert.ok(out.includes('>03.20<'));
     assert.ok(out.includes('두산 원정'));
     assert.ok(out.includes('두산 홈'));
-    assert.ok(out.includes('위즈파크 · KT 위즈 · 제1구장'));
+    assert.ok(out.includes('위즈파크 · KT 위즈'));
+    assert.ok(!out.includes('제1구장'), 'no 제1구장 suffix for primary home venues');
     assert.ok(out.includes('잠실주경기장 · 두산 홈구장'));
     assert.ok(!out.includes('공동 홈구장'));
     assert.ok(!out.includes('두산 베어스·LG 트윈스'));
@@ -228,6 +229,7 @@ function assignmentSource(target) {
     assert.ok(!out.includes('공동 홈구장'));
     assert.ok(!out.includes('두산 베어스·LG 트윈스'));
     assert.ok(!out.includes('잠실야구장'));
+    assert.ok(!out.includes('제1구장'));
   });
 
   // 5. Existing 2026 behavior is unchanged: completed game count and 시간 미정 for a time-less game.
@@ -298,6 +300,7 @@ function assignmentSource(target) {
   // 5-3. Jamsil affiliation/labels: 두산 홈구장 / LG 홈구장 only, never 공동 홈구장, in every year.
   ok('Jamsil home games are labeled 두산 홈구장 and LG home games LG 홈구장 in all years', () => {
     const aff = (n, y, ha = '', opp = '') => vm.runInContext(`h2hVenueAffiliation(${JSON.stringify(n)},${y},${JSON.stringify(ha)},${JSON.stringify(opp)})`, ctx);
+    const lbl = o => vm.runInContext(`h2hVenueGameLabel(${JSON.stringify(o)})`, ctx);
     assert.equal(aff('잠실주경기장', 2027, 'home', 'KT'), '두산 홈구장');
     assert.equal(aff('잠실주경기장', 2027, 'away', 'LG'), 'LG 홈구장');
     assert.equal(aff('잠실야구장', 2026, 'home', 'KT'), '두산 홈구장');
@@ -306,9 +309,30 @@ function assignmentSource(target) {
     assert.equal(aff('잠실야구장', 2019, 'away', 'LG'), 'LG 홈구장');
     assert.equal(aff('잠실주경기장', 2027), '두산 홈구장');
     assert.equal(aff('잠실야구장', 2026), '두산 홈구장');
-    assert.equal(aff('위즈파크', 2027, 'away', 'KT'), 'KT 위즈 · 제1구장');
+    assert.equal(aff('위즈파크', 2027, 'away', 'KT'), 'KT 위즈');
+    assert.equal(aff('랜더스필드', 2026), 'SSG 랜더스');
+    assert.equal(aff('사직야구장', 2026), '롯데 자이언츠');
+    assert.equal(aff('고척돔', 2026), '넥센/키움 히어로즈');
+    assert.equal(aff('라이온즈파크', 2026), '삼성 라이온즈');
+    assert.equal(aff('챔피언스필드', 2026), 'KIA 타이거즈');
+    assert.equal(aff('창원NC파크', 2026), 'NC 다이노스');
+    assert.equal(aff('대전 한화생명 볼파크', 2026), '한화 이글스');
+    assert.equal(aff('대구시민운동장 야구장', 2010), '삼성 라이온즈');
+    assert.equal(aff('수원야구장', 2003), '현대 유니콘스');
+    assert.equal(aff('무등야구장', 2005), 'KIA 타이거즈');
+    assert.equal(aff('포항야구장', 2026), '삼성 라이온즈 · 제2구장');
+    assert.equal(aff('울산문수야구장', 2026), '롯데 자이언츠 · 제2구장');
+    assert.equal(aff('마산야구장', 2010), '롯데 자이언츠 · 제2구장');
+    assert.equal(aff('군산월명야구장', 2020), 'KIA 타이거즈 · 제2구장');
+    assert.equal(aff('청주야구장', 2020), '한화 이글스 · 제2구장');
+    assert.equal(aff('전주종합경기장 야구장', 1985), '해태 타이거즈 · 제2구장');
+    assert.equal(aff('춘천', 1983), '삼미 슈퍼스타즈 · 제2구장');
+    assert.equal(aff('수원야구장', 1990), '태평양 돌핀스 · 제2구장');
+    for (const [n, y] of [['위즈파크', 2026], ['사직야구장', 2026], ['고척돔', 2026], ['라이온즈파크', 2026]]) assert.ok(!aff(n, y).includes('제1구장'), n + ' keeps no 제1구장');
+    assert.ok(!lbl({ venue: '수원 케이티 위즈 파크', date: '2027-03-20', homeAway: 'away', opp: 'KT' }).includes('제1구장'));
+    assert.equal(lbl({ venue: '수원 케이티 위즈 파크', date: '2027-03-20', homeAway: 'away', opp: 'KT' }), '두산 원정 · KT 위즈');
+    assert.equal(lbl({ venue: '포항야구장', date: '2026-05-01', homeAway: 'away', opp: '삼성' }), '두산 원정 · 삼성 라이온즈 · 제2구장');
     for (const s of [aff('잠실주경기장', 2027, 'home', 'KT'), aff('잠실야구장', 2026, 'home', 'KT'), aff('잠실야구장', 2019)]) assert.ok(!/공동 홈구장|두산 베어스·LG 트윈스/.test(s), s);
-    const lbl = o => vm.runInContext(`h2hVenueGameLabel(${JSON.stringify(o)})`, ctx);
     assert.equal(lbl({ venue: '잠실주경기장', date: '2027-05-01', homeAway: 'home', opp: 'SSG' }), '두산 홈구장');
     assert.equal(lbl({ venue: '잠실주경기장', date: '2027-05-01', homeAway: 'away', opp: 'LG' }), 'LG 홈구장');
     assert.equal(lbl({ venue: '잠실야구장', date: '2019-05-01', homeAway: 'home', opp: 'LG' }), '두산 홈구장');
