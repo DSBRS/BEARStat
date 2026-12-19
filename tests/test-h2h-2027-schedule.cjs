@@ -1,0 +1,326 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const scheduleRows = JSON.parse(fs.readFileSync(path.join(root, 'data', 'kbo-schedule-2027.json'), 'utf8'));
+
+// Every inline script must still parse.
+for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+  if (!/\bsrc=|application\/json/.test(match[1])) new vm.Script(match[2]);
+}
+
+let checks = 0;
+const ok = (label, fn) => { try { fn(); checks++; } catch (e) { e.message = label + ': ' + e.message; throw e; } };
+
+// Top-level function at column 0: a one-liner ends on its own line, otherwise the
+// closing line is a lone '}' at column 0 (nested templates inside the body are not scanned).
+function functionSource(name) {
+  const lines = html.split('\n');
+  const start = lines.findIndex(line => line.startsWith('function ' + name + '('));
+  assert.ok(start >= 0, 'function found: ' + name);
+  if (lines[start].endsWith('}')) return lines[start];
+  const close = lines.findIndex((line, i) => i > start && line === '}');
+  assert.ok(close > start, 'function close found: ' + name);
+  return lines.slice(start, close + 1).join('\n');
+}
+
+function constSource(name) {
+  const re = new RegExp('\\nconst ' + name + '\\s*=');
+  const m = re.exec(html);
+  assert.ok(m, 'const found: ' + name);
+  const start = m.index + 1;
+  let i = html.indexOf('=', start) + 1, depth = 0, quote = null;
+  while (i < html.length) {
+    const c = html[i];
+    if (quote) {
+      if (c === '\\') { i += 2; continue; }
+      if (c === quote) quote = null;
+    } else if (c === '"' || c === "'" || c === '`') quote = c;
+    else if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (c === ';' && depth === 0) return html.slice(start, i + 1);
+    i++;
+  }
+  throw new Error('unterminated ' + name);
+}
+
+function assignmentSource(target) {
+  const start = html.indexOf('\n' + target + '=function(');
+  assert.ok(start >= 0, 'assignment found: ' + target);
+  const begin = start + 1;
+  let i = html.indexOf('{', begin), depth = 0, quote = null;
+  while (i < html.length) {
+    const c = html[i];
+    if (quote) {
+      if (c === '\\') { i += 2; continue; }
+      if (c === quote) quote = null;
+    } else if (c === '"' || c === "'" || c === '`') quote = c;
+    else if (c === '{') depth++;
+    else if (c === '}') { depth--; if (depth === 0) return html.slice(begin, i + 1) + ';'; }
+    i++;
+  }
+  throw new Error('unbalanced assignment ' + target);
+}
+
+(async () => {
+  // 0. index.html keeps the first-line comment and LF line endings.
+  ok('index.html keeps first-line comment and LF endings', () => {
+    assert.ok(html.startsWith('<!-- retry pages deployment -->\n'));
+    assert.ok(!html.includes('\r\n'), 'index.html must keep LF endings');
+  });
+
+  // 1. The bundled 2027 schedule is the full 135-game regular-season slate vs all 9 opponents.
+  const scheduleEvents = scheduleRows.map(row => ({ ...row.body }));
+  ok('kbo-schedule-2027.json holds 135 KBO regular-season games vs 9 opponents', () => {
+    assert.equal(scheduleRows.length, 135);
+    assert.equal(scheduleEvents.length, 135);
+    const byOpp = {};
+    for (const e of scheduleEvents) {
+      assert.equal(e.type, 'kbo');
+      assert.equal(e.status, 'scheduled');
+      assert.equal(e.stage, '');
+      assert.ok(e.score == null);
+      assert.ok(/^2027-\d{2}-\d{2}$/.test(e.date));
+      byOpp[e.opp] = (byOpp[e.opp] || 0) + 1;
+    }
+    const teams = ['LG', 'KT', 'SSG', 'NC', 'KIA', '롯데', '삼성', '한화', '키움'];
+    assert.deepEqual(Object.keys(byOpp).sort(), [...teams].sort());
+    for (const team of teams) assert.equal(byOpp[team], 15, team + ' has 15 games');
+    assert.equal(scheduleEvents[0].date, '2027-03-20');
+    assert.equal(scheduleEvents[scheduleEvents.length - 1].date, '2027-08-29');
+  });
+
+  // Shared VM context loader for the h2h view functions.
+  const S = value => { if (value === undefined || value === null) return ''; const x = String(value).trim(); return (x === 'undefined' || x === 'null' || x === 'NaN') ? '' : x; };
+  const esc = v => S(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sourceBundle = [
+    constSource('S'), constSource('RL'),
+    constSource('hasScore'), constSource('isExhibition'), constSource('isCancelled'), constSource('isLiveGame'), constSource('result'),
+    constSource('TEAMS'), constSource('TEAM_DISPLAY_NAMES'), constSource('H2H_OFFICIAL_LABELS'),
+    functionSource('teamDisplayName'), functionSource('isPostseasonRecord'), functionSource('recordRegularGame'),
+    functionSource('h2hTeamKey'), functionSource('h2hGameTeam'), functionSource('h2hRegularGames'), functionSource('h2hOfficialSeason'),
+    functionSource('h2hSeasonTeams'), functionSource('h2hCareerRecord'), functionSource('h2hCounts'), functionSource('h2hCountText'),
+    functionSource('h2hSeasonYears'), functionSource('h2hScheduleOnlySeason'), functionSource('h2hDefaultYear'), functionSource('ensureH2hOpponentSelection'),
+    functionSource('normalizeH2hVenue'), functionSource('h2hVenueAffiliation'), functionSource('h2hHomeAwayLabel'), functionSource('h2hVenueGameLabel'),
+    functionSource('seasonOpponentTeams'), functionSource('rankedOpponentTeams'), functionSource('h2hView')
+  ].join('\n');
+
+  function makeH2hContext(events) {
+    const ctx = vm.createContext({
+      KBO_OFFICIAL_RANK_BY_YEAR: {}, esc,
+      Repo: { all: () => events },
+      TODAY: new Date('2026-12-19T00:00:00'),
+      TS: '2026-12-19',
+      standingsDisplayData: () => ({ rows: [] }),
+      rescheduleNoticeHTML: () => ''
+    });
+    vm.runInContext(sourceBundle, ctx);
+    vm.runInContext("let h2hPeriod='season';let h2hYear=2026;let h2hOpponent='';let h2hYearPicked=false;", ctx);
+    return ctx;
+  }
+
+  const sample2026 = [
+    { type: 'kbo', id: 'kbo-20260625OBKT0', kboGameId: '20260625OBKT0', date: '2026-06-25', opp: 'KT', homeAway: 'home', title: '두산 vs KT', venue: '서울종합운동장 야구장', place: '서울종합운동장 야구장', time: '18:30', status: 'final', statusText: '경기 종료', score: { d: 5, v: 3 }, stage: '' },
+    { type: 'kbo', id: 'kbo-20261220OBLG0', kboGameId: '20261220OBLG0', date: '2026-12-20', opp: 'LG', homeAway: 'home', title: '두산 vs LG', venue: '서울종합운동장 야구장', place: '서울종합운동장 야구장', time: '', status: 'scheduled', statusText: '경기 예정', score: null, stage: '' }
+  ];
+  const eventsWith2027 = [...sample2026, ...scheduleEvents];
+  const ctx = makeH2hContext(eventsWith2027);
+  const render = (year, opponent, period = 'season') => {
+    vm.runInContext(`h2hPeriod=${JSON.stringify(period)};h2hYear=${year};h2hOpponent=${JSON.stringify(opponent)};h2hYearPicked=true;`, ctx);
+    return vm.runInContext('h2hView()', ctx);
+  };
+  const teamKeys = ['LG', 'KT', 'SSG', 'NC', 'KIA', '롯데', '삼성', '한화', '키움'];
+
+  // 2. Default entry stays on 2026 as the main season; 2027 is listed first only as an option.
+  ok('default h2h view keeps 2026 selected and offers 2027 as the first year chip', () => {
+    const out = render(2026, '');
+    const i2027 = out.indexOf('data-h2h-year="2027"');
+    const i2026 = out.indexOf('data-h2h-year="2026"');
+    assert.ok(i2027 > 0 && i2026 > 0, '2027 and 2026 year chips must exist');
+    assert.ok(i2027 < i2026, '2027 chip must come before 2026');
+    assert.ok(out.includes('class="chip on" data-h2h-year="2026"'));
+    assert.ok(!out.includes('class="chip on" data-h2h-year="2027"'));
+    assert.ok(out.includes('상대팀을 선택하세요.'), '2026 without an opponent keeps the existing placeholder');
+    assert.ok(!out.includes('>전체</button>'), 'the 전체 chip only belongs to a future season');
+    assert.ok(!out.includes('135경기'));
+    for (const team of teamKeys) assert.ok(out.includes(`data-h2h-team="${team}"`), 'team chip ' + team);
+  });
+
+  // 3. Selecting 2027 shows the whole 135-game schedule by month with the 전체 chip selected.
+  ok('2027 탭 without an opponent lists all 135 games by month', () => {
+    const out = render(2027, '');
+    assert.ok(out.includes('class="chip on" data-h2h-year="2027"'));
+    assert.ok(out.includes('class="chip on" data-h2h-team="" aria-pressed="true">전체</button>'));
+    assert.ok(out.includes('2027 시즌 일정 · 두산베어스'));
+    assert.ok(out.includes('135경기'));
+    assert.ok(out.includes('3월 20일 ~ 8월 29일'));
+    for (const [month, games] of [[3, 10], [4, 26], [5, 26], [6, 26], [7, 22], [8, 25]]) {
+      assert.ok(out.includes(`<h2>${month}월 · ${games}경기</h2>`), month + '월 heading');
+    }
+    assert.equal((out.match(/<div class="ev">/g) || []).length, 135, '135 schedule rows');
+    assert.ok(out.includes('>03.20<'));
+    assert.ok(out.includes('KT위즈 <span class="tag">원정</span>'));
+    assert.ok(out.includes('위즈파크'));
+    assert.ok(out.includes('>08.29<'));
+    assert.ok(out.includes('NC다이노스 <span class="tag">홈</span>'));
+    assert.ok(out.includes('잠실야구장'));
+    assert.ok(!out.includes('상대팀을 선택하세요.'));
+    // Every opponent team chip is still available next to 전체.
+    for (const team of teamKeys) assert.ok(out.includes(`data-h2h-team="${team}"`), 'team chip ' + team);
+  });
+
+  // 4. Choosing an opponent in 2027 shows the 0-0-0 season card and that team's 15 remaining games.
+  ok('2027 KT view shows 0승 0무 0패 card and 15 remaining games', () => {
+    const out = render(2027, 'KT');
+    assert.ok(out.includes('2027 시즌 상대전적 · 두산베어스 vs KT위즈'));
+    assert.ok(out.includes('0승 0무 0패'));
+    assert.ok(out.includes('승률 .000'));
+    assert.ok(out.includes('class="chip on" data-h2h-team="KT"'));
+    assert.ok(out.includes('진행된 경기가 없습니다.'));
+    assert.ok(out.includes('<h2>남은 일정</h2>'));
+    assert.equal((out.match(/<div class="ev">/g) || []).length, 15, '15 KT games in 2027');
+    assert.ok(out.includes('>03.20<'));
+    assert.ok(out.includes('두산 원정'));
+    assert.ok(out.includes('두산 홈'));
+    assert.ok(out.includes('위즈파크 · KT 위즈 · 제1구장'));
+    assert.ok(!out.includes('시간 미정'), 'future-season rows use home/away instead of 시간 미정');
+    assert.ok(out.includes('취소된 경기가 없습니다.'));
+  });
+
+  // 5. Existing 2026 behavior is unchanged: completed game count and 시간 미정 for a time-less game.
+  ok('2026 opponent views keep the previous behavior', () => {
+    const kt = render(2026, 'KT');
+    assert.ok(kt.includes('2026 시즌 상대전적 · 두산베어스 vs KT위즈'));
+    assert.ok(kt.includes('1승 0무 0패'));
+    assert.ok(kt.includes('5:3 <span class="res W"'));
+    assert.ok(!kt.includes('135경기'));
+    const lg = render(2026, 'LG');
+    assert.ok(lg.includes('2026 시즌 상대전적 · 두산베어스 vs LG트윈스'));
+    assert.ok(lg.includes('시간 미정'), 'non-future rows keep 시간 미정');
+    assert.ok(!lg.includes('>전체</button>'));
+  });
+
+  // 5-1. Default season stays on the completed season until the next season actually starts.
+  ok('default season follows the completed season before the new season starts', () => {
+    const make = (today, events, officialYears) => {
+      const c = vm.createContext({ KBO_OFFICIAL_RANK_BY_YEAR: {}, esc, Repo: { all: () => events }, TODAY: today, TS: today.toISOString().slice(0, 10), standingsDisplayData: () => ({ rows: [] }), rescheduleNoticeHTML: () => '' });
+      vm.runInContext(sourceBundle, c);
+      vm.runInContext('h2hOfficialSeason=function(y){return ' + JSON.stringify(officialYears) + '.includes(y)?{rows:TEAMS.map((n,i)=>({n,rank:i+1}))}:null;};', c);
+      vm.runInContext("let h2hPeriod='season';let h2hYear=1999;let h2hOpponent='';let h2hYearPicked=false;", c);
+      return c;
+    };
+    const played2026 = [{ type: 'kbo', id: 'kbo-20260625OBKT0', kboGameId: '20260625OBKT0', date: '2026-06-25', opp: 'KT', homeAway: 'home', venue: '서울종합운동장 야구장', time: '18:30', status: 'final', score: { d: 5, v: 3 }, stage: '' }, ...scheduleEvents];
+    // 2027-01-15, before the 2027 season starts: 2026 stays the main year and 2027 opens on its full schedule.
+    const jan = make(new Date('2027-01-15T00:00:00'), scheduleEvents, [2026]);
+    vm.runInContext('h2hView()', jan);
+    assert.equal(vm.runInContext('h2hYear', jan), 2026, 'January 2027 still defaults to 2026');
+    assert.equal(vm.runInContext("h2hScheduleOnlySeason(2027)", jan), true, '2027 shows its full schedule before the season starts');
+    assert.equal(vm.runInContext("h2hScheduleOnlySeason(2026)", jan), false);
+    vm.runInContext('h2hYear=2027;h2hYearPicked=true;', jan);
+    const scheduled2027 = vm.runInContext('h2hView()', jan);
+    assert.ok(scheduled2027.includes('135경기'));
+    assert.ok(scheduled2027.includes('class="chip on" data-h2h-team="" aria-pressed="true">전체</button>'));
+    // Once a 2027 game has a result, 2027 becomes the main season and the schedule-only view turns off.
+    const played2027 = [{ ...scheduleEvents[0], status: 'final', score: { d: 4, v: 2 } }, ...scheduleEvents.slice(1)];
+    const apr = make(new Date('2027-04-01T00:00:00'), [...played2026, ...played2027], [2026]);
+    vm.runInContext('h2hView()', apr);
+    assert.equal(vm.runInContext('h2hYear', apr), 2027, 'during the 2027 season 2027 is the default');
+    assert.equal(vm.runInContext('h2hScheduleOnlySeason(2027)', apr), false);
+    // A manually picked year is never overwritten by the default.
+    const picked = make(new Date('2027-01-15T00:00:00'), scheduleEvents, [2026]);
+    vm.runInContext('h2hYear=2027;h2hYearPicked=true;h2hView()', picked);
+    assert.equal(vm.runInContext('h2hYear', picked), 2027);
+  });
+
+  // 6. Career totals keep using completed official seasons only (1982..TODAY year), never 2027.
+  ok('h2hCareerRecord stays capped at the current year', () => {
+    const careerCtx = vm.createContext({ KBO_OFFICIAL_RANK_BY_YEAR: {}, esc, Repo: { all: () => [] }, TODAY: new Date('2026-12-19T00:00:00'), TS: '2026-12-19', requested: [] });
+    vm.runInContext(sourceBundle, careerCtx);
+    vm.runInContext('h2hOfficialSeason=function(y){requested.push(y);return null;};', careerCtx);
+    const result = vm.runInContext("h2hCareerRecord('KT')", careerCtx);
+    assert.equal(Math.min(...careerCtx.requested), 1982);
+    assert.equal(Math.max(...careerCtx.requested), 2026);
+    assert.ok(!careerCtx.requested.includes(2027));
+    assert.ok(!result.missing.includes(2027));
+  });
+
+  // 7. The season-year click handler accepts 2027 through h2hSeasonYears() and rejects invalid years.
+  ok('year chip click handler accepts 2027 and rejects unknown years', () => {
+    const handlerStart = html.indexOf("  const yearButton=ev.target.closest('[data-h2h-year]');");
+    assert.ok(handlerStart > 0, 'year handler found');
+    const handlerEnd = html.indexOf("  const periodButton=ev.target.closest('[data-h2h-period]');", handlerStart);
+    assert.ok(handlerEnd > handlerStart);
+    const snippet = html.slice(handlerStart, handlerEnd);
+    assert.ok(!snippet.includes('TODAY.getFullYear()'), 'year click must not be capped at TODAY.getFullYear()');
+    assert.ok(snippet.includes('h2hSeasonYears()'));
+    const app = { calls: 0 };
+    const clickCtx = vm.createContext({
+      h2hSeasonYears: () => [2027, 2026, 2025],
+      route2: () => { app.calls++; }
+    });
+    vm.runInContext("let h2hPeriod='career';let h2hYear=2026;let h2hOpponent='KT';let h2hYearPicked=false;function handleH2hYear(ev){" + snippet + '}', clickCtx);
+    const click = year => clickCtx.handleH2hYear({ target: { closest: () => ({ dataset: { h2hYear: String(year) } }) } });
+    click(2027);
+    assert.deepEqual([...vm.runInContext('[h2hYear,h2hPeriod,h2hOpponent,h2hYearPicked]', clickCtx)], [2027, 'season', '', true]);
+    assert.equal(app.calls, 1);
+    click(2031);
+    assert.deepEqual([...vm.runInContext('[h2hYear,h2hPeriod,h2hOpponent,h2hYearPicked]', clickCtx)], [2027, 'season', '', true]);
+    assert.equal(app.calls, 1, 'invalid year clicks are ignored');
+    click(2026);
+    assert.deepEqual([...vm.runInContext('[h2hYear,h2hPeriod,h2hOpponent,h2hYearPicked]', clickCtx)], [2026, 'season', '', true]);
+    assert.equal(app.calls, 2);
+  });
+
+  // 8. Without Supabase (SB is null / static-archive-only), the 2027 schedule still joins Repo.all().
+  ok('Repo.all merges KBO_SCHEDULE_2027 even when KBO_AUTO is empty', () => {
+    const repoCtx = vm.createContext({
+      S, isCancelled: () => false, ticketSiteName: () => '', withHaruHistoricalDecision: e => e,
+      Repo: {}, CUSTOM: [], KBO_AUTO: [], KBO_SCHEDULE_2027: scheduleEvents.slice(), FUTURES_AUTO: [], HIDDEN_AUTO_IDS: [],
+      mergedEventCache: null, KBO_MERGE_WARNINGS: '', _manualAll: () => []
+    });
+    vm.runInContext(functionSource('mergeEvents') + '\n' + assignmentSource('Repo.all'), repoCtx);
+    const all = repoCtx.Repo.all();
+    assert.equal(all.length, 135, 'SB-null mode still exposes the 135-game 2027 schedule');
+    assert.equal(all[0].kboGameId, '20270320OBKT0');
+    assert.equal(all[0].type, 'kbo');
+    // Supabase/static archive already carrying the same games must not duplicate them.
+    vm.runInContext('KBO_AUTO=KBO_SCHEDULE_2027.slice();mergedEventCache=null;', repoCtx);
+    assert.equal(repoCtx.Repo.all().length, 135);
+    // Cache invalidates when the schedule array arrives after the first render.
+    vm.runInContext('KBO_AUTO=[];KBO_SCHEDULE_2027=[];mergedEventCache=null;', repoCtx);
+    assert.equal(repoCtx.Repo.all().length, 0);
+    vm.runInContext('KBO_SCHEDULE_2027=' + JSON.stringify(scheduleEvents), repoCtx);
+    assert.equal(repoCtx.Repo.all().length, 135, 'mergedEventCache refreshes when KBO_SCHEDULE_2027 changes');
+  });
+
+  // 9. The 2027 schedule loader fills KBO_SCHEDULE_2027 by itself (no SB dependency).
+  {
+    const loadCtx = vm.createContext({
+      S, URL,
+      location: { href: 'https://dsbrs.github.io/BEARStat/' },
+      KBO_SCHEDULE_2027: [],
+      rerenderCalls: 0,
+      fetch: () => Promise.resolve({ ok: true, json: async () => scheduleRows }),
+      rerender() { loadCtx.rerenderCalls++; }
+    });
+    vm.runInContext(functionSource('kboSchedule2027Event') + '\n' + constSource('kboSchedule2027Promise'), loadCtx);
+    const rowsPromise = vm.runInContext('kboSchedule2027Promise', loadCtx);
+    const rows = await rowsPromise;
+    assert.equal(rows.length, 135);
+    const loaded = vm.runInContext('KBO_SCHEDULE_2027', loadCtx);
+    assert.equal(loaded.length, 135);
+    assert.equal(loaded[0].kboGameId, '20270320OBKT0');
+    assert.equal(loaded[0].type, 'kbo');
+    assert.equal(loaded[0].status, 'scheduled');
+    assert.equal(loaded[0].statusText, '경기 예정');
+    assert.equal(loaded[0].opp, 'KT');
+    assert.equal(loaded[0].homeAway, 'away');
+    assert.equal(loaded[0].venue, '수원 케이티 위즈 파크');
+    assert.equal(loaded[0].date, '2027-03-20');
+    assert.equal(loadCtx.rerenderCalls, 1);
+    checks++;
+    console.log(`h2h 2027 schedule tests passed: ${checks} checks`);
+  }
+})().catch(error => { console.error(error); process.exit(1); });
