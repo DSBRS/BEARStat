@@ -1064,7 +1064,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='e88a5a457287';
+const BEARSTAT_BUILD_VERSION='7a35041c3f4c';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -6121,6 +6121,13 @@ function h2hCareerRecord(team,options){
  }
  return {team:target,count,years,missing,members};
 }
+function h2hCareerYearRange(record){
+ const years=(record&&Array.isArray(record.years)?record.years:[]).map(Number).filter(y=>Number.isFinite(y));
+ if(!years.length)return '';
+ const min=Math.min(...years),max=Math.max(...years);
+ if(max>=TODAY.getFullYear())return `${min}년 ~`;
+ return min===max?`${min}년`:`${min}년 ~ ${max}년`;
+}
 function h2hCounts(games){const c={W:0,L:0,D:0};for(const e of games){const r=result(e);if(r!==null)c[r]++;}return c;}
 function h2hCountText(c){return `${c.W}승 ${c.D}무 ${c.L}패`;}
 let h2hPeriod='season';
@@ -6242,6 +6249,7 @@ function h2hView(){
           cancelled=g.filter(e=>isCancelled(e));
     const career=h2hPeriod==='career'?h2hCareerRecord(h2hOpponent,{mergeLineage:merge}):null;
     const lineageNote=merge?h2hLineageNote(h2hOpponent):'';
+    const careerRange=career?h2hCareerYearRange(career):'';
     const c=career?career.count:h2hCounts(done);
 
     const venueMap=new Map();
@@ -6270,7 +6278,7 @@ function h2hView(){
     const careerLabel=h2hPeriod==='career'?'통산':h2hYear+' 시즌';
     body=`<div class="card" style="margin-top:14px">
       <div class="top"><span class="h2h-matchup-title">${careerLabel} 상대전적${merge?'(전신 합산)':''} · 두산베어스 vs ${esc(teamDisplayName(h2hOpponent))}</span></div>
-      ${lineageNote?`<div class="sb" style="font-size:12px;margin:2px 0 4px">${esc(lineageNote)}</div>`:''}
+      ${careerRange||lineageNote?`<div class="h2h-career-meta">${careerRange?`<span class="h2h-career-range">기록 기간 <b>${esc(careerRange)}</b></span>`:''}${lineageNote?`<span>${esc(lineageNote)}</span>`:''}</div>`:''}
       <div class="big">${career&&!career.years.length?'공식 집계 미확인':h2hCountText(c)} <span class="sb" style="font-size:16px;font-weight:800">· 승률 ${career&&!career.years.length?'—':winPct(c)}</span></div>
       ${venueRows?`<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:6px">${venueRows}</div>`:''}
     </div>
@@ -9805,6 +9813,8 @@ try{
 .doosan-bear-icon img{display:block;width:38px;height:38px;object-fit:contain;overflow:visible}
 .h2h-matchup-title .doosan-bear-name{padding-right:0}
 .h2h-matchup-title .doosan-bear-icon{width:38px;margin-right:0}
+.h2h-career-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:-4px 0 8px;font-size:12px;color:var(--sub);line-height:1.4}
+.h2h-career-meta .h2h-career-range b{color:var(--navy);font-weight:800;font-variant-numeric:tabular-nums}
 @media (max-width:640px){.doosan-bear-name{padding-right:0}.doosan-bear-icon{width:32px;height:32px;margin-left:1px;margin-right:1px;vertical-align:-10px}.doosan-bear-icon img{width:32px;height:32px}}
 </style>
 <script>

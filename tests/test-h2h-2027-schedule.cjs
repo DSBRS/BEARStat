@@ -119,7 +119,7 @@ function assignmentSource(target) {
     constSource('TEAMS'), constSource('TEAM_DISPLAY_NAMES'), constSource('H2H_OFFICIAL_LABELS'),
     functionSource('teamDisplayName'), functionSource('isPostseasonRecord'), functionSource('recordRegularGame'),
     functionSource('h2hTeamKey'), functionSource('h2hGameTeam'), functionSource('h2hRegularGames'), functionSource('h2hOfficialSeason'),
-    functionSource('h2hSeasonTeams'), functionSource('h2hCareerRecord'), functionSource('h2hCounts'), functionSource('h2hCountText'),
+    functionSource('h2hSeasonTeams'), functionSource('h2hCareerRecord'), functionSource('h2hCareerYearRange'), functionSource('h2hCounts'), functionSource('h2hCountText'),
     functionSource('h2hSeasonYears'), functionSource('h2hScheduleOnlySeason'), functionSource('h2hDefaultYear'), functionSource('ensureH2hOpponentSelection'),
     functionSource('normalizeH2hVenue'), functionSource('h2hVenueAffiliation'), functionSource('h2hHomeAwayLabel'), functionSource('h2hVenueGameLabel'),
     functionSource('seasonOpponentTeams'), functionSource('rankedOpponentTeams'), functionSource('h2hView')

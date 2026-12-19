@@ -53,7 +53,7 @@ const sourceBundle = [
   functionSource('teamDisplayName'), functionSource('isPostseasonRecord'), functionSource('recordRegularGame'),
   functionSource('h2hTeamKey'), functionSource('h2hGameTeam'), functionSource('h2hRegularGames'), functionSource('h2hOfficialSeason'),
   functionSource('h2hLineageGroup'), functionSource('h2hLineageMembers'), functionSource('h2hLineageNote'), functionSource('h2hCareerMerged'),
-  functionSource('h2hCareerTeams'), functionSource('h2hSeasonTeams'), functionSource('h2hCareerRecord'), functionSource('h2hSetCareerMerge'),
+  functionSource('h2hCareerTeams'), functionSource('h2hSeasonTeams'), functionSource('h2hCareerRecord'), functionSource('h2hCareerYearRange'), functionSource('h2hSetCareerMerge'),
   functionSource('h2hCounts'), functionSource('h2hCountText'),
   functionSource('h2hSeasonYears'), functionSource('h2hScheduleOnlySeason'), functionSource('h2hDefaultYear'), functionSource('ensureH2hOpponentSelection'),
   functionSource('normalizeH2hVenue'), functionSource('h2hVenueAffiliation'), functionSource('h2hHomeAwayLabel'), functionSource('h2hVenueGameLabel'),
@@ -84,12 +84,14 @@ const seasonSpecs = {
   1985: ['OB', { 'MBC': [4, 4, 0], '청보': [5, 3, 0], '해태': [2, 6, 0], '삼성': [4, 4, 0], '롯데': [5, 3, 0] }],
   1986: ['OB', { 'MBC': [6, 2, 0], '청보': [3, 5, 0], '빙그레': [4, 4, 0], '해태': [3, 5, 0], '삼성': [4, 4, 0], '롯데': [5, 3, 0] }],
   1988: ['OB', { 'MBC': [4, 4, 0], '태평양': [5, 3, 0], '빙그레': [3, 5, 0], '해태': [4, 4, 0], '삼성': [5, 3, 0], '롯데': [4, 4, 0] }],
+  1989: ['OB', { 'MBC': [5, 3, 0], '해태': [4, 4, 0], '빙그레': [3, 5, 0], '태평양': [4, 4, 0], '삼성': [5, 3, 0], '롯데': [4, 4, 0] }],
   1990: ['OB', { 'LG': [5, 3, 0], '해태': [4, 4, 0], '빙그레': [3, 5, 0], '태평양': [6, 2, 0], '삼성': [4, 4, 0], '롯데': [5, 3, 0] }],
   1991: ['OB', { 'LG': [4, 4, 0], '해태': [5, 3, 0], '빙그레': [4, 4, 0], '태평양': [3, 5, 0], '삼성': [3, 5, 0], '롯데': [4, 4, 0], '쌍방울': [6, 2, 0] }],
   1994: ['OB', { 'LG': [3, 5, 0], '해태': [4, 4, 0], '한화': [5, 3, 0], '태평양': [4, 4, 0], '삼성': [5, 3, 0], '롯데': [3, 5, 0], '쌍방울': [4, 4, 0] }],
   1996: ['OB', { 'LG': [5, 3, 0], '해태': [3, 5, 0], '한화': [4, 4, 0], '현대': [5, 3, 0], '삼성': [4, 4, 0], '롯데': [3, 5, 0], '쌍방울': [5, 3, 0] }],
   2000: ['두산', { 'LG': [4, 4, 0], '해태': [5, 3, 0], '한화': [4, 4, 0], '현대': [3, 5, 0], '삼성': [5, 3, 0], '롯데': [4, 4, 0], 'SK': [6, 2, 0] }],
   2001: ['두산', { 'LG': [5, 3, 0], 'KIA': [4, 4, 0], '한화': [5, 3, 0], '현대': [4, 4, 0], '삼성': [3, 5, 0], '롯데': [5, 3, 0], 'SK': [4, 4, 0] }],
+  2007: ['두산', { 'LG': [4, 4, 0], 'KIA': [5, 3, 0], '한화': [4, 4, 0], '현대': [3, 5, 0], '삼성': [5, 3, 0], '롯데': [4, 4, 0], 'SK': [4, 4, 0] }],
   2008: ['두산', { 'LG': [4, 4, 0], 'KIA': [5, 3, 0], '한화': [3, 5, 0], '우리': [4, 4, 0], '삼성': [5, 3, 0], '롯데': [4, 4, 0], 'SK': [3, 5, 0] }],
   2009: ['두산', { 'LG': [5, 3, 0], 'KIA': [3, 5, 0], '한화': [4, 4, 0], '히어로즈': [5, 3, 0], '삼성': [4, 4, 0], '롯데': [5, 3, 0], 'SK': [4, 4, 0] }],
   2010: ['두산', { 'LG': [4, 4, 0], 'KIA': [5, 3, 0], '한화': [4, 4, 0], '넥센': [3, 5, 0], '삼성': [5, 3, 0], '롯데': [3, 5, 0], 'SK': [5, 3, 0] }],
@@ -351,7 +353,47 @@ function makeContext(events = games) {
     assert.ok(standalone.includes('상대팀을 선택하세요.'));
   });
 
-  // 8. Season tab never shows the lineage toggle and is unaffected by the career merge flag.
+  // 8. Career summary card shows the record period: open-ended for active clubs, closed range for defunct ones.
+  ok('career summary card shows the franchise record period from the official seasons', () => {
+    const rangeOf = (opp, merge) => j(`h2hCareerYearRange(h2hCareerRecord(${JSON.stringify(opp)},{mergeLineage:${merge}}))`);
+    assert.equal(rangeOf('LG', true), '1982년 ~');
+    assert.equal(rangeOf('LG', false), '1990년 ~');
+    assert.equal(rangeOf('MBC', false), '1982년 ~ 1989년');
+    assert.equal(rangeOf('현대', true), '1982년 ~ 2007년');
+    assert.equal(rangeOf('키움', true), '2008년 ~');
+    assert.equal(rangeOf('NC', true), '2013년 ~');
+    assert.equal(rangeOf('KT', true), '2015년 ~');
+    assert.equal(rangeOf('해태', false), '1982년 ~ 2000년');
+    assert.equal(rangeOf('KIA', false), '2001년 ~');
+    assert.equal(rangeOf('우리', false), '2008년');
+    assert.equal(j('h2hCareerYearRange(null)'), '');
+    assert.equal(j("h2hCareerYearRange({years:[]})"), '');
+
+    const lgMerged = render('LG', { merge: true });
+    assert.ok(lgMerged.includes('class="h2h-career-meta"'));
+    assert.ok(lgMerged.includes('기록 기간 <b>1982년 ~</b>'));
+    assert.ok(lgMerged.includes('<span>MBC 청룡 포함</span>'), 'lineage note shares the meta line');
+
+    const lgGrouped = render('LG', { merge: false });
+    assert.ok(lgGrouped.includes('기록 기간 <b>1990년 ~</b>'));
+    assert.ok(!lgGrouped.includes('MBC 청룡 포함'));
+
+    const mbc = render('MBC', { merge: false });
+    assert.ok(mbc.includes('기록 기간 <b>1982년 ~ 1989년</b>'));
+
+    const hyundai = render('현대', { merge: true });
+    assert.ok(hyundai.includes('기록 기간 <b>1982년 ~ 2007년</b>'));
+    assert.ok(hyundai.includes('<span>삼미 슈퍼스타즈·청보 핀토스·태평양 돌핀스 포함</span>'));
+
+    const woory = render('우리', { merge: false });
+    assert.ok(woory.includes('기록 기간 <b>2008년</b>'));
+    assert.ok(!woory.includes('2008년 ~'), 'single-season club shows one year without a tilde');
+
+    const seasonOut = render('LG', { period: 'season', year: 2024 });
+    assert.ok(!seasonOut.includes('h2h-career-meta') && !seasonOut.includes('기록 기간'), 'season view keeps no record period');
+  });
+
+  // 9. Season tab never shows the lineage toggle and is unaffected by the career merge flag.
   ok('season view has no lineage toggle even when the career merge flag is on', () => {
     const out = render('LG', { period: 'season', merge: true, year: 2024 });
     assert.ok(!out.includes('data-h2h-lineage'), 'no lineage chips in season view');
