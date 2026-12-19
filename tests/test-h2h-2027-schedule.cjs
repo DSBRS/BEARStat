@@ -90,6 +90,24 @@ function assignmentSource(target) {
     for (const team of teams) assert.equal(byOpp[team], 15, team + ' has 15 games');
     assert.equal(scheduleEvents[0].date, '2027-03-20');
     assert.equal(scheduleEvents[scheduleEvents.length - 1].date, '2027-08-29');
+    // 2027 Doosan/LG home games move from 서울종합운동장 야구장 to 잠실주경기장; the final row is 08.29 NC 홈.
+    const last = scheduleEvents[scheduleEvents.length - 1];
+    assert.equal(last.opp, 'NC');
+    assert.equal(last.homeAway, 'home');
+    assert.equal(last.venue, '잠실주경기장');
+    assert.equal(last.place, '잠실주경기장');
+    const jamsil = scheduleEvents.filter(e => e.venue === '잠실주경기장' || e.place === '잠실주경기장');
+    assert.equal(jamsil.length, 78, '78 Doosan/LG home games use 잠실주경기장');
+    for (const e of jamsil) {
+      assert.equal(e.venue, '잠실주경기장', e.date + ' venue');
+      assert.equal(e.place, '잠실주경기장', e.date + ' place');
+    }
+    const roadVenues = ['수원 케이티 위즈 파크', '인천 SSG 랜더스필드', '고척 스카이돔', '사직 야구장', '대전 한화생명 볼파크', '창원NC파크', '광주-기아 챔피언스 필드', '대구 삼성 라이온즈 파크'];
+    for (const e of scheduleEvents) {
+      assert.ok(e.venue === '잠실주경기장' || roadVenues.includes(e.venue), e.date + ' venue ' + e.venue);
+      assert.ok(e.place === '잠실주경기장' || roadVenues.includes(e.place), e.date + ' place ' + e.place);
+      assert.ok(!/서울종합운동장|잠실야구장/.test(e.venue + e.place), e.date + ' keeps no old Jamsil label');
+    }
   });
 
   // Shared VM context loader for the h2h view functions.
@@ -165,7 +183,13 @@ function assignmentSource(target) {
     assert.ok(out.includes('위즈파크'));
     assert.ok(out.includes('>08.29<'));
     assert.ok(out.includes('NC다이노스 <span class="tag">홈</span>'));
-    assert.ok(out.includes('잠실야구장'));
+    assert.ok(out.includes('잠실주경기장'));
+    assert.ok(!out.includes('잠실야구장'));
+    assert.ok(!out.includes('서울종합운동장 야구장'));
+    const lastRow = out.split('<div class="ev">').find(r => r.includes('>08.29<'));
+    assert.ok(lastRow, '08.29 NC 홈 row exists');
+    assert.ok(lastRow.includes('NC다이노스 <span class="tag">홈</span>'));
+    assert.ok(lastRow.includes('잠실주경기장'), '08.29 NC 홈 row venue is 잠실주경기장');
     assert.ok(!out.includes('상대팀을 선택하세요.'));
     // Every opponent team chip is still available next to 전체.
     for (const team of teamKeys) assert.ok(out.includes(`data-h2h-team="${team}"`), 'team chip ' + team);
@@ -185,8 +209,25 @@ function assignmentSource(target) {
     assert.ok(out.includes('두산 원정'));
     assert.ok(out.includes('두산 홈'));
     assert.ok(out.includes('위즈파크 · KT 위즈 · 제1구장'));
+    assert.ok(out.includes('잠실주경기장 · 두산 홈구장'));
+    assert.ok(!out.includes('공동 홈구장'));
+    assert.ok(!out.includes('두산 베어스·LG 트윈스'));
+    assert.ok(!out.includes('잠실야구장'));
+    assert.equal((out.match(/잠실주경기장 · 두산 홈구장/g) || []).length, 9, '9 KT games at Doosan home show 잠실주경기장 · 두산 홈구장');
     assert.ok(!out.includes('시간 미정'), 'future-season rows use home/away instead of 시간 미정');
     assert.ok(out.includes('취소된 경기가 없습니다.'));
+  });
+
+  // 4-1. 2027 LG view: Doosan home games show 두산 홈구장, LG home games show LG 홈구장 (no 공동 홈구장).
+  ok('2027 LG view shows 두산 홈구장 for Doosan home games and LG 홈구장 for LG home games', () => {
+    const out = render(2027, 'LG');
+    assert.ok(out.includes('2027 시즌 상대전적 · 두산베어스 vs LG트윈스'));
+    assert.equal((out.match(/<div class="ev">/g) || []).length, 15);
+    assert.equal((out.match(/잠실주경기장 · 두산 홈구장/g) || []).length, 6, '6 Doosan home games vs LG');
+    assert.equal((out.match(/잠실주경기장 · LG 홈구장/g) || []).length, 9, '9 LG home games');
+    assert.ok(!out.includes('공동 홈구장'));
+    assert.ok(!out.includes('두산 베어스·LG 트윈스'));
+    assert.ok(!out.includes('잠실야구장'));
   });
 
   // 5. Existing 2026 behavior is unchanged: completed game count and 시간 미정 for a time-less game.
@@ -195,6 +236,11 @@ function assignmentSource(target) {
     assert.ok(kt.includes('2026 시즌 상대전적 · 두산베어스 vs KT위즈'));
     assert.ok(kt.includes('1승 0무 0패'));
     assert.ok(kt.includes('5:3 <span class="res W"'));
+    assert.ok(kt.includes('잠실야구장'));
+    assert.ok(kt.includes('잠실야구장 · 두산 홈구장'));
+    assert.ok(kt.includes('두산 홈구장'));
+    assert.ok(!kt.includes('공동 홈구장'));
+    assert.ok(!kt.includes('두산 베어스·LG 트윈스'));
     assert.ok(!kt.includes('135경기'));
     const lg = render(2026, 'LG');
     assert.ok(lg.includes('2026 시즌 상대전적 · 두산베어스 vs LG트윈스'));
@@ -232,6 +278,64 @@ function assignmentSource(target) {
     const picked = make(new Date('2027-01-15T00:00:00'), scheduleEvents, [2026]);
     vm.runInContext('h2hYear=2027;h2hYearPicked=true;h2hView()', picked);
     assert.equal(vm.runInContext('h2hYear', picked), 2027);
+  });
+
+  // 5-2. Jamsil venue normalization: 2027~2031 (temporary ballpark) vs legacy years.
+  ok('normalizeH2hVenue maps Jamsil to 잠실주경기장 for 2027~2031 and keeps 잠실야구장 otherwise', () => {
+    const norm = (v, d) => vm.runInContext(`normalizeH2hVenue(${JSON.stringify(v)},${JSON.stringify(d)})`, ctx);
+    assert.equal(norm('서울종합운동장 야구장', '2027-03-28'), '잠실주경기장');
+    assert.equal(norm('잠실야구장', '2027-05-01'), '잠실주경기장');
+    assert.equal(norm('잠실주경기장', '2027-05-01'), '잠실주경기장');
+    assert.equal(norm('서울종합운동장 야구장', '2031-09-30'), '잠실주경기장');
+    assert.equal(norm('잠실주경기장', '2032-04-01'), '잠실주경기장');
+    assert.equal(norm('서울올림픽주경기장', '2026-05-01'), '잠실주경기장');
+    assert.equal(norm('서울종합운동장 야구장', '2026-05-01'), '잠실야구장');
+    assert.equal(norm('잠실야구장', '2026-05-01'), '잠실야구장');
+    assert.equal(norm('서울종합운동장 야구장', '2032-03-27'), '잠실야구장');
+    assert.equal(norm('서울종합운동장 야구장', ''), '잠실야구장');
+  });
+
+  // 5-3. Jamsil affiliation/labels: 두산 홈구장 / LG 홈구장 only, never 공동 홈구장, in every year.
+  ok('Jamsil home games are labeled 두산 홈구장 and LG home games LG 홈구장 in all years', () => {
+    const aff = (n, y, ha = '', opp = '') => vm.runInContext(`h2hVenueAffiliation(${JSON.stringify(n)},${y},${JSON.stringify(ha)},${JSON.stringify(opp)})`, ctx);
+    assert.equal(aff('잠실주경기장', 2027, 'home', 'KT'), '두산 홈구장');
+    assert.equal(aff('잠실주경기장', 2027, 'away', 'LG'), 'LG 홈구장');
+    assert.equal(aff('잠실야구장', 2026, 'home', 'KT'), '두산 홈구장');
+    assert.equal(aff('잠실야구장', 2026, 'away', 'LG'), 'LG 홈구장');
+    assert.equal(aff('잠실야구장', 2019, 'home', 'LG'), '두산 홈구장');
+    assert.equal(aff('잠실야구장', 2019, 'away', 'LG'), 'LG 홈구장');
+    assert.equal(aff('잠실주경기장', 2027), '두산 홈구장');
+    assert.equal(aff('잠실야구장', 2026), '두산 홈구장');
+    assert.equal(aff('위즈파크', 2027, 'away', 'KT'), 'KT 위즈 · 제1구장');
+    for (const s of [aff('잠실주경기장', 2027, 'home', 'KT'), aff('잠실야구장', 2026, 'home', 'KT'), aff('잠실야구장', 2019)]) assert.ok(!/공동 홈구장|두산 베어스·LG 트윈스/.test(s), s);
+    const lbl = o => vm.runInContext(`h2hVenueGameLabel(${JSON.stringify(o)})`, ctx);
+    assert.equal(lbl({ venue: '잠실주경기장', date: '2027-05-01', homeAway: 'home', opp: 'SSG' }), '두산 홈구장');
+    assert.equal(lbl({ venue: '잠실주경기장', date: '2027-05-01', homeAway: 'away', opp: 'LG' }), 'LG 홈구장');
+    assert.equal(lbl({ venue: '잠실야구장', date: '2019-05-01', homeAway: 'home', opp: 'LG' }), '두산 홈구장');
+    assert.equal(lbl({ venue: '잠실야구장', date: '2019-05-01', homeAway: 'away', opp: 'LG' }), 'LG 홈구장');
+    assert.equal(lbl({ venue: '잠실야구장', date: '2026-06-25', homeAway: 'home', opp: 'KT' }), '두산 홈구장');
+  });
+
+  // 5-4. Completed-season venue summary cards and per-game rows never show 공동 홈구장.
+  ok('completed-season 잠실야구장 venue summary and game rows show 두산 홈구장 / LG 홈구장', () => {
+    const events2019 = [
+      { type: 'kbo', id: 'kbo-20190501OBLG0', kboGameId: '20190501OBLG0', date: '2019-05-01', opp: 'LG', homeAway: 'home', title: '두산 vs LG', venue: '잠실야구장', place: '잠실야구장', time: '18:30', status: 'final', statusText: '경기 종료', score: { d: 4, v: 2 }, stage: '' },
+      { type: 'kbo', id: 'kbo-20190502OBLG0', kboGameId: '20190502OBLG0', date: '2019-05-02', opp: 'LG', homeAway: 'away', title: '두산 vs LG', venue: '잠실야구장', place: '잠실야구장', time: '18:30', status: 'final', statusText: '경기 종료', score: { d: 1, v: 5 }, stage: '' },
+      { type: 'kbo', id: 'kbo-20190503OBKT0', kboGameId: '20190503OBKT0', date: '2019-05-03', opp: 'KT', homeAway: 'home', title: '두산 vs KT', venue: '잠실야구장', place: '잠실야구장', time: '18:30', status: 'final', statusText: '경기 종료', score: { d: 3, v: 3 }, stage: '' }
+    ];
+    const c = makeH2hContext(events2019);
+    vm.runInContext("h2hPeriod='season';h2hYear=2019;h2hOpponent='LG';h2hYearPicked=true;", c);
+    const out = vm.runInContext('h2hView()', c);
+    assert.ok(out.includes('2019 시즌 상대전적 · 두산베어스 vs LG트윈스'));
+    assert.ok(out.includes('1승 0무 1패'));
+    assert.ok(!out.includes('공동 홈구장'));
+    assert.ok(!out.includes('두산 베어스·LG 트윈스'));
+    const summary = out.slice(0, out.indexOf('<h2>진행된 경기</h2>'));
+    assert.equal((summary.match(/잠실야구장<\/div>/g) || []).length, 2, 'two 잠실야구장 venue summary cards (Doosan home / LG home)');
+    assert.equal((summary.match(/두산 홈구장/g) || []).length, 1);
+    assert.equal((summary.match(/LG 홈구장/g) || []).length, 1);
+    assert.equal((out.match(/잠실야구장 · 두산 홈구장/g) || []).length, 1);
+    assert.equal((out.match(/잠실야구장 · LG 홈구장/g) || []).length, 1);
   });
 
   // 6. Career totals keep using completed official seasons only (1982..TODAY year), never 2027.

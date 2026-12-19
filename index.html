@@ -6121,6 +6121,7 @@ function normalizeH2hVenue(value,date=''){
  const year=Number(S(date).slice(0,4)),known=year>=1982;
  // KBO's historical game payloads sometimes carry today's venue label.
  // Resolve the venue's era for display only; never rewrite an event's stored venue.
+ if(/주경기장|올림픽주경기장/i.test(v)||(known&&year>=2027&&year<=2031&&/잠실|서울종합운동장|잠실종합운동장/i.test(v)))return '잠실주경기장';
  if(/잠실|서울종합운동장|잠실종합운동장/i.test(v))return '잠실야구장';
  if(/수원|위즈\s*파크|KT\s*위즈파크/i.test(v))return known&&year<2015?'수원야구장':'위즈파크';
  if(/숭의|도원.*야구장/i.test(v))return '숭의야구장';
@@ -6149,8 +6150,12 @@ function normalizeH2hVenue(value,date=''){
  return v.replace(/\s*\d[\d,]*\s*명.*$/,'').trim()||'경기장 미정';
 }
 // Venue affiliation is historical: only label years supported by the mapping.
-function h2hVenueAffiliation(name,year){
- const y=Number(year), v=S(name);
+function h2hVenueAffiliation(name,year,homeAway='',opp=''){
+ const y=Number(year), v=S(name), side=S(homeAway).toLowerCase();
+ if(/잠실/.test(v)){
+  if(side==='away'&&/LG|엘지/i.test(S(opp)))return 'LG 홈구장';
+  if(side==='home'||y>=1999)return '두산 홈구장';
+ }
  const rules=[
   [/청주/,[[1982,1984,'OB 베어스','제2구장'],[1986,1993,'빙그레 이글스','제2구장'],[1994,9999,'한화 이글스','제2구장']]],
   [/군산|월명/,[[1991,1999,'쌍방울 레이더스','제2구장'],[2001,9999,'KIA 타이거즈','제2구장']]],
@@ -6160,7 +6165,7 @@ function h2hVenueAffiliation(name,year){
   [/수원종합|수원.*야구장/,[[1989,1995,'태평양 돌핀스','제2구장'],[1996,1999,'현대 유니콘스','제2구장'],[2000,2007,'현대 유니콘스','제1구장']]],
   [/전주/,[[1982,1989,'해태 타이거즈','제2구장']]],
   [/춘천/,[[1982,1985,'삼미 슈퍼스타즈','제2구장'],[1985,1987,'청보 핀토스','제2구장'],[1988,1988,'태평양 돌핀스','제2구장']]],
-  [/잠실/,[[1982,1985,'MBC 청룡','제1구장'],[1986,1989,'OB 베어스·MBC 청룡','공동 홈구장'],[1990,1998,'OB 베어스·LG 트윈스','공동 홈구장'],[1999,9999,'두산 베어스·LG 트윈스','공동 홈구장']]],
+  [/잠실/,[[1982,1985,'MBC 청룡','제1구장'],[1986,1989,'OB 베어스·MBC 청룡','공동 홈구장'],[1990,1998,'OB 베어스·LG 트윈스','공동 홈구장']]],
   [/대구시민/,[[1982,2015,'삼성 라이온즈','제1구장']]],
   [/라이온즈파크/,[[2016,9999,'삼성 라이온즈','제1구장']]],
   [/사직/,[[1986,9999,'롯데 자이언츠','제1구장']]],
@@ -6188,7 +6193,7 @@ function h2hVenueGameLabel(e){
   if(side==='home')return '두산 홈구장';
   if(side==='away'&&/LG|엘지/i.test(S(e.opp)))return 'LG 홈구장';
  }
- return [h2hHomeAwayLabel(e),h2hVenueAffiliation(name,S(e.date).slice(0,4))].filter(Boolean).join(' · ');
+ return [h2hHomeAwayLabel(e),h2hVenueAffiliation(name,S(e.date).slice(0,4),e.homeAway,e.opp)].filter(Boolean).join(' · ');
 }
 function h2hView(){
   if(!h2hYearPicked)h2hYear=h2hDefaultYear();
@@ -6224,11 +6229,11 @@ function h2hView(){
         <div class="bd">
           <div class="ti">${esc(name)}</div>
           <div class="sb">${vc.W}승 ${vc.D}무 ${vc.L}패 · 승률 ${winPct(vc)}</div>
-          <div class="sb" style="margin-top:5px">${[...new Set(vc.games.map(e=>{if(/잠실/.test(name)){const side=S(e.homeAway).toLowerCase();if(side==='home')return '두산 홈구장';if(side==='away'&&/LG|엘지/i.test(S(e.opp)))return 'LG 홈구장';}const year=S(e.date).slice(0,4);const owner=h2hVenueAffiliation(name,year);const ha=h2hHomeAwayLabel(e);return [ha,owner].filter(Boolean).join(' · ')}).filter(Boolean))].map(x=>esc(x)).join('<br>')||'홈구장 정보 확인 필요'}</div>
+          <div class="sb" style="margin-top:5px">${[...new Set(vc.games.map(e=>{if(/잠실/.test(name)){const side=S(e.homeAway).toLowerCase();if(side==='home')return '두산 홈구장';if(side==='away'&&/LG|엘지/i.test(S(e.opp)))return 'LG 홈구장';}const year=S(e.date).slice(0,4);const owner=h2hVenueAffiliation(name,year,e.homeAway,e.opp);const ha=h2hHomeAwayLabel(e);return [ha,owner].filter(Boolean).join(' · ')}).filter(Boolean))].map(x=>esc(x)).join('<br>')||'홈구장 정보 확인 필요'}</div>
         </div>
       </div>`;}).join('');
 
-    const scheduleVenue=e=>{const venue=normalizeH2hVenue(e.venue||e.place,e.date);return [venue,e.stage,futureSeason?h2hVenueAffiliation(venue,S(e.date).slice(0,4)):h2hVenueGameLabel(e)].filter(Boolean).join(' · ')};
+    const scheduleVenue=e=>{const venue=normalizeH2hVenue(e.venue||e.place,e.date);const jamsil=/잠실/.test(venue);return [venue,e.stage,(futureSeason&&!jamsil)?h2hVenueAffiliation(venue,S(e.date).slice(0,4),e.homeAway,e.opp):h2hVenueGameLabel(e)].filter(Boolean).join(' · ')};
     const row=e=>{const r=result(e);return `<div class="ev"><div class="tm" style="flex-shrink:0">${h2hPeriod==='career'?`<span style="display:block;font-size:11px;color:var(--sub)">${esc(e.date.slice(0,4))}</span>`:''}${esc(e.date.slice(5).replace('-','.'))}</div><div class="bd"><div class="ti">${hasScore(e)?`${e.score.d}:${e.score.v} <span class="res ${r}" style="margin:0">${RL[r]||esc(e.statusText||'진행 중')}</span>`:(e.time||(futureSeason?h2hHomeAwayLabel(e)||'시간 미정':'시간 미정'))}</div><div class="sb">${esc(scheduleVenue(e))}</div></div></div>`};
     const cancelRow=e=>`<div class="ev"><div class="tm" style="flex-shrink:0">${h2hPeriod==='career'?`<span style="display:block;font-size:11px;color:var(--sub)">${esc(e.date.slice(0,4))}</span>`:''}${esc(e.date.slice(5).replace('-','.'))}</div><div class="bd"><div class="ti">${e.cancelReason?`${esc(e.cancelReason)}취소`:'경기취소'}</div><div class="sb">${esc(normalizeH2hVenue(e.venue||e.place,e.date))}</div>${rescheduleNoticeHTML(e)}</div></div>`;
     body=`<div class="card" style="margin-top:14px">
