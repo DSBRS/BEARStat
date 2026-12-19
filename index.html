@@ -1064,7 +1064,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='7a35041c3f4c';
+const BEARSTAT_BUILD_VERSION='fd79934d96c2';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -9218,8 +9218,34 @@ function jerseyNumbers(){
  const usedHigh=[...new Set(jerseyData().records.map(row=>row.number).filter(number=>/^\d+$/.test(number)&&Number(number)>=100))].sort((a,b)=>Number(a)-Number(b));
  return ['0',...Array.from({length:99},(_,i)=>String(i+1)),...usedHigh,...Array.from({length:10},(_,i)=>'0'+i)];
 }
-function jerseyRoleForRow(row){
- const roles=new Set();if(!row)return roles;
+const JERSEY_COACHING_ROLE=/코치|감독|수석|불펜|배터리|주루|작전|타격|수비|트레이너|전력|스태프/;
+// 시즌별 코칭스태프 등번호(구단 공식 발표·KBO 등록 명단 기준). 목록이 있는 시즌은 코치 번호대 추정 없이 이 목록으로만 코치를 가린다.
+const JERSEY_COACHING_STAFF_BY_SEASON={
+ 2023:['70|유재신','71|이도형','72|조경택','73|정재훈','74|조성환','75|김한수','76|이정훈','77|이승엽','78|세리자와 유지','79|박정배','80|김진수','81|정수성','82|권명철','83|김우석','84|김상진','85|김주찬','86|강석천','87|이광우','88|정진호','89|고토','90|고영민','91|이영수'],
+ 2024:['70|조웅천','71|이도형','72|조경택','73|박흥식','74|조인성','75|김한수','76|이정훈','77|이승엽','78|세리자와 유지','79|박정배','80|김진수','81|김지용','82|권명철','83|김동한','84|김상진','86|강석천','87|이광우','88|정진호','89|고토','90|가득염','91|이영수','92|조성환'],
+ 2025:['70|조웅천','71|이도형','72|조경택','73|조성환','74|조인성','75|임재현','76|이영수','77|이승엽','78|서예일','79|박정배','80|김진수','81|박석민','82|권명철','83|김동한','84|김지용','85|니무라','86|조중근','87|김재현','88|고토','90|가득염','91|오노'],
+ 2026:['70|김원형','71|이도형','72|조경택','73|손시헌','74|조인성','75|이진영','76|정재훈','78|홍원기','79|손지환','80|조웅천','81|김진수','82|권명철','83|김동한','84|서예일','85|니무라','86|조중근','87|김재현','88|고토','89|임재현','90|가득염','91|오노','92|전형도','94|윤명준']
+};
+function jerseyRoleSeason(){const s=jerseySeason;return s&&s!=='current'&&/^\d{4}$/.test(String(s))?Number(s):Number(jerseyData().maxYear)}
+function jerseyIsCoachingStaff(row,season=jerseyRoleSeason()){
+ if(!row)return false;
+ if(JERSEY_COACHING_ROLE.test(row.role||''))return true;
+ if(!/^\d+$/.test(String(row.number||'')))return false;
+ const number=Number(row.number),year=Number(season);
+ const listed=JERSEY_COACHING_STAFF_BY_SEASON[year];
+ if(listed)return listed.includes(number+'|'+row.name);
+ // 공식 명단이 없는 과거 시즌: 70~99번대는 코치 번호대이므로, 현역 마지막 시즌이 지난 뒤(은퇴 선수) 이 번호를 단 기록은 코칭스태프로 본다.
+ if(number<70||number>99)return false;
+ // 100번대(육성) 번호를 같은 시기에 쓴 선수는 아직 현역 신인·육성선수이므로 제외하지 않는다. (예: 2026 제환유 93, 2024 남호 94)
+ const records=jerseyData().records;
+ if(records.some(r=>r.name===row.name&&/^\d+$/.test(String(r.number))&&Number(r.number)>=100&&Math.abs(Number(String(r.start).slice(0,4))-year)<=2))return false;
+ const matches=careerCatalog().players.filter(player=>player.name===row.name||(player.aliases||[]).includes(row.name));
+ const played=matches.flatMap(player=>(player.careerSeasons||[]).map(Number));
+ const lastPlayed=played.length?Math.max(...played):0;
+ return lastPlayed>0&&lastPlayed<year;
+}
+function jerseyRoleForRow(row,season=jerseyRoleSeason()){
+ const roles=new Set();if(!row||jerseyIsCoachingStaff(row,season))return roles;
  if(/투수/.test(row.role||''))roles.add('pitcher');
  if(/포수|내야|외야|타자|지명/.test(row.role||''))roles.add('hitter');
  if(roles.size)return roles;
