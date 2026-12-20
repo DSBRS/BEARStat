@@ -522,6 +522,7 @@ table th button,table td button{ text-align:center }
 <style>.inline-career-toolbar{position:sticky;top:0;z-index:6;background:var(--card);padding:10px 0;border-bottom:1px solid var(--line)}.inline-career-toolbar .btn{margin:0}.inline-career-toolbar [role="status"]:not(:empty){padding-top:8px}.inline-career-card{border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}.inline-career-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px}.inline-career-editor{padding:0 12px 12px}.inline-career-rates{display:flex;flex-wrap:wrap;gap:10px;background:var(--chip);padding:12px;border-radius:10px;margin:12px 0}.inline-career-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}.inline-career-fields label{min-width:0}.inline-career-fields input{margin-top:6px}@media(max-width:380px){.inline-career-fields{grid-template-columns:1fr}}</style>
 <style>.player-table-search{margin:0 0 20px}.player-table-search input{display:block;box-sizing:border-box;width:100%;height:44px;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--card);font-size:16px;line-height:22px;font-weight:400}.player-table-search [data-player-search-status]:empty{display:none}.player-table-search [data-player-search-status]:not(:empty){margin-top:7px;font-size:11px}</style>
 <style>.career-activity{display:flex;flex-direction:column;gap:5px;margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--chip);line-height:1.5}.career-activity>span,.career-activity small{color:var(--sub);font-size:11px}.career-activity>b{font-size:14px;overflow-wrap:anywhere}</style>
+<style>.career-clubs{display:flex;flex-direction:column;gap:6px;margin:12px 0 0}.career-clubs-label{color:var(--sub);font-size:11px;line-height:1.4}.career-clubs-list{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}.career-club-step{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0}.career-club{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;min-width:0;padding:5px 10px;border-radius:99px;background:var(--chip);line-height:1.35}.career-club-years{color:var(--sub);font-size:11.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.career-club b{color:var(--ink);font-size:12.5px;font-weight:800;white-space:nowrap}.career-club-arrow{color:var(--sub);font-size:11px;line-height:1;opacity:.75}</style>
 <style>
 .push-settings .push-record-toggle{display:flex;align-items:center;gap:10px;min-height:48px;box-sizing:border-box;cursor:pointer}
 .push-settings .push-record-toggle input[type="checkbox"]{appearance:auto;-webkit-appearance:checkbox;flex:0 0 20px;width:20px;height:20px;min-width:20px;max-width:20px;margin:0;padding:0;border-radius:4px;accent-color:var(--ink)}
@@ -1084,7 +1085,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='14ed300e2a6e';
+const BEARSTAT_BUILD_VERSION='cc457256991e';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -9010,6 +9011,45 @@ function careerActivityHTML(name,role){
  return `<div class="career-activity" data-career-activity><span>${recScope==='bears'?'OB·두산 활동 기간':'KBO 활동 기간'}</span><b>${esc(period.text)}</b>${period.basis?`<small>${esc(period.basis)}</small>`:''}${bears?`<div class="career-bears-period"><span>OB·두산 출전 기간</span><b>${esc(bears.text)}</b>${bears.basis?`<small>${esc(bears.basis)}</small>`:''}</div>`:''}</div>`;
 }
 
+// 연도별 소속 구단: career_catalog_data의 p.raw(연도별 기록) '연도 팀명' 행에서 (연도, 구단)을 읽고,
+// 같은 구단이 이어진 구간을 묶어 한눈에 보이게 정리한다.
+function careerClubHistory(name,role){
+ const candidates=careerCatalog().players.filter(p=>p.role===role&&(p.name===name||(p.aliases||[]).includes(name)));
+ const confirmed=candidates.filter(p=>p.hasRecord===true),entries=confirmed.length?confirmed:candidates;
+ if(!entries.length)return null;
+ // 동명이인·모호 항목은 잘못된 구단 이력을 보여 주지 않는다.
+ if(entries.some(p=>p.ambiguous)||new Set(entries.map(p=>p.playerId)).size>1)return null;
+ const entry=entries[0],rows=[];
+ for(const line of String(entry.raw||'').split(/\r?\n/)){
+  const match=line.trim().match(/^(\d{4})\s+(\S+)/);
+  if(match)rows.push({year:Number(match[1]),team:match[2]});
+ }
+ rows.sort((a,b)=>a.year-b.year);
+ // p.raw는 2025년까지라 현재 시즌(2026)이 bearsSeasons에만 있으면 두산으로 이어 붙인다.
+ const currentYear=TODAY.getFullYear();
+ if((entry.bearsSeasons||[]).includes(currentYear)&&!rows.some(row=>row.year===currentYear))rows.push({year:currentYear,team:'두산'});
+ if(!rows.length)return null;
+ const stints=[];
+ for(const row of rows){
+  let stint=stints[stints.length-1];
+  if(!stint||stint.team!==row.team){stint={team:row.team,years:[]};stints.push(stint)}
+  if(!stint.years.includes(row.year))stint.years.push(row.year);
+ }
+ for(const stint of stints){
+  const years=[...stint.years].sort((a,b)=>a-b),ranges=[];
+  let first=years[0],last=first;
+  for(const year of years.slice(1)){if(year===last+1){last=year;continue}ranges.push([first,last]);first=last=year}
+  ranges.push([first,last]);
+  stint.yearsText=ranges.map(([a,b])=>a===b?String(a):a+'–'+b).join(', ');
+  stint.label=stint.yearsText+' '+stint.team;
+ }
+ return {stints,text:stints.map(s=>s.label).join(' → ')};
+}
+function careerClubHistoryHTML(name,role){
+ const history=careerClubHistory(name,role);if(!history)return '';
+ return `<div class="career-clubs" data-career-clubs><span class="career-clubs-label">소속 이력</span><div class="career-clubs-list">${history.stints.map((stint,index)=>`<span class="career-club-step">${index?'<span class="career-club-arrow" aria-hidden="true">→</span>':''}<span class="career-club"><span class="career-club-years">${esc(stint.yearsText)}</span><b>${esc(stint.team)}</b></span></span>`).join('')}</div></div>`;
+}
+
 function playerAwardRole(item){
  if(item.role==='hitter'||item.role==='pitcher')return item.role;
  const position=item.position||'';
@@ -9044,7 +9084,7 @@ function addPlayerAwardsToSheet(content,name,role){
 }
 function playerSheetHTML(){
  let html=isCareerScope()?personalCareerSheetHTML():playerSheetBaseHTML();
- if(html&&isCareerScope())html=html.replace(/(<button class="sheetclose" data-sheetclose>×<\/button><\/div>)/,header=>header+careerActivityHTML(playerSheet,recKind));
+ if(html&&isCareerScope())html=html.replace(/(<button class="sheetclose" data-sheetclose>×<\/button><\/div>)/,header=>header+careerClubHistoryHTML(playerSheet,recKind)+careerActivityHTML(playerSheet,recKind));
  return addPlayerAwardsToSheet(addPlayerMilestonesToSheet(html,playerSheet,recKind),playerSheet,recKind);
 }
 function opponentHistorySheetHTML(){return oppHistorySheet?.stat==='matchup'?opponentMatchupSheetHTML():opponentHistorySheetBaseHTML()}
