@@ -116,23 +116,24 @@ def birthday_events(html, today=None):
                 continue  # February 29 has no birthday event in a common year.
             if not start <= day <= end:
                 continue
-            days.setdefault(day, []).append(label)
+            days.setdefault(day, []).append((name, label))
     events = []
     for day in sorted(days):
-        names = []
-        for name in days[day]:
-            if name not in names:
-                names.append(name)
+        titles, labels = [], []
+        for name, label in days[day]:
+            if name not in titles:
+                titles.append(name)
+                labels.append(label)
         events.append({
             'id': 'birthday-' + day.isoformat(),
             'type': 'birthday',
             'source': 'index.html: BEARS_HARU_BIRTHDAYS',
             'date': day.isoformat(),
             'time': BIRTHDAY_TIME,
-            'title': (names[0] if len(names) == 1 else ' · '.join(names)) + ' 선수 생일',
-            'desc': (names[0] + ' 선수의 생일입니다!' if len(names) == 1 else ', '.join(names) + ' 선수의 생일입니다!'),
+            'title': (titles[0] if len(titles) == 1 else ' · '.join(titles)) + ' 선수 생일',
+            'desc': (labels[0] + ' 선수의 생일입니다!' if len(labels) == 1 else ', '.join(labels) + ' 선수의 생일입니다!'),
             'place': '',
-            'players': names,
+            'players': titles,
             'notificationCategory': 'birthday',
         })
     return events

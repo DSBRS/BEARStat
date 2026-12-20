@@ -84,47 +84,54 @@ class NotificationExportTests(unittest.TestCase):
   self.assertEqual(birthday_events(players,'2027-01-15'),[])
  def test_birthday_entry_without_a_birth_date_fails(self):
   with self.assertRaises(ValueError):birthday_events([{'n':'가선수','b':'','y':[2026],'id':'1'}],'2026-11-17')
- def test_birthday_tag_is_shown_after_the_name(self):
+ def test_birthday_tag_is_shown_in_the_description_only(self):
   players=[{'n':'장현빈','b':'0001-04-28','y':[2027],'id':'','tag':'2027 육성 입단'}]
   events=birthday_events(players,'2026-12-20')
   self.assertEqual([e['date'] for e in events],['2027-04-28'])
-  self.assertEqual(events[0]['title'],'장현빈(2027 육성 입단) 선수 생일')
+  self.assertEqual(events[0]['title'],'장현빈 선수 생일')
   self.assertEqual(events[0]['desc'],'장현빈(2027 육성 입단) 선수의 생일입니다!')
-  self.assertEqual(events[0]['players'],['장현빈(2027 육성 입단)'])
- def test_rookie_birthday_tag_is_shown_after_the_name(self):
+  self.assertEqual(events[0]['players'],['장현빈'])
+ def test_rookie_birthday_tag_is_shown_in_the_description_only(self):
   players=[{'n':'김지우','b':'0001-01-07','y':[2027],'id':'','tag':'2027 신인'}]
   events=birthday_events(players,'2026-12-20')
-  self.assertEqual(events[0]['title'],'김지우(2027 신인) 선수 생일')
+  self.assertEqual(events[0]['title'],'김지우 선수 생일')
   self.assertEqual(events[0]['desc'],'김지우(2027 신인) 선수의 생일입니다!')
-  self.assertEqual(events[0]['players'],['김지우(2027 신인)'])
- def test_birthday_tag_on_a_shared_day_marks_only_that_player(self):
+  self.assertEqual(events[0]['players'],['김지우'])
+ def test_birthday_tag_on_a_shared_day_marks_only_that_player_in_the_description(self):
   players=[{'n':'심건보','b':'2003-11-17','y':[2027],'id':'1'},{'n':'김도균','b':'0001-11-17','y':[2027],'id':'','tag':'2027 육성 입단'}]
   events=birthday_events(players,'2026-12-20')
-  self.assertEqual(events[0]['title'],'심건보 · 김도균(2027 육성 입단) 선수 생일')
+  self.assertEqual(events[0]['title'],'심건보 · 김도균 선수 생일')
   self.assertEqual(events[0]['desc'],'심건보, 김도균(2027 육성 입단) 선수의 생일입니다!')
+  self.assertEqual(events[0]['players'],['심건보','김도균'])
   players=[{'n':'최승용','b':'2001-05-11','y':[2027],'id':'1'},{'n':'이석영','b':'0001-05-11','y':[2027],'id':'','tag':'2027 신인'}]
   events=birthday_events(players,'2026-12-20')
-  self.assertEqual(events[0]['title'],'최승용 · 이석영(2027 신인) 선수 생일')
+  self.assertEqual(events[0]['title'],'최승용 · 이석영 선수 생일')
   self.assertEqual(events[0]['desc'],'최승용, 이석영(2027 신인) 선수의 생일입니다!')
+  self.assertEqual(events[0]['players'],['최승용','이석영'])
  def test_birthday_tag_must_be_text(self):
   with self.assertRaises(ValueError):birthday_events([{'n':'가선수','b':'1990-11-20','y':[2026],'id':'1','tag':''}],'2026-11-17')
- def test_published_feed_carries_2027_signing_tags_for_only_the_eighteen_players(self):
+ def test_published_feed_carries_2027_signing_tags_in_the_description_only(self):
   feed=json.loads((ROOT/'data'/'notification-events.json').read_text())
   by_date={e['date']:e for e in feed['events'] if e['type']=='birthday'}
   cultivation={'2027-03-18':'홍은성','2027-04-28':'장현빈','2027-06-12':'정원진','2027-07-17':'정진우','2027-07-21':'김윤석','2027-10-01':'이승재','2027-11-17':'김도균'}
   rookies={'2027-01-07':'김지우','2027-01-18':'조한결','2027-05-11':'이석영','2027-05-17':'이승민','2027-06-02':'이민준','2027-07-28':'김도윤','2027-08-26':'설재민','2027-09-06':'김준우','2027-10-26':'정현우','2027-10-29':'박준서','2027-11-20':'김동환'}
   for date,name in cultivation.items():
-   self.assertIn(name+'(2027 육성 입단) 선수 생일',by_date[date]['title'],date)
+   self.assertIn(name+' 선수 생일',by_date[date]['title'],date)
+   self.assertNotIn('(',by_date[date]['title'],date)
    self.assertIn(name+'(2027 육성 입단) 선수의 생일입니다!',by_date[date]['desc'],date)
   for date,name in rookies.items():
-   self.assertIn(name+'(2027 신인) 선수 생일',by_date[date]['title'],date)
+   self.assertIn(name+' 선수 생일',by_date[date]['title'],date)
+   self.assertNotIn('(',by_date[date]['title'],date)
    self.assertIn(name+'(2027 신인) 선수의 생일입니다!',by_date[date]['desc'],date)
-  in_2027=[e for e in feed['events'] if e['type']=='birthday' and e['date'].startswith('2027-') and '(' in e['title']]
+  in_2027=[e for e in feed['events'] if e['type']=='birthday' and e['date'].startswith('2027-') and ('2027 육성 입단' in e['desc'] or '2027 신인' in e['desc'])]
   self.assertEqual(len(in_2027),18)
   for e in in_2027:
-   self.assertTrue(e['title'].endswith('(2027 육성 입단) 선수 생일') or '(2027 신인' in e['title'],e['date'])
-  self.assertEqual(by_date['2027-11-17']['title'],'심건보 · 김도균(2027 육성 입단) 선수 생일')
-  self.assertEqual(by_date['2027-05-11']['title'],'최승용 · 이석영(2027 신인) 선수 생일')
+   self.assertNotIn('(',e['title'],e['date'])
+   self.assertTrue(e['desc'].endswith('(2027 육성 입단) 선수의 생일입니다!') or '(2027 신인) 선수의 생일입니다!' in e['desc'],e['date'])
+  self.assertEqual(by_date['2027-11-17']['title'],'심건보 · 김도균 선수 생일')
+  self.assertEqual(by_date['2027-11-17']['desc'],'심건보, 김도균(2027 육성 입단) 선수의 생일입니다!')
+  self.assertEqual(by_date['2027-05-11']['title'],'최승용 · 이석영 선수 생일')
+  self.assertEqual(by_date['2027-05-11']['desc'],'최승용, 이석영(2027 신인) 선수의 생일입니다!')
  def test_worker_and_site_know_the_same_categories(self):
   worker=(ROOT/'bearstat-cloudflare-worker.js').read_text()
   html=(ROOT/'index.html').read_text()

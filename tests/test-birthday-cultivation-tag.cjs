@@ -59,58 +59,62 @@ ok('BEARS_HARU_BIRTHDAYS tags the seven 2027 육성 입단 and eleven 2027 신�
   }
 });
 
-// 2. Exact card text for the two examples: 장현빈 (육성 입단) and 김지우 (신인).
-ok('2027-04-28 reads 장현빈(2027 육성 입단) and 2027-01-07 reads 김지우(2027 신인)', () => {
+// 2. Exact card text for the two examples: plain titles, tag only in the description.
+ok('2027-04-28 reads title 장현빈 선수 생일 with desc (2027 육성 입단); 2027-01-07 likewise for 김지우 (2027 신인)', () => {
   const cultivation = birthdayEvents('2027-04-28');
   assert.equal(cultivation.length, 1);
   assert.equal(cultivation[0].id, 'birthday-2027-04-28');
   assert.equal(cultivation[0].type, 'birthday');
-  assert.equal(cultivation[0].title, '장현빈(2027 육성 입단) 선수 생일');
+  assert.equal(cultivation[0].title, '장현빈 선수 생일');
   assert.equal(cultivation[0].desc, '장현빈(2027 육성 입단) 선수의 생일입니다!');
-  assert.deepEqual([...cultivation[0].players], ['장현빈(2027 육성 입단)']);
+  assert.deepEqual([...cultivation[0].players], ['장현빈']);
 
   const rookie = birthdayEvents('2027-01-07');
   assert.equal(rookie.length, 1);
   assert.equal(rookie[0].id, 'birthday-2027-01-07');
-  assert.equal(rookie[0].title, '김지우(2027 신인) 선수 생일');
+  assert.equal(rookie[0].title, '김지우 선수 생일');
   assert.equal(rookie[0].desc, '김지우(2027 신인) 선수의 생일입니다!');
-  assert.deepEqual([...rookie[0].players], ['김지우(2027 신인)']);
+  assert.deepEqual([...rookie[0].players], ['김지우']);
 });
 
-// 3. All eighteen 2027 signings carry their own group's suffix.
-ok('every 2027 육성 입단 and 2027 신인 birthday carries its suffix', () => {
+// 3. All eighteen 2027 signings keep the title plain and carry their own group's suffix in the description.
+ok('every 2027 육성 입단 and 2027 신인 birthday keeps the title plain and puts its suffix in the description', () => {
   for (const [md, name] of Object.entries(CULTIVATION_PLAYERS)) {
     const events = birthdayEvents('2027-' + md);
     assert.equal(events.length, 1, md);
-    assert.ok(events[0].title.includes(name + '(' + CULTIVATION + ') 선수 생일'), md + ' title: ' + events[0].title);
+    assert.ok(events[0].title.includes(name + ' 선수 생일'), md + ' title: ' + events[0].title);
+    assert.ok(!events[0].title.includes('('), md + ' title must stay plain: ' + events[0].title);
     assert.ok(events[0].desc.includes(name + '(' + CULTIVATION + ') 선수의 생일입니다!'), md + ' desc: ' + events[0].desc);
-    assert.ok(!events[0].title.includes('2027 신인'), md + ' must not carry the rookie tag');
+    assert.ok(!events[0].desc.includes(ROOKIE), md + ' desc must not carry the rookie tag');
+    assert.ok(events[0].players.includes(name), md + ' players: ' + events[0].players.join(', '));
   }
   for (const [md, name] of Object.entries(ROOKIE_PLAYERS)) {
     const events = birthdayEvents('2027-' + md);
     assert.equal(events.length, 1, md);
-    assert.ok(events[0].title.includes(name + '(' + ROOKIE + ') 선수 생일'), md + ' title: ' + events[0].title);
+    assert.ok(events[0].title.includes(name + ' 선수 생일'), md + ' title: ' + events[0].title);
+    assert.ok(!events[0].title.includes('('), md + ' title must stay plain: ' + events[0].title);
     assert.ok(events[0].desc.includes(name + '(' + ROOKIE + ') 선수의 생일입니다!'), md + ' desc: ' + events[0].desc);
-    assert.ok(!events[0].title.includes('2027 육성 입단'), md + ' must not carry the cultivation tag');
+    assert.ok(!events[0].desc.includes(CULTIVATION), md + ' desc must not carry the cultivation tag');
+    assert.ok(events[0].players.includes(name), md + ' players: ' + events[0].players.join(', '));
   }
 });
 
-// 4. On a shared day only the 2027 signing gets the suffix.
-ok('shared birthdays keep established players plain and tag only the 2027 signing', () => {
+// 4. On a shared day the title stays plain and only the 2027 signing gets the suffix in the description.
+ok('shared birthdays keep the title plain and mark only the 2027 signing in the description', () => {
   const cultivation = birthdayEvents('2027-11-17')[0];
-  assert.equal(cultivation.title, '심건보 · 김도균(2027 육성 입단) 선수 생일');
+  assert.equal(cultivation.title, '심건보 · 김도균 선수 생일');
   assert.equal(cultivation.desc, '심건보, 김도균(2027 육성 입단) 선수의 생일입니다!');
-  assert.deepEqual([...cultivation.players], ['심건보', '김도균(2027 육성 입단)']);
+  assert.deepEqual([...cultivation.players], ['심건보', '김도균']);
 
   const rookieTwo = birthdayEvents('2027-05-11')[0];
-  assert.equal(rookieTwo.title, '최승용 · 이석영(2027 신인) 선수 생일');
+  assert.equal(rookieTwo.title, '최승용 · 이석영 선수 생일');
   assert.equal(rookieTwo.desc, '최승용, 이석영(2027 신인) 선수의 생일입니다!');
-  assert.deepEqual([...rookieTwo.players], ['최승용', '이석영(2027 신인)']);
+  assert.deepEqual([...rookieTwo.players], ['최승용', '이석영']);
 
   const rookieThree = birthdayEvents('2027-05-17')[0];
-  assert.equal(rookieThree.title, '김호준 · 안민겸 · 이승민(2027 신인) 선수 생일');
+  assert.equal(rookieThree.title, '김호준 · 안민겸 · 이승민 선수 생일');
   assert.equal(rookieThree.desc, '김호준, 안민겸, 이승민(2027 신인) 선수의 생일입니다!');
-  assert.deepEqual([...rookieThree.players], ['김호준', '안민겸', '이승민(2027 신인)']);
+  assert.deepEqual([...rookieThree.players], ['김호준', '안민겸', '이승민']);
 });
 
 // 5. The tags belong to the 2027 season only and do not appear on other years in the calendar.
@@ -119,6 +123,7 @@ ok('the 2027 tags do not appear on other seasons in the calendar', () => {
     for (const year of [2025, 2026, 2028]) {
       for (const e of birthdayEvents(year + '-' + md)) {
         assert.ok(!e.title.includes(CULTIVATION) && !e.title.includes(ROOKIE), `${year}-${md}: ${e.title}`);
+        assert.ok(!e.desc.includes(CULTIVATION) && !e.desc.includes(ROOKIE), `${year}-${md}: ${e.desc}`);
       }
     }
   }
