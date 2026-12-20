@@ -1072,6 +1072,17 @@ html.fa-modal-open{overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.fa-letter-backdrop,.fa-letter-sheet{animation:none}}
 </style>
+<style id="bearstat-opening-day-mark">
+/* 2027 시즌 개막전(2027-03-20 두산 vs KT): 달력 칸·일정 카드·맞대결 일정·경기 상세에만 개막전 뱃지를 표시한다. */
+.opening-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin:0 6px 0 0;padding:2px 7px;border-radius:999px;background:var(--acc);color:#fff;font-family:inherit;font-weight:800;font-size:10.5px;line-height:1.25;letter-spacing:-.2px;white-space:nowrap;vertical-align:middle;box-shadow:0 1px 4px color-mix(in srgb,var(--acc) 26%,transparent)}
+.d .cal-opening-mark{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;height:10px;padding:0 3.5px;border-radius:999px;background:var(--acc);color:#fff;font-family:inherit;font-weight:800;font-size:7px;line-height:1;letter-spacing:-.4px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 2px color-mix(in srgb,var(--acc) 28%,transparent)}
+.d.has-opening .cal-marks{bottom:2px}
+.d.sel .cal-opening-mark{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--acc) 20%,transparent)}
+.opening-detail-head{display:flex;align-items:center;margin:0 0 8px;color:var(--sub);font-size:12px;font-weight:700;line-height:1.3}
+.opening-detail-head .opening-badge{margin-right:6px}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .opening-badge,:root:not([data-theme="light"]) .d:not(.sel) .cal-opening-mark{background:color-mix(in srgb,var(--acc) 24%,var(--card));color:#ffb0b3;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}}
+:root[data-theme="dark"] .opening-badge,:root[data-theme="dark"] .d:not(.sel) .cal-opening-mark{background:color-mix(in srgb,var(--acc) 24%,var(--card));color:#ffb0b3;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
+</style>
 </head>
 
 <body>
@@ -1085,7 +1096,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='cc457256991e';
+const BEARSTAT_BUILD_VERSION='267917cfe98f';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -2534,6 +2545,14 @@ const eduRosterForYear=y=>normRoster(EDU_ROSTERS_BY_YEAR[+y]||[]);
 const othersForYear=y=>Array.isArray(OTHERS_BY_YEAR[+y])?OTHERS_BY_YEAR[+y]:((+y===TODAY.getFullYear())?OTHERS:[]);
 const hasScore=e=>{const c=e&&e.score;if(!c)return false;const a=S(c.d),b=S(c.v);return a!==''&&b!==''&&!isNaN(+a)&&!isNaN(+b)};
 const isExhibition=e=>!!e&&(S(e.stage).replace(/\s/g,'')==='시범경기'||S(e.kbo?.seriesId??e.seriesId)==='1');
+const OPENING_DAY_DATE='2027-03-20',OPENING_DAY_GAME_ID='20270320OBKT0';
+function isOpeningDayGame(e){
+  if(!e||e.type!=='kbo'||isExhibition(e))return false;
+  const id=S(e.kboGameId||e.id).replace(/^kbo-/,'');
+  return id===OPENING_DAY_GAME_ID||S(e.date)===OPENING_DAY_DATE;
+}
+function openingDayBadgeHTML(){return '<span class="opening-badge" title="2027 시즌 개막전" aria-label="개막전">개막전</span>';}
+function openingDayCellMark(events){return (events||[]).some(isOpeningDayGame)?'<span class="cal-opening-mark" title="2027 시즌 개막전" aria-label="개막전">개막전</span>':'';}
 const isCancelled=e=>!!(e&&(e.cancelled===true||e.status==='cancelled'||e.cancelReason));
 const CANCEL_ICONS={'우천':'☂','그라운드 사정':'⛈','폭염':'☀','폭설':'❆','강풍':'༄','미세먼지':'☁︎','황사':'≋'};
 function cancellationIcon(reason){const text=S(reason);if(!text)return '⊘';for(const [name,icon] of Object.entries(CANCEL_ICONS))if(text.includes(name))return icon;return /강우|비로|rain/i.test(text)?'☂':'⊘';}
@@ -3180,8 +3199,9 @@ function gameVideoLinks(e){
 function detail(e){
   if(!e||!['kbo','edu','futures'].includes(e.type))return '';
   const fin=hasScore(e),opp=S(e.opp)||'상대팀',bearsName=bearsTeamNameForEvent(e);
+  const opening=isOpeningDayGame(e)?`<div class="opening-detail-head">${openingDayBadgeHTML()}<span>2027 시즌 첫 경기</span></div>`:'';
   if(isCancelled(e)){
-    return `<div class="dt"><div class="big2">${bearsName} vs ${esc(teamDisplayName(opp))}</div><div class="sb" style="margin-top:6px">${esc(e.venue||e.place||'')}</div><div class="note" style="margin-top:18px;font-weight:800">${cancellationMessage(e)}</div>${rescheduleNoticeHTML(e)}</div>`;
+    return `<div class="dt">${opening}<div class="big2">${bearsName} vs ${esc(teamDisplayName(opp))}</div><div class="sb" style="margin-top:6px">${esc(e.venue||e.place||'')}</div><div class="note" style="margin-top:18px;font-weight:800">${cancellationMessage(e)}</div>${rescheduleNoticeHTML(e)}</div>`;
   }
   const row=(l,v,hide)=>{const x=S(v);return x?`<span>${l}</span><span>${esc(x)}</span>`:(hide?'':`<span>${l}</span><span class="tbd">미정</span>`)};
   const ha=e.homeAway==='home'?'홈':e.homeAway==='away'?'원정':S(e.homeAway);
@@ -3192,7 +3212,7 @@ function detail(e){
     h+=row('승리투수',e.winP,1)+row('패전투수',e.loseP,1)+row('세이브',e.saveP,1)+row('홀드',e.holdP,1)+row('결승타',e.gwRbi,1)+(hr?`<span>홈런</span><span>${hr}</span>`:'')+row('경기시간',e.duration,1);
   }
   const videoLinks=(fin&&!isCancelled(e))?gameVideoLinks(e):[];
-  let out=`<div class="dt">${fin?`<div class="big2">${bearsName} ${resultBearHTML(e)} ${+e.score.d} : ${+e.score.v} ${esc(teamDisplayName(opp))}</div>`:''}${videoLinks.length?`<div class="game-video-links">${videoLinks.map(l=>`<a class="game-video-link" href="${l.href}" target="_blank" rel="noopener noreferrer">${l.label} ↗</a>`).join('')}</div>`:''}<div class="regular-detail"><div class="meta">${h}</div></div></div>`;
+  let out=`<div class="dt">${opening}${fin?`<div class="big2">${bearsName} ${resultBearHTML(e)} ${+e.score.d} : ${+e.score.v} ${esc(teamDisplayName(opp))}</div>`:''}${videoLinks.length?`<div class="game-video-links">${videoLinks.map(l=>`<a class="game-video-link" href="${l.href}" target="_blank" rel="noopener noreferrer">${l.label} ↗</a>`).join('')}</div>`:''}<div class="regular-detail"><div class="meta">${h}</div></div></div>`;
   if(fin && e.batting?.length){
   out+=batterTable(e.batting,false,e)
 }
@@ -3359,7 +3379,7 @@ function gameCard(e,kind){
   const st=starterDisplayName(e.starter),ost=starterDisplayName(e.oppStarter);
 
   return `<div class="card"><div class="top"><span>${e.venue||''}${e.homeAway?` <span class="tag">${e.homeAway==='home'?'홈':e.homeAway==='away'?'원정':esc(e.homeAway)}</span>`:''}</span><span>${e.stage?`<span class="badge">${sub}</span>`:'정규시즌'}${[1,2].includes(+e.headerNo)?` <span class="tag">DH${+e.headerNo}</span>`:''}${e.series?` <span class="tag" style="margin:0 0 0 4px">${e.series}</span>`:''}</span></div>
-  <div class="vs"><span class="vh">vs</span><span class="t">${esc(teamDisplayName(e.opp)||'상대팀 미정')}</span></div>
+  <div class="vs"><span class="vh">vs</span><span class="t">${esc(teamDisplayName(e.opp)||'상대팀 미정')}</span>${isOpeningDayGame(e)?openingDayBadgeHTML():''}</div>
   ${isCancelled(e)?`<div class="sb" style="margin-top:8px">${esc(e.venue||e.place||'')}</div><div class="note" style="margin-top:16px;font-weight:800">${cancellationMessage(e)}</div>`:(hasScore(e)?`<div class="score"><span>${e.score.d} : ${e.score.v}</span><span class="result-bear-wrap"><span class="res ${r}">${RL[r]||esc(e.statusText||'진행 중')}</span>${resultBearHTML(e)}</span></div>`:(showUpcomingScheduleTime(e)?`<div class="time">${e.time||'<span class=tbd>시간 미정</span>'}</div>`:''))}
   ${rescheduleNoticeHTML(e)}${isCancelled(e)?'':`<div class="meta"><span>경기장</span><span>${e.venue||'미정'}</span>${st?`<span>${bearsName} 선발</span><span>${esc(st)}</span>`:''}${ost?`<span>${esc(teamDisplayName(e.opp)||'상대팀')} 선발</span><span>${esc(ost)}</span>`:''}</div>`}</div>`;
 }
@@ -3394,7 +3414,7 @@ function evRow(e){
     // 생일 인사처럼 한 줄짜리 문구는 접지 않고 그대로 보여준다.
     // 군복무도 안내가 여러 줄이면 한 줄 카드에 밀어 넣지 않고 상세 보기로 펼친다.
     info=(['ticket','club','fan','broadcast','radio','etc'].includes(e.type)&&!!S(e.desc))||(e.type==='military'&&evInfoLines(e.desc).length>1),expandable=g||n||info,o=expandable&&openIds.has(e.id);
-  return `<div class="ev${expandable?' tap':''}"${expandable?` data-x="${esc(e.id)}" role="button" tabindex="0" aria-expanded="${o?'true':'false'}"`:''}><div class="bd">${showUpcomingScheduleTime(e)?`<div class="event-start-time">${esc(e.time||'--:--')}</div>`:''}<div class="ti"><span class="tag">${TYPES[e.type]||'기타'}</span>${g?esc(gameTitleWithHeader(e)):e.title}${e.demo?' <span class="tag">DEMO</span>':''}</div>${sb?`<div class="sb">${sb}</div>`:''}${rescheduleNoticeHTML(e)}${e.desc&&!info&&!(e.type==='national'&&S(e.score))?`<div class="sb">${e.desc}</div>`:''}${e.emblem?`<img class="championship-emblem" src="${e.emblem}" alt="${esc(e.title)} 엠블럼">`:''}${e.detailId==='fa-soobin-20261218'?`<button type="button" class="ev-detail-btn" data-fa-letter-open>자세히 보기</button>`:''}${expandable?`<div class="more">${o?'접기 ▴':g||n?'경기 상세 ▾':'상세 보기 ▾'}</div>`:''}${o?(n?nationalDetail(e):g?detail(e):evInfoDetail(e)):''}</div></div>`;
+  return `<div class="ev${expandable?' tap':''}"${expandable?` data-x="${esc(e.id)}" role="button" tabindex="0" aria-expanded="${o?'true':'false'}"`:''}><div class="bd">${showUpcomingScheduleTime(e)?`<div class="event-start-time">${esc(e.time||'--:--')}</div>`:''}<div class="ti"><span class="tag">${TYPES[e.type]||'기타'}</span>${isOpeningDayGame(e)?openingDayBadgeHTML():''}${g?esc(gameTitleWithHeader(e)):e.title}${e.demo?' <span class="tag">DEMO</span>':''}</div>${sb?`<div class="sb">${sb}</div>`:''}${rescheduleNoticeHTML(e)}${e.desc&&!info&&!(e.type==='national'&&S(e.score))?`<div class="sb">${e.desc}</div>`:''}${e.emblem?`<img class="championship-emblem" src="${e.emblem}" alt="${esc(e.title)} 엠블럼">`:''}${e.detailId==='fa-soobin-20261218'?`<button type="button" class="ev-detail-btn" data-fa-letter-open>자세히 보기</button>`:''}${expandable?`<div class="more">${o?'접기 ▴':g||n?'경기 상세 ▾':'상세 보기 ▾'}</div>`:''}${o?(n?nationalDetail(e):g?detail(e):evInfoDetail(e)):''}</div></div>`;
 }
 // 안내문은 적은 줄바꿈을 그대로 살리고, 줄바꿈이 없는 예전 한 줄 안내문은 가운뎃점으로 나눈다.
 function evInfoLines(text){
@@ -3686,9 +3706,9 @@ function calendar(){
     lastYear=Math.max(y,TODAY.getFullYear()+1,...all.map(e=>+S(e.date).slice(0,4)),...BEARS_MILITARY_SERVICE.map(row=>+row[3].slice(0,4)));
   let cells='';
   for(let i=0;i<42;i++){
-    const d=addDays(start,i),ds=ymd(d);
-    const dot=calendarMarks(calendarEventsOnDate(ds),true);
-    cells+=`<button class="d${d.getMonth()!==m?' o':''}${d.getDay()===0?' sun':''}${ds===TS?' today':''}${ds===sel?' sel':''}" data-d="${ds}">${d.getDate()}${dot}</button>`;
+    const d=addDays(start,i),ds=ymd(d),dayEvents=calendarEventsOnDate(ds),opening=openingDayCellMark(dayEvents);
+    const dot=calendarMarks(dayEvents,true);
+    cells+=`<button class="d${d.getMonth()!==m?' o':''}${d.getDay()===0?' sun':''}${ds===TS?' today':''}${ds===sel?' sel':''}${opening?' has-opening':''}" data-d="${ds}">${d.getDate()}${opening}${dot}</button>`;
   }
   return `<div class="card"><div class="calhead"><button class="ib" data-m="-1">‹</button><div class="calendar-period"><label class="calendar-period-select"><select id="calendar_jump_year" aria-label="캘린더 연도">${Array.from({length:lastYear-Math.min(1982,y)+1},(_,i)=>lastYear-i).map(v=>`<option value="${v}"${v===y?' selected':''}>${v}년</option>`).join('')}</select><span aria-hidden="true">⌄</span></label><span class="calendar-period-divider" aria-hidden="true"></span><label class="calendar-period-select"><select id="calendar_jump_month" aria-label="캘린더 월">${Array.from({length:12},(_,i)=>`<option value="${i+1}"${i===m?' selected':''}>${i+1}월</option>`).join('')}</select><span aria-hidden="true">⌄</span></label></div><span><button class="ib" data-m="0">오늘</button> <button class="ib" data-m="1">›</button></span></div>
   <div class="grid">${'일월화수목금토'.split('').map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div></div>`;
@@ -6321,8 +6341,8 @@ function h2hView(){
       </div>`;}).join('');
 
     const scheduleVenue=e=>{const venue=normalizeH2hVenue(e.venue||e.place,e.date);const jamsil=/잠실/.test(venue);return [venue,e.stage,(futureSeason&&!jamsil)?h2hVenueAffiliation(venue,S(e.date).slice(0,4),e.homeAway,e.opp):h2hVenueGameLabel(e)].filter(Boolean).join(' · ')};
-    const row=e=>{const r=result(e);return `<div class="ev"><div class="tm" style="flex-shrink:0">${h2hPeriod==='career'?`<span style="display:block;font-size:11px;color:var(--sub)">${esc(e.date.slice(0,4))}</span>`:''}${esc(e.date.slice(5).replace('-','.'))}</div><div class="bd"><div class="ti">${hasScore(e)?`${e.score.d}:${e.score.v} <span class="res ${r}" style="margin:0">${RL[r]||esc(e.statusText||'진행 중')}</span>`:(e.time||(futureSeason?h2hHomeAwayLabel(e)||'시간 미정':'시간 미정'))}</div><div class="sb">${esc(scheduleVenue(e))}</div></div></div>`};
-    const cancelRow=e=>`<div class="ev"><div class="tm" style="flex-shrink:0">${h2hPeriod==='career'?`<span style="display:block;font-size:11px;color:var(--sub)">${esc(e.date.slice(0,4))}</span>`:''}${esc(e.date.slice(5).replace('-','.'))}</div><div class="bd"><div class="ti">${e.cancelReason?`${esc(e.cancelReason)}취소`:'경기취소'}</div><div class="sb">${esc(normalizeH2hVenue(e.venue||e.place,e.date))}</div>${rescheduleNoticeHTML(e)}</div></div>`;
+    const row=e=>{const r=result(e);return `<div class="ev"><div class="tm" style="flex-shrink:0">${h2hPeriod==='career'?`<span style="display:block;font-size:11px;color:var(--sub)">${esc(e.date.slice(0,4))}</span>`:''}${esc(e.date.slice(5).replace('-','.'))}</div><div class="bd"><div class="ti">${isOpeningDayGame(e)?openingDayBadgeHTML():''}${hasScore(e)?`${e.score.d}:${e.score.v} <span class="res ${r}" style="margin:0">${RL[r]||esc(e.statusText||'진행 중')}</span>`:(e.time||(futureSeason?h2hHomeAwayLabel(e)||'시간 미정':'시간 미정'))}</div><div class="sb">${esc(scheduleVenue(e))}</div></div></div>`};
+    const cancelRow=e=>`<div class="ev"><div class="tm" style="flex-shrink:0">${h2hPeriod==='career'?`<span style="display:block;font-size:11px;color:var(--sub)">${esc(e.date.slice(0,4))}</span>`:''}${esc(e.date.slice(5).replace('-','.'))}</div><div class="bd"><div class="ti">${isOpeningDayGame(e)?openingDayBadgeHTML():''}${e.cancelReason?`${esc(e.cancelReason)}취소`:'경기취소'}</div><div class="sb">${esc(normalizeH2hVenue(e.venue||e.place,e.date))}</div>${rescheduleNoticeHTML(e)}</div></div>`;
     const careerLabel=h2hPeriod==='career'?'통산':h2hYear+' 시즌';
     body=`<div class="card" style="margin-top:14px">
       <div class="top"><span class="h2h-matchup-title">${careerLabel} 상대전적${merge?'(전신 합산)':''} · 두산베어스 vs ${esc(teamDisplayName(h2hOpponent))}</span></div>
@@ -6338,7 +6358,7 @@ function h2hView(){
     const scheduleRow=e=>{
       const side=S(e.homeAway).toLowerCase(),ha=side==='home'?'홈':side==='away'?'원정':'',cancelled=isCancelled(e);
       const extra=[S(e.time),e.stage,cancelled?(S(e.cancelReason)?S(e.cancelReason)+'취소':'경기취소'):''].filter(Boolean).join(' · ');
-      return `<div class="ev"><div class="tm" style="flex-shrink:0">${esc(e.date.slice(5).replace('-','.'))}</div><div class="bd"><div class="ti">${esc(teamDisplayName(h2hGameTeam(e)))}${ha?` <span class="tag">${ha}</span>`:''}</div><div class="sb">${esc([normalizeH2hVenue(e.venue||e.place,e.date),extra].filter(Boolean).join(' · '))}</div></div></div>`;
+      return `<div class="ev"><div class="tm" style="flex-shrink:0">${esc(e.date.slice(5).replace('-','.'))}</div><div class="bd"><div class="ti">${isOpeningDayGame(e)?openingDayBadgeHTML():''}${esc(teamDisplayName(h2hGameTeam(e)))}${ha?` <span class="tag">${ha}</span>`:''}</div><div class="sb">${esc([normalizeH2hVenue(e.venue||e.place,e.date),extra].filter(Boolean).join(' · '))}</div></div></div>`;
     };
     const months=new Map();
     for(const e of games){const m=S(e.date).slice(0,7);if(!months.has(m))months.set(m,[]);months.get(m).push(e)}
@@ -6913,8 +6933,8 @@ function adminCalendar(){
         all=Repo.all();
   let cells='';
   for(let i=0;i<42;i++){
-    const d=addDays(start,i),ds=ymd(d),marks=calendarMarks(eventsOnDate(ds),true);
-    cells+=`<button class="d${d.getMonth()!==m?' o':''}${d.getDay()===0?' sun':''}${ds===TS?' today':''}${ds===adminCalDate?' sel':''}" data-ad="${ds}">${d.getDate()}${marks}</button>`;
+    const d=addDays(start,i),ds=ymd(d),dayEvents=eventsOnDate(ds),opening=openingDayCellMark(dayEvents),marks=calendarMarks(dayEvents,true);
+    cells+=`<button class="d${d.getMonth()!==m?' o':''}${d.getDay()===0?' sun':''}${ds===TS?' today':''}${ds===adminCalDate?' sel':''}${opening?' has-opening':''}" data-ad="${ds}">${d.getDate()}${opening}${marks}</button>`;
   }
   return `<div class="card" style="margin-top:10px">
     <div class="calhead">

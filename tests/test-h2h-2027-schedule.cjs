@@ -115,7 +115,8 @@ function assignmentSource(target) {
   const esc = v => S(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const sourceBundle = [
     constSource('S'), constSource('RL'),
-    constSource('hasScore'), constSource('isExhibition'), constSource('isCancelled'), constSource('isLiveGame'), constSource('result'),
+    constSource('hasScore'), constSource('isExhibition'), constSource('OPENING_DAY_DATE'), constSource('isCancelled'), constSource('isLiveGame'), constSource('result'),
+    functionSource('isOpeningDayGame'), functionSource('openingDayBadgeHTML'),
     constSource('TEAMS'), constSource('TEAM_DISPLAY_NAMES'), constSource('H2H_OFFICIAL_LABELS'),
     functionSource('teamDisplayName'), functionSource('isPostseasonRecord'), functionSource('recordRegularGame'),
     functionSource('h2hTeamKey'), functionSource('h2hGameTeam'), functionSource('h2hRegularGames'), functionSource('h2hOfficialSeason'),

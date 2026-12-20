@@ -130,6 +130,8 @@ const rowCtx = vm.createContext({
   isCancelled: () => false,
   hasScore: () => false,
   isLiveGame: () => false,
+  isOpeningDayGame: () => false,
+  openingDayBadgeHTML: () => '',
   rescheduleNoticeHTML: () => '',
   result: () => 'W',
   RL: { W: '승', L: '패', D: '무' },
