@@ -69,6 +69,16 @@ def month_start(day, months):
     index = day.year * 12 + (day.month - 1) + months
     return dt.date(index // 12, index % 12 + 1, 1)
 
+def birthday_display_name(player):
+    """The name shown on the birthday card: roster note in parentheses when present."""
+    name = player['n']
+    tag = player.get('tag')
+    if tag is None:
+        return name
+    if not isinstance(tag, str) or not tag.strip():
+        raise ValueError('Birthday entry tag must be text: ' + name)
+    return name + '(' + tag + ')'
+
 def birthday_events(html, today=None):
     """Roster birthdays in the export window, one event per date.
 
@@ -92,6 +102,7 @@ def birthday_events(html, today=None):
             raise ValueError('Birthday entry needs a name')
         if not isinstance(born, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', born):
             raise ValueError('Birthday entry needs a birth date: ' + name)
+        label = birthday_display_name(player)
         years = player.get('y') or []
         birth = dt.date.fromisoformat(born)
         for year in range(start.year, end.year + 1):
@@ -105,7 +116,7 @@ def birthday_events(html, today=None):
                 continue  # February 29 has no birthday event in a common year.
             if not start <= day <= end:
                 continue
-            days.setdefault(day, []).append(name)
+            days.setdefault(day, []).append(label)
     events = []
     for day in sorted(days):
         names = []
