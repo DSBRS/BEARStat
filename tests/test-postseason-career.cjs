@@ -110,7 +110,7 @@ function careerContext(role, games, roster) {
     careerPlateAppearances: (e, a) => (a.atBats || 0) + (a.walks || 0) + (a.hitByPitch || 0) + (a.intentionalWalks || 0),
     appearanceOuts: a => ipOuts(a.innings)
   });
-  vm.runInContext(constSource('POSTSEASON_BASELINE') + '\n' + functionSource('postseasonBaselineMap') + '\n' + functionSource('personalRegularCareerRows'), ctx);
+  vm.runInContext(constSource('POSTSEASON_BASELINE') + '\n' + functionSource('postseasonBaselineMap') + '\n' + functionSource('bearsCareerAppearanceNames') + '\n' + functionSource('personalRegularCareerRows'), ctx);
   return ctx;
 }
 

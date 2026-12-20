@@ -1084,7 +1084,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='d0b66cb9b5da';
+const BEARSTAT_BUILD_VERSION='14ed300e2a6e';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -5933,6 +5933,7 @@ function pitchTypeRecordsView(){
 }
 function records(){
   if(recLeague==='edu')recLeague='kbo';
+  if(recLeague==='futures'&&recScope!=='season')recScope='season';
   scheduleSacrificeFlies();
   schedulePitcherRelays();
   scheduleDefenseSource();
@@ -8671,6 +8672,17 @@ function postseasonBaselineMap(role){
  const stage=recSeason==='postseason'?recPostStage:'all',stages=POSTSEASON_BASELINE.stages||{},key=stage&&stage!=='all'?String(stage):'all';
  return (stages[key]&&stages[key][role])||{};
 }
+// 통산·베어스통산 목록에는 OB·두산 1군(정규시즌·포스트시즌) 출전 기록이 있는 선수만 남긴다.
+// 소속 경력만 있거나 육성선수·시범경기만 뛴 선수, 그리고 팀별 기준이 아직 확정되지 않아
+// 베어스 기준 기록이 비어 있는 선수는 KBO 연도별 OB·두산 출전 시즌(bearsSeasons)으로 판별한다.
+function bearsCareerAppearanceNames(role,games,postBaseline=null){
+ const names=new Set();
+ for(const p of careerCatalog().players)if(p.role===role&&((p.bearsSeasons||[]).length>0||Number(p.bearsBaseline&&p.bearsBaseline.g)>0))names.add(p.name);
+ for(const [key,entry] of Object.entries(CAREER_BASELINES))if(entry&&entry.role===role&&key===baselineKey(role,entry.name,'bears')&&Number(entry.baseline&&entry.baseline.g)>0)names.add(entry.name);
+ if(postBaseline)for(const [name,stats] of Object.entries(postBaseline))if(Number(stats&&stats.g)>0)names.add(name);
+ for(const e of games)for(const p of e[role==='hitter'?'batting':'pitching']||[])if(S(p.name))names.add(S(p.name));
+ return names;
+}
 function personalRegularCareerRows(role=recKind,post=false){
  const games=regularCareerGames(post);
  const roster=new Map(rosterForYear(TODAY.getFullYear()).filter(p=>p.t===role).map(p=>[p.n,p]));
@@ -8716,7 +8728,9 @@ function personalRegularCareerRows(role=recKind,post=false){
   }
   return {n:p.n,stats,rates:careerRates(stats,role),baselineYear:entry.baselineYear,missingBaseline:false,savedOnly};
  });
- return post?rows.filter(r=>Number.isFinite(r.stats.g)&&r.stats.g>0):rows;
+ const bearsNames=bearsCareerAppearanceNames(role,games,postBaseline);
+ const appeared=rows.filter(r=>bearsNames.has(r.n));
+ return post?appeared.filter(r=>Number.isFinite(r.stats.g)&&r.stats.g>0):appeared;
 }
 function nonKboCareerRows(role=recKind){
  const league=recLeague,games=Repo.all().filter(e=>!e.demo&&e.type===league&&!isCancelled(e)&&hasScore(e)&&S(e.date)<=TS);
@@ -8801,8 +8815,8 @@ function careerRecordsView(){
  const tabs=recKind==='pitcher'?[['pitching','투구 기록'],['result','투수 기록']]:[['main','타격 기록']];
  return `<div class="brand"><div class="logo">개인기록</div></div>${personalKindTabs()}${careerLeagueTabs()}${recordScopeTabs()}${careerRosterBasisNote()}${recLeague==='kbo'?recordCompetitionMenus():''}<div class="chips" style="margin-bottom:12px">${tabs.map(([key,label])=>`<button class="chip${(recKind==='pitcher'?recPitchTab:recBatTab)===key?' on':''}" ${recKind==='pitcher'?'data-rptab':'data-rbtab'}="${key}">${label}</button>`).join('')}</div>${recordLimitMenu('career',recKind)}${recordLimitNote('career',recKind)}<div class="card"><div class="recscroll record-scroll">${recordTableStart(cols,false,displayRecordRows(rows).map(r=>r.n))}<tr>${cols.map(([key,label])=>`<th><button class="sh${recSort?.k===key?' on':''}" data-sort="${key}">${label}${recSort?.k===key?(recSort.dir==='desc'?' ↓':' ↑'):''}</button></th>`).join('')}</tr>${displayRecordRows(rows).map(row=>`<tr>${cols.map(([key])=>`<td${key!=='n'&&recSort?.k===key?' class="selected-stat"':''}>${key==='n'?`<button class="playerlink" data-player="${esc(row.n)}">${esc(row.n)}</button>${row.missingBaseline?'<div class="sb" style="font-size:10px">기준 미등록</div>':''}`:personalCareerDisplay(row,key)}</td>`).join('')}</tr>`).join('')}</table></div></div><div class="foot">${careerCoverageNote()}</div>${playerSheetHTML()}`;
 }
-function recordScopeTabs(){const scopes=recLeague==='kbo'?[['season','시즌'],['career','통산'],['bears','베어스통산']]:[['season','시즌'],['career','통산']];return `<div class="chips" style="margin-bottom:14px">${scopes.map(([key,label])=>`<button class="chip${recScope===key?' on':''}" data-recordscope="${key}">${label}</button>`).join('')}</div>`}
-function careerRosterBasisNote(){if(recScope!=='career'||recLeague!=='kbo')return '';return `<div class="record-limit-note career-roster-note">역대 OB·두산 소속 이력이 있는 선수 기준 <span class="career-roster-note-detail">(베어스통산=두산 기록 · KBO 통산=타 구단 포함)</span></div>`}
+function recordScopeTabs(){const scopes=recLeague==='kbo'?[['season','시즌'],['career','통산'],['bears','베어스통산']]:recLeague==='futures'?[['season','시즌']]:[['season','시즌'],['career','통산']];return `<div class="chips" style="margin-bottom:14px">${scopes.map(([key,label])=>`<button class="chip${recScope===key?' on':''}" data-recordscope="${key}">${label}</button>`).join('')}</div>`}
+function careerRosterBasisNote(){if(recScope!=='career'||recLeague!=='kbo')return '';return `<div class="record-limit-note career-roster-note">역대 OB·두산 1군 출전 선수 기준 <span class="career-roster-note-detail">(베어스통산=두산 기록 · KBO 통산=타 구단 포함)</span></div>`}
 let careerPitchDetailStat=null;
 const CAREER_PITCH_DETAIL_LABELS={g:'등판',w:'승리',l:'패전',s:'세이브',h:'홀드',cg:'완투',sho:'완봉'};
 const CAREER_PITCH_DETAIL_SEED={
@@ -9524,7 +9538,7 @@ document.addEventListener('click',ev=>{
   if(t.dataset.careerpitchdetail!==undefined){if(['g','w','l','s','h','cg','sho'].includes(t.dataset.careerpitchdetail)){careerPitchDetailStat=careerPitchDetailStat===t.dataset.careerpitchdetail?null:t.dataset.careerpitchdetail;careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;if(careerPitchDetailStat){playerHistoryStat=null;pitcherHistoryStat=null}keep()}}
   else if(t.dataset.careerhistorymore!==undefined){careerHistoryLimit+=CAREER_HISTORY_PAGE_SIZE;keep()}
   else if(t.dataset.careerpitchclose!==undefined||(t.dataset.careerpitchback!==undefined&&ev.target===t)){careerPitchDetailStat=null;keep()}
-  else if(t.dataset.recordscope!==undefined){if(['season','career','bears'].includes(t.dataset.recordscope)&&!(t.dataset.recordscope==='bears'&&recLeague!=='kbo')){recScope=t.dataset.recordscope;recSort=null;playerSheet=null;playerHistoryStat=null;pitcherHistoryStat=null;careerPitchDetailStat=null;careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;keep()}}
+  else if(t.dataset.recordscope!==undefined){if(['season','career','bears'].includes(t.dataset.recordscope)&&!(t.dataset.recordscope==='bears'&&recLeague!=='kbo')&&!(recLeague==='futures'&&t.dataset.recordscope!=='season')){recScope=t.dataset.recordscope;recSort=null;playerSheet=null;playerHistoryStat=null;pitcherHistoryStat=null;careerPitchDetailStat=null;careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;keep()}}
   else if(t.dataset.pmilestone!==undefined){playerMilestoneSheet={name:t.dataset.pmilestone,role:t.dataset.pmilestonerole==='pitcher'?'pitcher':'hitter'};playerMilestoneScope=milestoneScope;keep()}
   else if(t.dataset.pmilestonescope!==undefined){if(['career','season','bears'].includes(t.dataset.pmilestonescope)){playerMilestoneScope=t.dataset.pmilestonescope;keep()}}
   else if(t.dataset.pmilestoneclose!==undefined||(t.dataset.pmilestoneback!==undefined&&ev.target===t)){playerMilestoneSheet=null;keep()}
@@ -9590,7 +9604,7 @@ document.addEventListener('click',ev=>{
   else if(t.dataset.rbtab){recBatTab=t.dataset.rbtab;recSort=null;playerSheet=null;playerHistoryStat=null;playerOrderHistory=null;careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;keep()}
   else if(t.dataset.sdimension){const d=t.dataset.sdimension;if(SITUATION_OPTIONS[recKind][d]){recSituation[recKind]={dimension:d,value:SITUATION_OPTIONS[recKind][d][0]};recSort=null;playerSheet=null;keep()}}
   else if(t.dataset.svalue){const state=recSituation[recKind];if(SITUATION_OPTIONS[recKind][state.dimension].includes(t.dataset.svalue)){state.value=t.dataset.svalue;recSort=null;keep()}}
-  else if(t.dataset.rleague){if(['kbo','futures'].includes(t.dataset.rleague)){recLeague=t.dataset.rleague;if(recLeague!=='kbo'&&recScope==='bears')recScope='career';recSort=null;playerSheet=null;playerHistoryStat=null;playerOrderHistory=null;pitcherHistoryStat=null;pitcherHistoryRole='all';playerDefensePosition=null;}careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;keep()}
+  else if(t.dataset.rleague){if(['kbo','futures'].includes(t.dataset.rleague)){recLeague=t.dataset.rleague;if(recLeague!=='kbo')recScope='season';recSort=null;playerSheet=null;playerHistoryStat=null;playerOrderHistory=null;pitcherHistoryStat=null;pitcherHistoryRole='all';playerDefensePosition=null;}careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;keep()}
   else if(t.dataset.sstat){situationHistoryStat=situationHistoryStat===t.dataset.sstat?null:t.dataset.sstat;startSituationRelay();keep()}
   else if(t.dataset.phretry!==undefined){startPinchHitHistory(true);keep()}
   else if(t.dataset.hstat){playerHistoryStat=playerHistoryStat===t.dataset.hstat?null:t.dataset.hstat;if(playerHistoryStat==='phAvg')startPinchHitHistory();careerPitchDetailStat=null;careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;keep()}

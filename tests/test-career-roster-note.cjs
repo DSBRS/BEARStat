@@ -32,9 +32,9 @@ const ok = (label, fn) => { try { fn(); checks++; } catch (e) { e.message = labe
 
 const ctx = vm.createContext({ recScope: 'career', recLeague: 'kbo' });
 vm.runInContext(functionSource('careerRosterBasisNote'), ctx);
-const NOTE_TEXT = '역대 OB·두산 소속 이력이 있는 선수 기준 (베어스통산=두산 기록 · KBO 통산=타 구단 포함)';
+const NOTE_TEXT = '역대 OB·두산 1군 출전 선수 기준 (베어스통산=두산 기록 · KBO 통산=타 구단 포함)';
 
-ok('career + kbo on 통산 탭 shows the one-line roster basis note', () => {
+ok('career + kbo on 통산 탭 shows the one-line Bears first-team appearance basis note', () => {
   const out = ctx.careerRosterBasisNote();
   assert.equal(out.replace(/<[^>]+>/g, ''), NOTE_TEXT, 'note wording');
   assert.ok(out.includes('career-roster-note'), 'note class');
