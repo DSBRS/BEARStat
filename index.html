@@ -32,8 +32,8 @@ try{var savedBearTheme=localStorage.getItem('bearstat-theme');if(savedBearTheme=
 </script>
 <style>
 :root{box-sizing:border-box;--bg:#F3F7FC;--card:#fff;--ink:#14142b;--sub:#6b6f85;--line:#e6e8ef;--divider:#d3ddf0;--navy:#142B5F;--acc:#e5322d;--win:#1a7f4b;--lose:#c0392b;--chip:#e8eef9;--away-dot:#1A1748;padding-top:env(safe-area-inset-top,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0d1a;--card:#181829;--ink:#f1f2fa;--sub:#9a9eb6;--line:#2a2b40;--divider:#31405f;--navy:#8fb6ff;--chip:#202b43;--away-dot:#f1f2fa}}
-:root[data-theme="dark"]{--bg:#0d0d1a;--card:#181829;--ink:#f1f2fa;--sub:#9a9eb6;--line:#2a2b40;--divider:#31405f;--navy:#8fb6ff;--chip:#202b43;--away-dot:#f1f2fa}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0d1a;--card:#181829;--ink:#f1f2fa;--sub:#9a9eb6;--line:#2a2b40;--divider:#31405f;--navy:#8fb6ff;--chip:#202b43;--light:#202b43;--away-dot:#f1f2fa}}
+:root[data-theme="dark"]{--bg:#0d0d1a;--card:#181829;--ink:#f1f2fa;--sub:#9a9eb6;--line:#2a2b40;--divider:#31405f;--navy:#8fb6ff;--chip:#202b43;--light:#202b43;--away-dot:#f1f2fa}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}
 #app{max-width:520px;margin:0 auto;padding:12px 16px calc(84px + env(safe-area-inset-bottom,0px))}
@@ -462,6 +462,17 @@ nav a:last-child{flex:1.35}
 .choice-dropdown.open>.choice-options{display:block}
 .choice-option{display:block;width:100%;touch-action:manipulation;padding:11px 14px;border:0;border-radius:6px;background:transparent;color:var(--navy);text-align:left;white-space:nowrap;font:inherit;cursor:pointer;min-height:42px}
 .choice-option:hover,.choice-option.selected{background:var(--light,#eeeef9)}
+.choice-dropdown.opponent-player-menu>.choice-options{width:min(240px,85vw);max-width:min(240px,85vw);max-height:none;overflow:hidden;padding:0}
+.choice-dropdown.opponent-player-menu.open>.choice-options{display:flex;flex-direction:column}
+.opponent-player-search{padding:6px;border-bottom:1px solid var(--line,#dedee8);background:var(--card,#fff)}
+.opponent-player-search input{display:block;width:100%;height:40px;box-sizing:border-box;margin:0;padding:8px 12px;border:1px solid var(--line,#dedee8);border-radius:8px;background:var(--card,#fff);color:var(--ink);font:inherit;font-size:16px;line-height:22px;font-weight:400;appearance:none;-webkit-appearance:none}
+.opponent-player-search input::-webkit-search-decoration{-webkit-appearance:none}
+.opponent-player-search input::placeholder{color:var(--sub)}
+.opponent-player-search input:focus{outline:2px solid var(--navy);outline-offset:-2px}
+.opponent-player-list{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:5px;max-height:min(300px,45vh)}
+.opponent-player-list .choice-option{padding:10px 12px}
+.opponent-player-list .choice-option[hidden],.opponent-player-empty[hidden]{display:none}
+.opponent-player-empty{padding:12px 8px;color:var(--sub);font-size:13px;text-align:center;white-space:nowrap}
 .record-limit-control{display:flex;gap:8px;align-items:center;margin:0 0 10px}
 .record-limit-caption,.record-limit-note{color:var(--sub);font-size:12px}
 .record-limit-note{line-height:1.5;margin:0 0 12px}
@@ -1098,7 +1109,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='a3f296bb9225';
+const BEARSTAT_BUILD_VERSION='aafe320b2d7f';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -6777,11 +6788,29 @@ function opponentPlayerChoices(){
  }
  return [...set].sort((a,b)=>a.localeCompare(b,'ko'));
 }
+function opponentPlayerSearchNorm(value){return S(value).replace(/\s/g,'').toLocaleLowerCase('ko')}
+function opponentPlayerSearchMatches(name,query){const q=opponentPlayerSearchNorm(query);return !q||opponentPlayerSearchNorm(name).includes(q)}
+function applyOpponentPlayerSearch(input){
+ if(!input)return;
+ const menu=input.closest('.choice-dropdown'),list=menu&&menu.querySelector('.opponent-player-list');if(!list)return;
+ const query=opponentPlayerSearchNorm(input.value),empty=list.querySelector('[data-opponent-player-empty]');let shown=0;
+ for(const option of list.querySelectorAll('[data-opponent-player]')){
+  const name=option.dataset.opponentPlayer||'';
+  if(!name){option.hidden=!!query;continue}
+  const match=opponentPlayerSearchMatches(name,input.value);option.hidden=!match;if(match)shown++;
+ }
+ if(empty)empty.hidden=!query||shown>0;
+}
+function resetOpponentPlayerSearch(menu){
+ const input=menu&&menu.querySelector('[data-opponent-player-search]');if(!input)return;
+ if(input.value)input.value='';
+ applyOpponentPlayerSearch(input);
+}
 function opponentPlayerMenu(){
  const title=opponentKind==='hitter'?'상대팀 투수':'상대팀 타자',selected=isOpponentPlayerMatchup()?opponentPlayerTarget.name:'';
  const options=[['',title],...opponentPlayerChoices().map(name=>[name,name])];
  const buttons=options.map(([name,label])=>`<button type="button" class="choice-option${name===selected?' selected':''}" data-opponent-player="${esc(name)}" aria-pressed="${name===selected}">${esc(label)}</button>`).join('');
- return `<div class="record-menu-slot">${choiceDropdown(esc(selected||title),buttons,title+' 선택')}</div>`;
+ return `<div class="record-menu-slot"><div class="choice-dropdown opponent-player-menu"><button type="button" class="choice-summary" aria-haspopup="true" aria-expanded="false" aria-label="${esc(title+' 선택')}"><span>${esc(selected||title)}</span><span class="choice-chevron" aria-hidden="true"></span></button><div class="choice-options"><div class="opponent-player-search"><input type="search" data-opponent-player-search placeholder="상대 선수 이름 검색" aria-label="상대 선수 이름 검색" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div><div class="opponent-player-list" role="group" aria-label="${esc(title)} 목록">${buttons}<div class="opponent-player-empty" data-opponent-player-empty role="status" aria-live="polite" hidden>일치하는 선수가 없습니다</div></div></div><!--/choices--></div></div>`;
 }
 function opponentMatchupGames(){
  if(!isOpponentPlayerMatchup())return [];
@@ -6861,9 +6890,10 @@ function opponentMatchupSheetHTML(){
  <div class="matchup-history-heading"><b>경기별 맞대결</b><span>${row.games.length}경기 · 확인된 중계 기준</span></div>
  <div class="matchup-game-list">${row.games.slice().sort((a,b)=>S(b.event.date).localeCompare(S(a.event.date))||(+b.event.headerNo||0)-(+a.event.headerNo||0)).map(g=>`<section class="matchup-game-card"><div class="matchup-game-header"><b>${esc(S(g.event.date).slice(5).replace('-','.'))}${+g.event.headerNo>0?' · 더블헤더 '+g.event.headerNo+'차전':''} · vs ${esc(teamDisplayName(g.event.opp))}</b><span class="tag">${historyHomeAwayLabel(g.event)}</span></div>${g.plays.map(p=>`<div class="matchup-play-row"><span class="matchup-inning">${esc(p.inning+'회'+(p.side==='away'?'초':'말'))}</span><span class="matchup-play-result">${esc(p.result||'결과 미확인')}</span></div>`).join('')}</section>`).join('')}</div></div></div>`;
 }
+if(typeof document!=='undefined')document.addEventListener('input',ev=>{const input=ev.target;if(input&&typeof input.matches==='function'&&input.matches('[data-opponent-player-search]'))applyOpponentPlayerSearch(input)});
 if(typeof document!=='undefined')document.addEventListener('click',ev=>{
  const target=ev.target.closest('[data-opponent-player]');
- if(target){opponentPlayerTarget=target.dataset.opponentPlayer?{name:target.dataset.opponentPlayer,opp:h2h,role:opponentKind}:null;opponentMatchupSort=null;oppHistorySheet=null;startOpponentMatchups();rerender();return}
+ if(target){const menu=target.closest('.choice-dropdown');if(menu)setChoiceDropdown(menu,false);opponentPlayerTarget=target.dataset.opponentPlayer?{name:target.dataset.opponentPlayer,opp:h2h,role:opponentKind}:null;opponentMatchupSort=null;oppHistorySheet=null;startOpponentMatchups();rerender();return}
  const sortButton=ev.target.closest('[data-matchup-sort]');
  if(sortButton&&isOpponentPlayerMatchup()){
   const key=sortButton.dataset.matchupSort;if(!['n','pa','ab','hit','avg','ops','hr','so','bb','hbp'].includes(key))return;
@@ -8421,6 +8451,7 @@ function setChoiceDropdown(menu,open,focusTrigger=false){
  if(open&&!menu.isConnected)return;
  if(open)for(const other of choiceMenusOpen())if(other!==menu)setChoiceDropdown(other,false);
  menu.classList.toggle('open',open);
+ resetOpponentPlayerSearch(menu);
  const trigger=menu.querySelector('.choice-summary');
  if(trigger)trigger.setAttribute('aria-expanded',String(!!open));
  if(open){
