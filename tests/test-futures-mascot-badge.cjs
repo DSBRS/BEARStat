@@ -172,7 +172,7 @@ ok('cancelled/unknown futures, edu, postseason and KBO mascots keep their existi
   assert.ok(cancelled.includes('cancellation') && !cancelled.includes('mascot-badge'), 'cancelled keeps cancellation icon');
   assert.ok(cancelled.includes('data-icon="☂"'));
   const edu = ctx.calendarMarks([{ type: 'edu', date: '2026-05-16', opp: 'NC', homeAway: 'home', stage: '' }]);
-  assert.ok(edu.includes('<b class="calendar-letter-mark">M</b>') && !edu.includes('mascot-badge'), 'edu keeps M');
+  assert.ok(edu.includes('edu-mascot-badge') && edu.includes('src="./assets/edu-mascot/study-home.png"') && !edu.includes('calendar-letter-mark'), 'edu shows the studying bear instead of M');
   const kbo = ctx.calendarMarks([{ type: 'kbo', date: '2026-05-16', opp: 'NC', homeAway: 'home', stage: '' }]);
   assert.ok(kbo.includes('src="./assets/team-mascots/nc-home.png"') && kbo.includes('data-mascot-league="kbo"'), 'KBO still uses the 1군 mascot');
   for (const [stage, symbol] of [['와일드카드', 'WC'], ['준플레이오프', '준PO'], ['플레이오프', 'PO'], ['한국시리즈', 'KS']]) {

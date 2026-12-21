@@ -96,7 +96,7 @@ ok('cancelled games, postseason, unknown futures and past-club opponents are unc
   const futures = ctx.calendarMarks([{ type: 'futures', date: '2027-04-04', opp: '미지의팀', homeAway: 'home', stage: '' }]);
   assert.ok(futures.includes('<b class="calendar-letter-mark">F</b>') && !futures.includes('mascot-badge'), 'unknown futures opponent keeps F');
   const edu = ctx.calendarMarks([{ type: 'edu', date: '2027-04-04', opp: 'NC', homeAway: 'home', stage: '' }]);
-  assert.ok(edu.includes('<b class="calendar-letter-mark">M</b>') && !edu.includes('mascot-badge'));
+  assert.ok(edu.includes('edu-mascot-badge') && edu.includes('src="./assets/edu-mascot/study-home.png"') && !edu.includes('calendar-letter-mark'), 'education league shows the studying bear instead of M');
   for (const opp of ['해태', 'SK', '넥센', '히어로즈', '빙그레', 'MBC', 'OB', '현대', '쌍방울']) {
     const legacy = ctx.calendarMarks([game({ opp, homeAway: 'home' })]);
     assert.ok(legacy.includes('<b class="calendar-letter-mark">K</b>'), opp + ' keeps K');

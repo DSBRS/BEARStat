@@ -911,6 +911,20 @@ html[data-theme="dark"] .home-share-toast::before{background:#202b43;border-colo
 :root[data-theme="light"] .calendar-legend-mascot-key .away-legend-dark{display:none}
 </style>
 
+<style id="bearstat-cancel-edu-mascot-icons">
+/* 취소 사유 8종 곰돌이와 교육리그 공부하는 곰돌이 달력 아이콘. */
+.cal-mark.cancellation-badge{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:0;border-radius:0;background:none;overflow:visible;flex:0 0 auto;line-height:1;font-style:normal;box-sizing:border-box}
+.cal-mark.cancellation-badge .cancel-icon-img{display:block;width:100%;height:100%;object-fit:contain;max-width:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.cal-mark.edu-mascot-badge{font-size:0}
+.cancel-message-icon{display:inline-block;width:28px;height:28px;object-fit:contain;vertical-align:-7px;margin-right:4px}
+.calendar-legend-icon .edu-legend-badge{width:20px;height:20px}
+.calendar-cancel-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.calendar-cancel-row{justify-content:flex-start;gap:8px;min-width:0}
+.calendar-cancel-row>span:last-child{min-width:0;font-size:12.5px;line-height:1.25}
+.calendar-cancel-example .cancel-icon-img{display:block;width:26px;height:26px;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
+@media(max-width:360px){.calendar-cancel-row>span:last-child{font-size:11.5px}}
+</style>
+
 <style id="calendar-marker-compact-fix">
 /* 아이콘이 2·3개 들어가는 날에도 셀 양끝 여백이 남도록 마크 간격을 1px로 좁혀 중앙에 모은다. */
 .calendar-day .cal-marks,.calendar-cell .cal-marks,.cal-day .cal-marks,.cal-marks{justify-content:center!important;gap:1px!important;max-width:calc(100% - 2px)!important;}
@@ -918,6 +932,7 @@ html[data-theme="dark"] .home-share-toast::before{background:#202b43;border-colo
 /* 마스코트 2개 + 생일 아이콘처럼 3개가 한 줄에 들어가는 날은 뱃지를 조금 줄여 양끝 여백을 확보한다. */
 .cal-marks:has(> .cal-mark:nth-child(3)){gap:0.5px!important;}
 .cal-marks:has(> .cal-mark:nth-child(3)) .cal-mark.mascot-badge{width:15px;height:15px;}
+.cal-marks:has(> .cal-mark:nth-child(3)) .cal-mark.cancellation-badge{width:15px;height:15px;}
 .cal-marks:has(> .cal-mark:nth-child(3)) .cal-mark.birthday-ball{width:13px;height:13px;}
 .cal-marks:has(> .cal-mark:nth-child(3)) .cal-mark.birthday-ball img{width:13px;height:13px;}
 </style>
@@ -1118,7 +1133,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='782d9af097d4';
+const BEARSTAT_BUILD_VERSION='376494218b7f';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -2578,8 +2593,8 @@ function openingDayBadgeHTML(){return '<span class="opening-badge" title="2027 �
 function openingDayCellMark(events){return (events||[]).some(isOpeningDayGame)?'<span class="cal-opening-mark" title="2027 시즌 개막전" aria-label="개막전">개막전</span>':'';}
 const isCancelled=e=>!!(e&&(e.cancelled===true||e.status==='cancelled'||e.cancelReason));
 const CANCEL_ICONS={'우천':'☂','그라운드 사정':'⛈','폭염':'☀','폭설':'❆','강풍':'༄','미세먼지':'☁︎','황사':'≋'};
-function cancellationIcon(reason){const text=S(reason);if(!text)return '⊘';for(const [name,icon] of Object.entries(CANCEL_ICONS))if(text.includes(name))return icon;return /강우|비로|rain/i.test(text)?'☂':'⊘';}
-const cancellationMessage=e=>{const reason=S(e?.cancelReason).replace(/\s*취소\s*$/,'').trim();return reason?`${cancellationIcon(e.cancelReason)} 이 경기는 ${esc(reason)}으로 인해 취소되었습니다.`:'⊘ 이 경기는 취소되었습니다.';};
+function cancellationIcon(reason){const text=S(reason),compact=text.replace(/\s+/g,'');if(!text)return '⊘';for(const [name,icon] of Object.entries(CANCEL_ICONS))if(compact.includes(name.replace(/\s+/g,'')))return icon;return /강우|비로|rain/i.test(text)?'☂':'⊘';}
+const cancellationMessage=e=>{const reason=S(e?.cancelReason).replace(/\s*취소\s*$/,'').trim(),icon=cancellationIconHTML(e?.cancelReason,'cancel-message-icon');return reason?`${icon} 이 경기는 ${esc(reason)}으로 인해 취소되었습니다.`:`${icon} 이 경기는 취소되었습니다.`;};
 const isLiveGame=e=>['live','inprogress'].includes(S(e?.status).toLowerCase());
 const result=e=>isLiveGame(e)||isCancelled(e)||!hasScore(e)?null:(+e.score.d>+e.score.v?'W':+e.score.d<+e.score.v?'L':'D');
 const RL={W:'승',L:'패',D:'무'};
@@ -3626,6 +3641,11 @@ function calendarIconSVG(symbol){
   };
   return shapes[symbol]?`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">${shapes[symbol]}</svg>`:'';
 }
+const CANCEL_ICON_SLUGS={'우천':'rain','그라운드 사정':'ground','폭염':'heat','폭설':'snow','강풍':'wind','미세먼지':'dust','황사':'yellowdust','기타 사유':'other'};
+const CANCEL_ICON_LABELS=[['rain','우천 취소'],['ground','그라운드 사정 취소'],['heat','폭염 취소'],['snow','폭설 취소'],['wind','강풍 취소'],['dust','미세먼지 취소'],['yellowdust','황사 취소'],['other','기타 사유 취소']];
+function cancellationSlug(reason){const text=S(reason);if(!text)return 'other';const compact=text.replace(/\s+/g,'');for(const [name,slug] of Object.entries(CANCEL_ICON_SLUGS))if(compact.includes(name.replace(/\s+/g,'')))return slug;return /강우|비로|rain/i.test(text)?'rain':'other';}
+function cancellationIconBySlug(slug,className='cancel-icon-img'){return `<img class="${className}" src="./assets/cancel-icons/${slug}.png" alt="" aria-hidden="true" draggable="false">`;}
+function cancellationIconHTML(reason,className='cancel-icon-img'){return cancellationIconBySlug(cancellationSlug(reason),className);}
 const CANCEL_LEAGUE_LETTERS={kbo:'K',futures:'F',edu:'M'};
 let cancellationMaskSequence=0;
 function cancellationLeagueIcon(symbol,type){
@@ -3684,6 +3704,7 @@ const FUTURES_TEAM_MASCOTS=[
  ['상무','sangmu','상무 피닉스',['상무']]
 ];
 function futuresMascotImg(slug,variant=''){const file=variant==='home'||variant==='away'?`${slug}-${variant}`:slug;return `<img class="mascot-img" src="./assets/team-mascots/futures/${file}.png" alt="" aria-hidden="true" draggable="false">`}
+function eduMascotImg(variant=''){const file=variant==='home'||variant==='away'?`study-${variant}`:'study';return `<img class="mascot-img edu-mascot-img" src="./assets/edu-mascot/${file}.png" alt="" aria-hidden="true" draggable="false">`}
 function futuresOpponentMascot(opp){
  const name=S(opp).replace(/\s+/g,'').toUpperCase();
  if(!name)return null;
@@ -3708,18 +3729,41 @@ function militaryTagsSVG(){return `<img src="data:image/png;base64,iVBORw0KGgoAA
 function calendarMarks(events,includeOther=false){
   const marks=[];
   if(events.some(e=>e.type==='national'||e.notificationCategory==='national'))marks.push(`<span class="cal-mark national-flag" title="국가대표 일정" aria-label="국가대표 일정">${nationalFlagIcon()}</span>`);
-  for(const [type,symbol,label] of [['kbo','K','KBO'],['futures','F','퓨처스리그'],['edu','M','교육리그']]){
-    const games=events.filter(e=>e.type===type),groups=new Map();
-    for(const game of games){
-      const side=game.homeAway||'',reason=S(game.cancelReason),gameSymbol=type==='kbo'?postseasonCalendarMark(game):symbol;
-      const cancellation=isCancelled(game)?[cancellationIcon(reason),reason?reason+' 취소':'경기 취소 (사유 미지정)']:['',''];
-      const mascot=calendarOpponentMascot(type,gameSymbol,game.opp,!!cancellation[0]);
-      groups.set(side+':'+cancellation[1]+':'+gameSymbol+':'+(mascot?mascot.slug:''),{side,cancellation,gameSymbol,mascot});
+  const leagues=[['kbo','K','KBO'],['futures','F','퓨처스리그'],['edu','M','교육리그']];
+  /* 취소 경기는 리그·홈원정 구분 없이 사유별 곰돌이 아이콘 하나로 통일하고, 같은 날 같은 사유는 한 번만 표시한다. */
+  const cancelGroups=new Map();
+  for(const [type,,label] of leagues){
+    for(const game of events.filter(e=>e.type===type&&isCancelled(e))){
+      const side=game.homeAway||'',reason=S(game.cancelReason),slug=cancellationSlug(reason),symbol=cancellationIcon(reason);
+      const where=side==='home'?'홈':side==='away'?'원정':'경기',segment=label+' '+where;
+      const reasonLabel=reason?reason+' 취소':'경기 취소 (사유 미지정)';
+      let group=cancelGroups.get(slug);
+      if(!group){group={slug,symbol,segments:[],reasonLabels:[]};cancelGroups.set(slug,group);}
+      if(!group.segments.includes(segment))group.segments.push(segment);
+      if(!group.reasonLabels.includes(reasonLabel))group.reasonLabels.push(reasonLabel);
     }
-    for(const {side,cancellation,gameSymbol,mascot} of groups.values()){
-      const color=side==='home'?'#eb1d25':side==='away'?'var(--away-dot)':'var(--sub)',where=side==='home'?'홈':side==='away'?'원정':'경기',icon=cancellation[0]||gameSymbol,title=label+' '+where+(mascot?' · '+mascot.label:'')+(cancellation[1]?' · '+cancellation[1]:'');
-      if(mascot){marks.push(`<span class="cal-mark mascot-badge ${side==='home'?'home':side==='away'?'away':'neutral'}" data-mascot="${esc(mascot.label)}" data-mascot-league="${mascot.league}" title="${esc(title)}" aria-label="${esc(title)}">${mascot.league==='futures'?futuresMascotImg(mascot.slug,side):kboMascotImg(mascot.slug,side)}</span>`);continue}
-      marks.push(`<span class="cal-mark${icon?'':' circle'}${cancellation[0]?' cancellation':type==='kbo'?' baseball':type==='futures'?' sparkle':' heart'}" data-icon="${esc(icon)}" style="color:${color}" title="${title}" aria-label="${title}">${cancellation[0]?cancellationLeagueIcon(icon,type):['K','WC','준PO','PO','KS','F','M'].includes(icon)?`<b class="calendar-letter-mark">${icon}</b>`:calendarIconSVG(icon)||icon}</span>`);
+  }
+  for(const {slug,symbol,segments,reasonLabels} of cancelGroups.values()){
+    const title=segments.join(' · ')+' · '+reasonLabels.join(' / ');
+    marks.push(`<span class="cal-mark cancellation-badge" data-icon="${esc(symbol)}" data-cancel="${slug}" title="${esc(title)}" aria-label="${esc(title)}">${cancellationIconBySlug(slug)}</span>`);
+  }
+  /* 취소되지 않은 경기: KBO·퓨처스는 상대 구단 마스코트, 교육리그는 공부하는 곰돌이. */
+  for(const [type,symbol,label] of leagues){
+    const groups=new Map();
+    for(const game of events.filter(e=>e.type===type&&!isCancelled(e))){
+      const side=game.homeAway||'',gameSymbol=type==='kbo'?postseasonCalendarMark(game):symbol;
+      const mascot=type==='edu'?{slug:'study',label:'공부하는 곰돌이',league:'edu'}:calendarOpponentMascot(type,gameSymbol,game.opp,false);
+      const key=side+':'+gameSymbol+':'+(mascot?mascot.slug:'');
+      if(!groups.has(key))groups.set(key,{side,gameSymbol,mascot});
+    }
+    for(const {side,gameSymbol,mascot} of groups.values()){
+      const color=side==='home'?'#eb1d25':side==='away'?'var(--away-dot)':'var(--sub)',where=side==='home'?'홈':side==='away'?'원정':'경기';
+      const title=label+' '+where+(mascot?' · '+mascot.label:'');
+      if(mascot){
+        const img=type==='edu'?eduMascotImg(side):mascot.league==='futures'?futuresMascotImg(mascot.slug,side):kboMascotImg(mascot.slug,side);
+        marks.push(`<span class="cal-mark mascot-badge${type==='edu'?' edu-mascot-badge':''} ${side==='home'?'home':side==='away'?'away':'neutral'}" data-mascot="${esc(mascot.label)}" data-mascot-league="${mascot.league}" title="${esc(title)}" aria-label="${esc(title)}">${img}</span>`);continue;
+      }
+      marks.push(`<span class="cal-mark ${type==='kbo'?'baseball':type==='futures'?'sparkle':'heart'}" data-icon="${esc(gameSymbol)}" style="color:${color}" title="${esc(title)}" aria-label="${esc(title)}">${['K','WC','준PO','PO','KS','F','M'].includes(gameSymbol)?`<b class="calendar-letter-mark">${gameSymbol}</b>`:calendarIconSVG(gameSymbol)||gameSymbol}</span>`);
     }
   }
   if(events.some(e=>e.type==='championship'))marks.push('<span class="cal-mark championship-star" title="정규시즌·리그 우승 확정일" aria-label="정규시즌·리그 우승 확정일"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 15.82 6.9 18.5l.97-5.68L3.75 8.8l5.7-.83z" fill="currentColor"/></svg></span>');
@@ -3774,13 +3818,12 @@ document.addEventListener('click',ev=>{
   if(adminSecretTaps>=3){ev.preventDefault();adminSecretTaps=0;adminSecretLastTap=0;location.hash='#/admin';}
 });
 let calendarLegendOpen=false;
-function calendarLegendIcon(symbol){return `<span class="calendar-legend-icon" aria-hidden="true">${['K','F','M'].includes(symbol)?`<b class="calendar-letter-legend">${symbol}</b>`:symbol==='national'?nationalFlagIcon():calendarIconSVG(symbol)||symbol}</span>`;}
+function calendarLegendIcon(symbol){return `<span class="calendar-legend-icon" aria-hidden="true">${['K','F'].includes(symbol)?`<b class="calendar-letter-legend">${symbol}</b>`:symbol==='edu'?`<span class="mascot-badge neutral edu-legend-badge">${eduMascotImg('')}</span>`:symbol==='national'?nationalFlagIcon():calendarIconSVG(symbol)||symbol}</span>`;}
 function calendarLegendHTML(){
- const games=[['kbo','K','KBO'],['futures','F','퓨처스리그'],['edu','M','교육리그'],['national','national','국가대표']];
+ const games=[['kbo','K','KBO'],['futures','F','퓨처스리그'],['edu','edu','교육리그'],['national','national','국가대표']];
  const stages=[['wc','WC','와일드카드'],['jpo','준PO','준플레이오프'],['po','PO','플레이오프'],['ks','KS','한국시리즈']];
  const special=[['championship','star','정규시즌 우승'],['ks-championship','V','한국시리즈 우승'],['birthday','birthday','선수 생일'],['military','military','군복무'],['contract','contract','계약']];
- const cancellations=[...Object.entries(CANCEL_ICONS).map(([label,symbol])=>[symbol,label+' 취소']),['⊘','기타 사유 또는 사유 미지정 취소']];
- const leagues=[['kbo','KBO'],['futures','퓨처스'],['edu','교육리그']];
+ const cancellations=CANCEL_ICON_LABELS;
  const filterButton=(key,icon,label)=>`<button type="button" class="calendar-legend-item calendar-category${calendarCategory===key?' active':''}" data-calfilter="${key}" aria-pressed="${calendarCategory===key}">${icon}<span>${label}</span></button>`;
  return `<details class="calendar-legend" id="calendar_legend"${calendarLegendOpen?' open':''}>
  <summary>CALENDAR <span class="calendar-legend-arrow" aria-hidden="true">▼</span></summary>
@@ -3790,7 +3833,7 @@ function calendarLegendHTML(){
   <div class="calendar-legend-extra calendar-legend-mascots"><b>상대 구단 마스코트</b><div class="calendar-legend-mascot-key"><span><span class="mascot-badge home">${kboMascotImg(KBO_TEAM_MASCOTS[0][1],'home')}</span>홈 · 빨간 테두리</span><span><span class="mascot-badge away">${kboMascotImg(KBO_TEAM_MASCOTS[0][1],'away')}</span><span class="away-legend-light">원정 · 네이비 테두리</span><span class="away-legend-dark">원정 · 파란 테두리</span></span></div><div class="calendar-legend-grid compact">${KBO_TEAM_MASCOTS.map(([,slug,label])=>`<span class="calendar-legend-mascot-item"><span class="mascot-badge neutral">${kboMascotImg(slug)}</span><span>${label}</span></span>`).join('')}</div><div class="calendar-legend-futures"><b>퓨처스리그 아기 마스코트</b><div class="calendar-legend-grid compact">${FUTURES_TEAM_MASCOTS.map(([,slug,label])=>`<span class="calendar-legend-futures-item"><span class="mascot-badge neutral">${futuresMascotImg(slug)}</span><span>${label}</span></span>`).join('')}</div></div></div>
   <div class="calendar-legend-extra"><b>기념일</b><div class="calendar-legend-grid compact">${special.map(([key,symbol,label])=>filterButton(key,symbol==='star'?`<span class="calendar-legend-icon championship-star"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.05 6.18 6.82 1-4.94 4.8 1.17 6.79L12 17.36l-6.1 3.21 1.17-6.79-4.94-4.8 6.82-1z" fill="currentColor"/></svg></span>`:symbol==='V'?`<span class="calendar-legend-icon championship-v"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 15.82 6.9 18.5l.97-5.68L3.75 8.8l5.7-.83z" fill="currentColor"/></svg><b>V</b></span>`:symbol==='birthday'?`<span class="calendar-legend-icon birthday-ball">${birthdayPartyBallSVG()}</span>`:symbol==='contract'?`<span class="calendar-legend-icon contract-mark">${contractMarkSVG()}</span>`:`<span class="calendar-legend-icon military-mark">${militaryHelmetSVG()}</span>`,label)).join('')}</div></div>
   <div class="calendar-legend-colors"><span><i class="calendar-legend-dot" style="color:#eb1d25" aria-hidden="true"></i>빨강 · 홈</span><span><i class="calendar-legend-dot" style="color:var(--away-dot)" aria-hidden="true"></i><span class="away-legend-light">남색 · 원정</span><span class="away-legend-dark">흰색 · 원정</span></span><span><i class="calendar-legend-dot" style="color:var(--sub)" aria-hidden="true"></i>회색 · 홈/원정 미정</span></div>
-  <div class="calendar-legend-cancel"><b>취소 아이콘의 글자로 리그를 구분해요.</b><div class="calendar-cancel-leagues">${leagues.map(([type,label])=>`<span><b>${CANCEL_LEAGUE_LETTERS[type]}</b> ${label}</span>`).join('')}</div><div class="calendar-cancel-list">${cancellations.map(([symbol,label])=>`<div class="calendar-cancel-row"><span>${label}</span><span class="calendar-cancel-examples">${leagues.map(([type,league])=>`<span class="calendar-cancel-example" title="${league} · ${label}" aria-label="${league} · ${label}">${cancellationLeagueIcon(symbol,type)}</span>`).join('')}</span></div>`).join('')}</div></div>
+  <div class="calendar-legend-cancel"><b>취소 아이콘은 사유별 곰돌이로 구분해요.</b><div class="calendar-cancel-list">${cancellations.map(([slug,label])=>`<div class="calendar-cancel-row"><span class="calendar-cancel-example" title="${label}" aria-label="${label}">${cancellationIconBySlug(slug)}</span><span>${label}</span></div>`).join('')}</div></div>
  </div></details>`;
 }
 document.addEventListener('toggle',ev=>{if(ev.target.id==='calendar_legend')calendarLegendOpen=ev.target.open;},true);
