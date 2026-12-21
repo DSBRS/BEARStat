@@ -104,7 +104,7 @@ ok('헬퍼: 포스트시즌 기준은 포스트시즌 출전·시리즈 합계(g
 ok('personalRegularCareerRows가 통산·베어스통산 행을 출전 선수로 거른다', () => {
   const src = functionSource('personalRegularCareerRows');
   assert.ok(src.includes('const bearsNames=bearsCareerAppearanceNames(role,games,postBaseline);'));
-  assert.ok(src.includes('const appeared=rows.filter(r=>bearsNames.has(r.n));'));
+  assert.ok(src.includes('const appeared=rows.filter(r=>bearsNames.has(r.n)||(careerOnly&&careerOnly.has(r.n)));'));
   assert.ok(src.includes('return post?appeared.filter(r=>Number.isFinite(r.stats.g)&&r.stats.g>0):appeared;'));
   assert.equal(html.split('function bearsCareerAppearanceNames(').length - 1, 1, 'helper defined once');
 });
