@@ -102,6 +102,7 @@ const rowCtx = vm.createContext({
   gameTitleWithHeader: e => e.title,
   starterDisplayName: x => (x == null ? '' : String(x)),
   nationalScoreHTML: () => '',
+  gamePlayerLinkHTML: () => '',
   openIds,
   TS: '2026-11-19',
   TODAY: new Date('2026-11-19T00:00:00'),

@@ -198,6 +198,7 @@ ok('schedule card evRow and expanded detail show opening badge only for the open
     gameTitleWithHeader: e => e.title, starterDisplayName: x => (x == null ? '' : String(x)),
     teamDisplayName: S, bearsTeamNameForEvent: () => '두산베어스',
     nationalScoreHTML: () => '', clubMatchRecordHTML: () => '', openIds,
+    gamePlayerLinkHTML: () => '', opponentMatchupLinkHTML: () => '', gameLineupHTML: () => '',
     TS: '2027-03-01', TODAY: new Date('2027-03-01T00:00:00'),
     TYPES: { kbo: 'KBO' }, document: { addEventListener() {}, querySelector() { return null; } },
     CLUB_MATCH_RECORDS: {}
