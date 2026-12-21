@@ -128,6 +128,8 @@ ok('different cancellation reasons show separate bears and unspecified/other sha
   assert.equal((other.match(/cancellation-badge/g) || []).length, 1, 'both map to the other bear');
   assert.ok(other.includes('cancel-icons/other.png'));
   assert.ok(other.includes('경기 취소 (사유 미지정)') && other.includes('기타 사유 취소'), 'both labels kept in title');
+  const storedWithSuffix = ctx.calendarMarks([game({ type: 'edu', status: 'cancelled', cancelReason: '그라운드 사정 취소' })]);
+  assert.ok(storedWithSuffix.includes('그라운드 사정 취소"') && !storedWithSuffix.includes('취소 취소'), 'trailing 취소 in stored reason is not duplicated in title');
 });
 
 // 6. Non-cancelled Edu games use the studying bear with home/away outline or neutral base.
