@@ -210,8 +210,8 @@ ok('선수 상세창 구종별 기록 섹션: 데이터가 있는 선수만 표�
   const kwak = pitcherCtx.playerPitchTypeSheetSection('곽빈', 'pitcher');
   assert.ok(kwak.includes('구종 분석') && kwak.includes('피안타율') && kwak.includes('피OPS'));
   assert.equal(pitcherCtx.playerPitchTypeSheetSection('없는투수', 'pitcher'), '', 'no data pitcher -> hidden');
-  const old = makeContext({ kind: 'hitter', year: 2025 });
-  assert.equal(old.playerPitchTypeSheetSection('양의지', 'hitter'), '', 'no 2025 data -> hidden');
+  const old = makeContext({ kind: 'hitter', year: 2021 });
+  assert.equal(old.playerPitchTypeSheetSection('양의지', 'hitter'), '', 'no 2021 data -> hidden');
   const half = makeContext({ kind: 'hitter', period: 'firsthalf' });
   assert.equal(half.playerPitchTypeSheetSection('양의지', 'hitter'), '', 'non-season -> hidden');
   const futures = makeContext({ kind: 'hitter', league: 'futures' });
