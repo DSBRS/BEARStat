@@ -83,18 +83,20 @@ ok('two opponents on one day with the same side keep two badges', () => {
   assert.equal((marks.match(/mascot-badge/g) || []).length, 2);
 });
 
-// 6. Cancellations, postseason, unknown futures and past-club opponents keep their existing marks.
-ok('cancelled games, postseason, unknown futures and past-club opponents are unchanged', () => {
+// 6. Cancellations and past-club opponents keep their existing marks; postseason and unknown futures now use bears.
+ok('cancelled games and past-club opponents are unchanged; postseason and unknown futures use their bears', () => {
   const cancelled = ctx.calendarMarks([game({ status: 'cancelled', cancelReason: '우천' })]);
   assert.ok(cancelled.includes('cancellation') && !cancelled.includes('mascot-badge'), 'cancelled keeps cancellation icon');
   assert.ok(cancelled.includes('data-icon="☂"'));
   for (const [stage, symbol] of [['와일드카드', 'WC'], ['준플레이오프', '준PO'], ['플레이오프', 'PO'], ['한국시리즈', 'KS']]) {
     const post = ctx.calendarMarks([game({ stage })]);
-    assert.ok(post.includes(`<b class="calendar-letter-mark">${symbol}</b>`), stage + ' keeps ' + symbol);
-    assert.ok(!post.includes('mascot-badge'), stage + ' shows no mascot');
+    assert.ok(post.includes('mascot-badge postseason-mascot-badge home'), stage + ' shows the postseason bear');
+    assert.ok(post.includes(`data-postseason="${symbol}"`), stage + ' keeps ' + symbol + ' marker');
+    assert.ok(!post.includes('calendar-letter-mark'), stage + ' no longer shows the letter');
   }
   const futures = ctx.calendarMarks([{ type: 'futures', date: '2027-04-04', opp: '미지의팀', homeAway: 'home', stage: '' }]);
-  assert.ok(futures.includes('<b class="calendar-letter-mark">F</b>') && !futures.includes('mascot-badge'), 'unknown futures opponent keeps F');
+  assert.ok(futures.includes('futures-mascot-badge home') && futures.includes('src="./assets/futures-bear/futures-home.png"'), 'unknown futures opponent uses the Futures baby bear');
+  assert.ok(!futures.includes('calendar-letter-mark'), 'no F letter for the futures fallback bear');
   const edu = ctx.calendarMarks([{ type: 'edu', date: '2027-04-04', opp: 'NC', homeAway: 'home', stage: '' }]);
   assert.ok(edu.includes('edu-mascot-badge') && edu.includes('src="./assets/edu-mascot/study-home.png"') && !edu.includes('calendar-letter-mark'), 'education league shows the studying bear instead of M');
   for (const opp of ['해태', 'SK', '넥센', '히어로즈', '빙그레', 'MBC', 'OB', '현대', '쌍방울']) {

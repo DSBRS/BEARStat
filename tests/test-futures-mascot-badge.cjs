@@ -164,10 +164,13 @@ ok('futures home/away games draw the baby mascot with red/navy outline instead o
   }
 });
 
-// 5. Unknown/cancelled futures and other event types keep their existing marks.
-ok('cancelled/unknown futures, edu, postseason and KBO mascots keep their existing behavior', () => {
+// 5. Unknown futures fall back to the baseball baby bear; cancelled futures and other event types keep their marks.
+ok('unknown futures use the baby bear fallback; cancelled, edu, postseason and KBO mascots keep their behavior', () => {
   const unknown = ctx.calendarMarks([fgame({ opp: '미지의팀' })]);
-  assert.ok(unknown.includes('<b class="calendar-letter-mark">F</b>') && !unknown.includes('mascot-badge'));
+  assert.ok(unknown.includes('cal-mark mascot-badge futures-mascot-badge home'), 'unknown futures opponent uses the Futures baby bear fallback');
+  assert.ok(unknown.includes('src="./assets/futures-bear/futures-home.png"'), 'fallback uses the baseball baby bear');
+  assert.ok(unknown.includes('data-mascot="퓨처스리그 아기곰"') && unknown.includes('title="퓨처스리그 홈 · 아기곰"'));
+  assert.ok(!unknown.includes('calendar-letter-mark'), 'no F letter for the futures fallback bear');
   const cancelled = ctx.calendarMarks([fgame({ opp: 'NC', status: 'cancelled', cancelReason: '우천' })]);
   assert.ok(cancelled.includes('cancellation') && !cancelled.includes('mascot-badge'), 'cancelled keeps cancellation icon');
   assert.ok(cancelled.includes('data-icon="☂"'));
@@ -177,7 +180,8 @@ ok('cancelled/unknown futures, edu, postseason and KBO mascots keep their existi
   assert.ok(kbo.includes('src="./assets/team-mascots/nc-home.png"') && kbo.includes('data-mascot-league="kbo"'), 'KBO still uses the 1군 mascot');
   for (const [stage, symbol] of [['와일드카드', 'WC'], ['준플레이오프', '준PO'], ['플레이오프', 'PO'], ['한국시리즈', 'KS']]) {
     const post = ctx.calendarMarks([{ type: 'kbo', date: '2026-05-16', opp: 'NC', homeAway: 'home', stage }]);
-    assert.ok(post.includes(`<b class="calendar-letter-mark">${symbol}</b>`) && !post.includes('mascot-badge'), stage + ' keeps ' + symbol);
+    assert.ok(post.includes('mascot-badge postseason-mascot-badge home') && post.includes(`data-postseason="${symbol}"`), stage + ' shows the postseason bear ' + symbol);
+    assert.ok(!post.includes('calendar-letter-mark'), stage + ' letter replaced by the bear');
   }
   const national = ctx.calendarMarks([{ type: 'national', date: '2026-05-16' }, fgame({ opp: 'LG', homeAway: 'home' })]);
   assert.ok(national.includes('cal-mark national-flag') && national.includes('futures/lg-home.png'), 'national flag and futures mascot coexist');
