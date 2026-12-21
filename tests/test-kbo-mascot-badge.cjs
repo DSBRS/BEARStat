@@ -83,8 +83,8 @@ ok('two opponents on one day with the same side keep two badges', () => {
   assert.equal((marks.match(/mascot-badge/g) || []).length, 2);
 });
 
-// 6. Cancellations, postseason, futures/edu and past clubs keep their existing marks.
-ok('cancelled games, postseason, futures and past-club opponents are unchanged', () => {
+// 6. Cancellations, postseason, unknown futures and past-club opponents keep their existing marks.
+ok('cancelled games, postseason, unknown futures and past-club opponents are unchanged', () => {
   const cancelled = ctx.calendarMarks([game({ status: 'cancelled', cancelReason: '우천' })]);
   assert.ok(cancelled.includes('cancellation') && !cancelled.includes('mascot-badge'), 'cancelled keeps cancellation icon');
   assert.ok(cancelled.includes('data-icon="☂"'));
@@ -93,8 +93,8 @@ ok('cancelled games, postseason, futures and past-club opponents are unchanged',
     assert.ok(post.includes(`<b class="calendar-letter-mark">${symbol}</b>`), stage + ' keeps ' + symbol);
     assert.ok(!post.includes('mascot-badge'), stage + ' shows no mascot');
   }
-  const futures = ctx.calendarMarks([{ type: 'futures', date: '2027-04-04', opp: 'NC', homeAway: 'home', stage: '' }]);
-  assert.ok(futures.includes('<b class="calendar-letter-mark">F</b>') && !futures.includes('mascot-badge'));
+  const futures = ctx.calendarMarks([{ type: 'futures', date: '2027-04-04', opp: '미지의팀', homeAway: 'home', stage: '' }]);
+  assert.ok(futures.includes('<b class="calendar-letter-mark">F</b>') && !futures.includes('mascot-badge'), 'unknown futures opponent keeps F');
   const edu = ctx.calendarMarks([{ type: 'edu', date: '2027-04-04', opp: 'NC', homeAway: 'home', stage: '' }]);
   assert.ok(edu.includes('<b class="calendar-letter-mark">M</b>') && !edu.includes('mascot-badge'));
   for (const opp of ['해태', 'SK', '넥센', '히어로즈', '빙그레', 'MBC', 'OB', '현대', '쌍방울']) {
