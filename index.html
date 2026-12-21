@@ -1096,6 +1096,7 @@ html.fa-modal-open{overflow:hidden}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .opening-badge,:root:not([data-theme="light"]) .d:not(.sel) .cal-opening-mark{background:color-mix(in srgb,var(--acc) 24%,var(--card));color:#ffb0b3;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}}
 :root[data-theme="dark"] .opening-badge,:root[data-theme="dark"] .d:not(.sel) .cal-opening-mark{background:color-mix(in srgb,var(--acc) 24%,var(--card));color:#ffb0b3;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
 </style>
+<style>.pitchtype-table{font-size:11.5px}.pitchtype-table th,.pitchtype-table td{padding:8px 2.5px;white-space:nowrap}.pitchtype-table th:first-child,.pitchtype-table td:first-child{padding-left:6px}</style>
 </head>
 
 <body>
@@ -1109,7 +1110,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='abf98f6e1987';
+const BEARSTAT_BUILD_VERSION='7a2803bc63a9';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -5984,9 +5985,9 @@ function pitchTypeRows(role){
 function pitchTypeTableHTML(player,role){
  const items=player.items||[];
  if(role==='pitcher'){
-  return `<div class="recscroll" style="margin-top:8px"><table class="rec pitch-sticky" style="min-width:560px"><thead><tr><th>구종</th><th>구사율</th><th>평균구속</th><th>피안타율</th><th>피출루율</th><th>피장타율</th><th>피OPS</th></tr></thead><tbody>${items.map(r=>`<tr><td>${esc(r.pitchType)}</td><td>${pitchPercentText(r.usageRate,1)}</td><td>${pitchVelocityText(r.avgVelocity)}</td><td>${pitchRate3Text(r.avg)}</td><td>${pitchRate3Text(r.obp)}</td><td>${pitchRate3Text(r.slg)}</td><td>${r.ops===null||r.ops===undefined?'—':formatOPS(r.ops)}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="recscroll" style="margin-top:8px"><table class="rec pitch-sticky pitchtype-table" style="min-width:100%"><thead><tr><th>구종</th><th>구사율</th><th>평균구속</th><th>피안타율</th><th>피출루율</th><th>피장타율</th><th>피OPS</th></tr></thead><tbody>${items.map(r=>`<tr><td>${esc(r.pitchType)}</td><td>${pitchPercentText(r.usageRate,1)}</td><td>${pitchVelocityText(r.avgVelocity)}</td><td>${pitchRate3Text(r.avg)}</td><td>${pitchRate3Text(r.obp)}</td><td>${pitchRate3Text(r.slg)}</td><td>${r.ops===null||r.ops===undefined?'—':formatOPS(r.ops)}</td></tr>`).join('')}</tbody></table></div>`;
  }
- return `<div class="recscroll" style="margin-top:8px"><table class="rec pitch-sticky" style="min-width:760px"><thead><tr><th>구종</th><th>상대비율</th><th>타율</th><th>타수</th><th>안타</th><th>홈런</th><th>출루율</th><th>장타율</th><th>스윙률</th><th>헛스윙률</th></tr></thead><tbody>${items.map(r=>`<tr><td>${esc(r.pitchType)}</td><td>${pitchPercentText(r.usageRate,1)}</td><td>${pitchRate3Text(r.avg)}</td><td>${pitchCountText(r.atBats)}</td><td>${pitchCountText(r.hits)}</td><td>${pitchCountText(r.homeRuns)}</td><td>${pitchRate3Text(r.obp)}</td><td>${pitchRate3Text(r.slg)}</td><td>${pitchPercentText(r.swingRate,0)}</td><td>${pitchPercentText(r.whiffRate,0)}</td></tr>`).join('')}</tbody></table></div>`;
+ return `<div class="recscroll" style="margin-top:8px"><table class="rec pitch-sticky pitchtype-table" style="min-width:100%"><thead><tr><th>구종</th><th>상대비율</th><th>타율</th><th>타수</th><th>안타</th><th>홈런</th><th>출루율</th><th>장타율</th><th>스윙률</th><th>헛스윙률</th></tr></thead><tbody>${items.map(r=>`<tr><td>${esc(r.pitchType)}</td><td>${pitchPercentText(r.usageRate,1)}</td><td>${pitchRate3Text(r.avg)}</td><td>${pitchCountText(r.atBats)}</td><td>${pitchCountText(r.hits)}</td><td>${pitchCountText(r.homeRuns)}</td><td>${pitchRate3Text(r.obp)}</td><td>${pitchRate3Text(r.slg)}</td><td>${pitchPercentText(r.swingRate,0)}</td><td>${pitchPercentText(r.whiffRate,0)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function pitchTypePlayerHeadingHTML(player,role){
  const total=(player.items||[]).reduce((n,r)=>n+(pitchTypeNumber(role==='pitcher'?r.pitches:r.pitchesSeen)||0),0);
