@@ -24,12 +24,12 @@ const ctx = vm.createContext({ S });
 vm.runInContext(source, ctx);
 const birthdayEvents = ds => ctx.bearsBirthdayEvents(ds);
 
-// The 2027 signings: 18 players, split into 육성 입단 7 and 신인 드래프트 11.
+// The 2027 signings: 19 players, split into 육성 입단 8 and 신인 드래프트 11.
 const CULTIVATION = '2027 육성 입단';
 const ROOKIE = '2027 신인';
 const CULTIVATION_PLAYERS = {
-  '03-18': '홍은성', '04-28': '장현빈', '06-12': '정원진', '07-17': '정진우',
-  '07-21': '김윤석', '10-01': '이승재', '11-17': '김도균'
+  '02-22': '이병현', '03-18': '홍은성', '04-28': '장현빈', '06-12': '정원진',
+  '07-17': '정진우', '07-21': '김윤석', '10-01': '이승재', '11-17': '김도균'
 };
 const ROOKIE_PLAYERS = {
   '01-07': '김지우', '01-18': '조한결', '05-11': '이석영', '05-17': '이승민',
@@ -37,14 +37,14 @@ const ROOKIE_PLAYERS = {
   '10-26': '정현우', '10-29': '박준서', '11-20': '김동환'
 };
 
-// 1. BEARS_HARU_BIRTHDAYS tags exactly the seven 육성 입단 and eleven 신인 players.
-ok('BEARS_HARU_BIRTHDAYS tags the seven 2027 육성 입단 and eleven 2027 신인 players', () => {
+// 1. BEARS_HARU_BIRTHDAYS tags exactly the eight 육성 입단 and eleven 신인 players.
+ok('BEARS_HARU_BIRTHDAYS tags the eight 2027 육성 입단 and eleven 2027 신인 players', () => {
   const players = vm.runInContext('BEARS_HARU_BIRTHDAYS', ctx);
   const cultivation = players.filter(p => p.tag === CULTIVATION);
   const rookies = players.filter(p => p.tag === ROOKIE);
-  assert.equal(cultivation.length, 7);
+  assert.equal(cultivation.length, 8);
   assert.equal(rookies.length, 11);
-  assert.equal(players.filter(p => p.tag).length, 18, 'no other player carries a tag');
+  assert.equal(players.filter(p => p.tag).length, 19, 'no other player carries a tag');
   for (const [md, name] of Object.entries(CULTIVATION_PLAYERS)) {
     const p = cultivation.find(x => x.n === name);
     assert.ok(p, name + ' tagged ' + CULTIVATION);
@@ -77,7 +77,7 @@ ok('2027-04-28 reads title 장현빈 선수 생일 with desc (2027 육성 입단
   assert.deepEqual([...rookie[0].players], ['김지우']);
 });
 
-// 3. All eighteen 2027 signings keep the title plain and carry their own group's suffix in the description.
+// 3. All nineteen 2027 signings keep the title plain and carry their own group's suffix in the description.
 ok('every 2027 육성 입단 and 2027 신인 birthday keeps the title plain and puts its suffix in the description', () => {
   for (const [md, name] of Object.entries(CULTIVATION_PLAYERS)) {
     const events = birthdayEvents('2027-' + md);

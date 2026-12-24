@@ -113,7 +113,7 @@ class NotificationExportTests(unittest.TestCase):
  def test_published_feed_carries_2027_signing_tags_in_the_description_only(self):
   feed=json.loads((ROOT/'data'/'notification-events.json').read_text())
   by_date={e['date']:e for e in feed['events'] if e['type']=='birthday'}
-  cultivation={'2027-03-18':'홍은성','2027-04-28':'장현빈','2027-06-12':'정원진','2027-07-17':'정진우','2027-07-21':'김윤석','2027-10-01':'이승재','2027-11-17':'김도균'}
+  cultivation={'2027-02-22':'이병현','2027-03-18':'홍은성','2027-04-28':'장현빈','2027-06-12':'정원진','2027-07-17':'정진우','2027-07-21':'김윤석','2027-10-01':'이승재','2027-11-17':'김도균'}
   rookies={'2027-01-07':'김지우','2027-01-18':'조한결','2027-05-11':'이석영','2027-05-17':'이승민','2027-06-02':'이민준','2027-07-28':'김도윤','2027-08-26':'설재민','2027-09-06':'김준우','2027-10-26':'정현우','2027-10-29':'박준서','2027-11-20':'김동환'}
   for date,name in cultivation.items():
    self.assertIn(name+' 선수 생일',by_date[date]['title'],date)
@@ -124,7 +124,7 @@ class NotificationExportTests(unittest.TestCase):
    self.assertNotIn('(',by_date[date]['title'],date)
    self.assertIn(name+'(2027 신인) 선수의 생일입니다!',by_date[date]['desc'],date)
   in_2027=[e for e in feed['events'] if e['type']=='birthday' and e['date'].startswith('2027-') and ('2027 육성 입단' in e['desc'] or '2027 신인' in e['desc'])]
-  self.assertEqual(len(in_2027),18)
+  self.assertEqual(len(in_2027),19)
   for e in in_2027:
    self.assertNotIn('(',e['title'],e['date'])
    self.assertTrue(e['desc'].endswith('(2027 육성 입단) 선수의 생일입니다!') or '(2027 신인) 선수의 생일입니다!' in e['desc'],e['date'])
