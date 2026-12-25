@@ -1185,7 +1185,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='0d33adb08d4b';
+const BEARSTAT_BUILD_VERSION='b9b593222964';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -10794,6 +10794,7 @@ try{
 .record-scroll,.opp-scroll{background:linear-gradient(to right,var(--card) 30%,transparent),linear-gradient(to left,var(--card) 30%,transparent) 100% 0,radial-gradient(farthest-side at 0 50%,rgba(20,20,60,.18),transparent),radial-gradient(farthest-side at 100% 50%,rgba(20,20,60,.18),transparent) 100% 0;background-repeat:no-repeat;background-size:40px 100%,40px 100%,14px 100%,14px 100%;background-attachment:local,local,scroll,scroll}
 .bs-gb{white-space:nowrap}
 .bs-asof{margin:18px 2px 0;font-size:11px;color:var(--sub);text-align:center}
+.bs-credit{margin:4px 2px 0;font-size:10.5px;color:var(--sub);text-align:center;opacity:.75;letter-spacing:.02em}
 </style>
 <script id="bearstat-addon">
 (function(){
@@ -10838,6 +10839,9 @@ try{
   var p=document.createElement('p');p.className='bs-asof';
   p.textContent='선수 기록 데이터 기준 '+m[1]+' · 누적은 2026시즌 말 기준';
   app.appendChild(p);
+  var c=document.createElement('div');c.className='bs-credit';
+  c.textContent='© 15oiro';
+  app.appendChild(c);
  }
  function run(){queued=false;try{addGameBehind();addAsOf()}catch(e){}}
  function queue(){if(!queued){queued=true;requestAnimationFrame(run)}}
