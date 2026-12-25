@@ -1155,6 +1155,20 @@ html.fa-modal-open{overflow:hidden}
 :root[data-theme="dark"] .opening-badge,:root[data-theme="dark"] .d:not(.sel) .cal-opening-mark{background:color-mix(in srgb,var(--acc) 24%,var(--card));color:#ffb0b3;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
 </style>
 <style>.pitchtype-table{font-size:11px}.pitchtype-table th,.pitchtype-table td{padding:8px 2px;white-space:nowrap}.pitchtype-table th:first-child,.pitchtype-table td:first-child{padding-left:6px}.player-pitch-type>.sb{font-size:11.5px;font-weight:400;line-height:1.45;color:var(--sub)}</style>
+<style id="bearstat-record-range-ui">
+/* 개인기록 기간 조회 날짜칸: iOS Safari의 input[type=date] 고유 너비 때문에 카드 밖으로 넘치지 않게 한다. */
+.range-dates{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:end;margin-top:8px;min-width:0;max-width:100%}
+.range-date-field{display:block;min-width:0;max-width:100%;margin:0;font-size:12px;color:var(--sub);font-weight:600}
+.range-date-field input[type="date"]{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:44px;margin:4px 0 0;padding:10px 10px;font-size:16px;line-height:1.25;overflow:hidden;-webkit-appearance:none;appearance:none;text-align:left}
+.range-date-field input[type="date"]::-webkit-date-and-time-value{text-align:left;width:100%}
+.range-date-sep{padding-bottom:12px;color:var(--sub);line-height:1;text-align:center}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .range-date-field input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.75}}
+:root[data-theme="dark"] .range-date-field input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.75}
+@media(max-width:480px){
+ .range-dates{grid-template-columns:minmax(0,1fr);gap:8px}
+ .range-date-sep{display:none}
+}
+</style>
 </head>
 
 <body>
@@ -1168,7 +1182,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='e6f6e8434e63';
+const BEARSTAT_BUILD_VERSION='89a1f3855af8';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -6552,19 +6566,16 @@ function dateRangeEntryHTML(){
 }
 function dateRangePanelHTML(){
  if(typeof recRange==='undefined')return '';
- const anchor=dateRangeAnchorSeason();
- const anchorNote=anchor?`${anchor.year}년 마지막 경기 ${anchor.last} 기준 · 프리셋은 이 날짜를 끝으로 계산해요`:'기준 경기 날짜가 없어요.';
  const presets=[['7d','최근 7일'],['14d','최근 14일'],['30d','최근 30일'],['all','전체']];
  return `<div class="card" style="margin-bottom:12px">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><b>기간 조회</b><span style="display:flex;align-items:center;gap:8px"><span class="sb">KBO 1군 · 2001~2026</span><button type="button" class="chip" data-rangepanel style="padding:6px 10px;font-size:12px;background:var(--chip)">접기</button></span></div>
   ${recordYearMenu()}
-  <div class="range-dates" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:8px">
-   <label style="flex:1 1 130px;min-width:0;margin:0;font-size:12px;color:var(--sub)">시작일<input type="date" data-range-start value="${esc(recRange.start)}" min="2001-01-01" max="${TS}" style="box-sizing:border-box;width:100%;margin-top:4px"></label>
-   <span style="padding-bottom:12px;color:var(--sub)">~</span>
-   <label style="flex:1 1 130px;min-width:0;margin:0;font-size:12px;color:var(--sub)">종료일<input type="date" data-range-end value="${esc(recRange.end)}" min="2001-01-01" max="${TS}" style="box-sizing:border-box;width:100%;margin-top:4px"></label>
+  <div class="range-dates">
+   <label class="range-date-field">시작일<input type="date" data-range-start value="${esc(recRange.start)}" min="2001-01-01" max="${TS}"></label>
+   <span class="range-date-sep" aria-hidden="true">~</span>
+   <label class="range-date-field">종료일<input type="date" data-range-end value="${esc(recRange.end)}" min="2001-01-01" max="${TS}"></label>
   </div>
   <div class="range-presets" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${presets.map(([key,label])=>`<button type="button" class="chip" data-rangepreset="${key}" style="padding:8px 11px;font-size:12px;background:var(--chip)">${label}</button>`).join('')}</div>
-  <div class="sb" style="margin-top:8px;font-size:11.5px">${esc(anchorNote)}</div>
   <div style="display:flex;gap:8px;margin-top:12px">
    <button type="button" class="btn" data-rangeapply style="margin:0;flex:1;width:auto;max-width:none;padding:11px">조회</button>
    <button type="button" class="btn" data-rangereset style="margin:0;flex:0 0 auto;width:auto;max-width:none;padding:11px 16px;background:var(--chip);color:var(--ink)">초기화</button>

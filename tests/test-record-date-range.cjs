@@ -58,6 +58,22 @@ ok('date range UI hooks exist and records() enters the range view', () => {
   assert.ok(html.includes('${recordScopeTabs()}${careerRosterBasisNote()}${dateRangeEntryHTML()}'));
 });
 
+ok('date range panel stacks date inputs on mobile and drops the helper hint', () => {
+  const panel = functionSource('dateRangePanelHTML');
+  assert.ok(panel.includes('<div class="range-dates">'));
+  assert.ok(panel.includes('class="range-date-field"'));
+  assert.ok(!panel.includes('anchorNote'), 'helper hint removed from panel');
+  assert.ok(!html.includes('프리셋은 이 날짜를 끝으로 계산해요'), 'helper hint text removed');
+  const css = /<style id="bearstat-record-range-ui">([\s\S]*?)<\/style>/.exec(html);
+  assert.ok(css, 'range UI style block present');
+  assert.ok(css[1].includes('grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)'));
+  assert.ok(css[1].includes('grid-template-columns:minmax(0,1fr);gap:8px'));
+  assert.ok(css[1].includes('@media(max-width:480px)'));
+  assert.ok(css[1].includes('min-width:0'));
+  assert.ok(css[1].includes('-webkit-appearance:none'));
+  assert.ok(css[1].includes('min-height:44px'));
+});
+
 // ---------------------------------------------------------------
 // Shared context for the pure date helpers and aggregators
 // ---------------------------------------------------------------
