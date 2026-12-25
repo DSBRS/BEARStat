@@ -1157,6 +1157,9 @@ html.fa-modal-open{overflow:hidden}
 <style>.pitchtype-table{font-size:11px}.pitchtype-table th,.pitchtype-table td{padding:8px 2px;white-space:nowrap}.pitchtype-table th:first-child,.pitchtype-table td:first-child{padding-left:6px}.player-pitch-type>.sb{font-size:11.5px;font-weight:400;line-height:1.45;color:var(--sub)}</style>
 <style id="bearstat-record-range-ui">
 /* 개인기록 기간 조회 날짜칸: iOS Safari의 input[type=date] 고유 너비 때문에 카드 밖으로 넘치지 않게 한다. */
+.range-year-field{display:block;min-width:0;max-width:100%;margin:0}
+.range-field-label{display:block;margin:0;font-size:12px;color:var(--sub);font-weight:600;line-height:1.25}
+.range-year-field .record-menu-slot{margin-top:4px;max-width:100%}
 .range-dates{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:end;margin-top:8px;min-width:0;max-width:100%}
 .range-date-field{display:block;min-width:0;max-width:100%;margin:0;font-size:12px;color:var(--sub);font-weight:600}
 .range-date-field input[type="date"]{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:44px;margin:4px 0 0;padding:10px 10px;font-size:16px;line-height:1.25;overflow:hidden;-webkit-appearance:none;appearance:none;text-align:left}
@@ -1182,7 +1185,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='89a1f3855af8';
+const BEARSTAT_BUILD_VERSION='0d33adb08d4b';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -2581,7 +2584,8 @@ const BEARS_CLUB_NEWS=[
  {date:'2025-11-30',time:'',type:'contract',title:'최원준 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 잔류 · KBO 공시일 기준',place:''},
  {date:'2026-11-17',time:'',type:'contract',title:'양의지 선수의 FA 계약을 축하합니다. 🎉',desc:'2027 FA 1호 · 두산 베어스 잔류',place:''},
  {date:'2026-12-18',time:'',type:'contract',title:'정수빈 선수의 FA 계약을 축하합니다. 🎉',desc:'2027 FA 2호 · 두산 베어스 잔류 (4년 총액 44억 원)',place:'',detailId:'fa-soobin-20261218'},
- {date:'2026-12-21',time:'',type:'contract',title:'박동원 선수의 FA 계약을 축하합니다. 🎉',desc:'2027 FA 3호 · 두산 베어스 영입 (4년 최대 50억 원)',place:''}
+ {date:'2026-12-21',time:'',type:'contract',title:'박동원 선수의 합류를 환영합니다.',desc:'2027 FA 3호 · 두산 베어스 영입 (4년 최대 50억 원)',place:''},
+ {date:'2026-12-21',time:'',type:'contract',title:'배정대 선수의 합류를 환영합니다.',desc:'사인 앤드 트레이드 · KT에 김기연·천현재 이적 (3년 최대 14억 원 승계)',place:''}
 ];
 function bearsClubNewsEvents(ds){
  return BEARS_CLUB_NEWS.filter(item=>item.date===ds).map((item,index)=>({id:'club-news-'+item.date+'-'+index,date:item.date,time:item.time,type:item.type,title:item.title,desc:item.desc,place:item.place,detailId:item.detailId||''}));
@@ -6569,7 +6573,7 @@ function dateRangePanelHTML(){
  const presets=[['7d','최근 7일'],['14d','최근 14일'],['30d','최근 30일'],['all','전체']];
  return `<div class="card" style="margin-bottom:12px">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><b>기간 조회</b><span style="display:flex;align-items:center;gap:8px"><span class="sb">KBO 1군 · 2001~2026</span><button type="button" class="chip" data-rangepanel style="padding:6px 10px;font-size:12px;background:var(--chip)">접기</button></span></div>
-  ${recordYearMenu()}
+  <div class="range-year-field"><span class="range-field-label">기준 연도</span>${recordYearMenu()}</div>
   <div class="range-dates">
    <label class="range-date-field">시작일<input type="date" data-range-start value="${esc(recRange.start)}" min="2001-01-01" max="${TS}"></label>
    <span class="range-date-sep" aria-hidden="true">~</span>

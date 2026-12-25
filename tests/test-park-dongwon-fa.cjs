@@ -48,13 +48,14 @@ const newsCtx = vm.createContext({});
 vm.runInContext(html.slice(newsStart, newsEnd) + '\n' + html.slice(newsFnStart, newsFnEnd), newsCtx);
 const clubNewsEvents = ds => newsCtx.bearsClubNewsEvents(ds);
 
-ok('2026-12-21 달력: 2027 FA 3호 박동원 영입 (4년 최대 50억 원) 계약 일정 1건', () => {
-  const events = clubNewsEvents('2026-12-21');
+ok('2026-12-21 달력: 2027 FA 3호 박동원 영입 (4년 최대 50억 원) 합류 환영 일정 1건', () => {
+  const events = clubNewsEvents('2026-12-21').filter(e => e.title.includes('박동원'));
   assert.equal(events.length, 1);
   assert.equal(events[0].type, 'contract');
-  assert.equal(events[0].title, '박동원 선수의 FA 계약을 축하합니다. 🎉');
+  assert.equal(events[0].title, '박동원 선수의 합류를 환영합니다.');
   assert.equal(events[0].desc, '2027 FA 3호 · 두산 베어스 영입 (4년 최대 50억 원)');
   assert.ok(!events[0].detailId, '박동원 일정에는 손편지·팝업 연결 detailId가 없다');
+  assert.ok(!html.includes('박동원 선수의 FA 계약을 축하합니다.'), '옛 축하 문구는 남지 않는다');
 });
 
 ok('2026-12-21 박동원 FA 축하 팝업·배너는 추가하지 않았다', () => {

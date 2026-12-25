@@ -60,12 +60,16 @@ ok('date range UI hooks exist and records() enters the range view', () => {
 
 ok('date range panel stacks date inputs on mobile and drops the helper hint', () => {
   const panel = functionSource('dateRangePanelHTML');
+  assert.ok(panel.includes('<div class="range-year-field"><span class="range-field-label">기준 연도</span>${recordYearMenu()}</div>'));
   assert.ok(panel.includes('<div class="range-dates">'));
   assert.ok(panel.includes('class="range-date-field"'));
   assert.ok(!panel.includes('anchorNote'), 'helper hint removed from panel');
   assert.ok(!html.includes('프리셋은 이 날짜를 끝으로 계산해요'), 'helper hint text removed');
   const css = /<style id="bearstat-record-range-ui">([\s\S]*?)<\/style>/.exec(html);
   assert.ok(css, 'range UI style block present');
+  assert.ok(css[1].includes('.range-year-field{display:block;min-width:0;max-width:100%;margin:0}'));
+  assert.ok(css[1].includes('.range-field-label{display:block;margin:0;font-size:12px;color:var(--sub);font-weight:600'));
+  assert.ok(css[1].includes('.range-year-field .record-menu-slot{margin-top:4px;max-width:100%}'));
   assert.ok(css[1].includes('grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)'));
   assert.ok(css[1].includes('grid-template-columns:minmax(0,1fr);gap:8px'));
   assert.ok(css[1].includes('@media(max-width:480px)'));

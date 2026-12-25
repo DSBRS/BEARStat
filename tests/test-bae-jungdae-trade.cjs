@@ -30,6 +30,42 @@ function functionSource(name) {
 let checks = 0;
 const ok = (label, fn) => { try { fn(); checks++; } catch (e) { e.message = label + ': ' + e.message; throw e; } };
 
+// --- 0. 2026-12-21 계약 달력 일정: 배정대 합류 환영, 팝업·배너 없음 -------------------
+
+const newsStart = html.indexOf('const BEARS_CLUB_NEWS=[');
+const newsEnd = html.indexOf('\n];\n', newsStart) + 4;
+const newsFnStart = html.indexOf('function bearsClubNewsEvents(', newsEnd);
+const newsFnEnd = html.indexOf('\n}\n', newsFnStart) + 3;
+assert.ok(newsStart > 0 && newsEnd > 4 && newsFnStart > 0 && newsFnEnd > 3, 'BEARS_CLUB_NEWS found');
+const newsCtx = vm.createContext({});
+vm.runInContext(html.slice(newsStart, newsEnd) + '\n' + html.slice(newsFnStart, newsFnEnd), newsCtx);
+const clubNewsEvents = ds => newsCtx.bearsClubNewsEvents(ds);
+
+ok('2026-12-21 달력: 배정대 사인 앤드 트레이드 합류 환영 일정이 박동원과 함께 2건이다', () => {
+  const events = clubNewsEvents('2026-12-21');
+  assert.equal(events.length, 2);
+  const bae = events.filter(e => e.title.includes('배정대'));
+  assert.equal(bae.length, 1);
+  assert.equal(bae[0].id, 'club-news-2026-12-21-1');
+  assert.equal(bae[0].time, '');
+  assert.equal(bae[0].type, 'contract');
+  assert.equal(bae[0].title, '배정대 선수의 합류를 환영합니다.');
+  assert.equal(bae[0].desc, '사인 앤드 트레이드 · KT에 김기연·천현재 이적 (3년 최대 14억 원 승계)');
+  assert.ok(!bae[0].detailId, '배정대 일정에는 팝업·손편지 연결 detailId가 없다');
+  const park = events.filter(e => e.title.includes('박동원'));
+  assert.equal(park.length, 1);
+  assert.equal(park[0].title, '박동원 선수의 합류를 환영합니다.');
+});
+
+ok('2026-12-21 배정대 합류 축하 팝업·배너는 추가하지 않았다', () => {
+  assert.equal(html.includes('FA_BAE'), false);
+  assert.equal(html.includes('fa-bae'), false);
+  assert.equal(html.includes('data-fa-bae'), false);
+  assert.equal(/배정대/.test(functionSource('faSoobinModalHTML')), false, '정수빈 팝업에 배정대가 섞이지 않는다');
+  assert.equal(/배정대/.test(functionSource('faSoobinBannerHTML')), false, '정수빈 배너에 배정대가 섞이지 않는다');
+  assert.equal(clubNewsEvents('2026-12-21').every(e => e.type === 'contract'), true, '달력 일정은 contract 계열만');
+});
+
 // --- 1. 생일 명단: 김기연·천현재 2027 제외, 배정대 2027 추가 -------------------------
 
 const S = value => { if (value === undefined || value === null) return ''; const x = String(value).trim(); return (x === 'undefined' || x === 'null' || x === 'NaN') ? '' : x; };
