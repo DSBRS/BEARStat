@@ -1,0 +1,156 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+
+// Every inline script must still parse.
+for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+  if (!/\bsrc=|application\/json/.test(match[1])) new vm.Script(match[2]);
+}
+
+let checks = 0;
+const ok = (label, fn) => { try { fn(); checks++; } catch (e) { e.message = label + ': ' + e.message; throw e; } };
+
+function functionSource(name) {
+  const lines = html.split('\n');
+  const start = lines.findIndex(line => line.startsWith('function ' + name + '('));
+  assert.ok(start >= 0, 'function found: ' + name);
+  if (lines[start].endsWith('}')) return lines[start];
+  const close = lines.findIndex((line, i) => i > start && line === '}');
+  assert.ok(close > start, 'function close found: ' + name);
+  return lines.slice(start, close + 1).join('\n');
+}
+
+const S = value => { if (value === undefined || value === null) return ''; const x = String(value).trim(); return (x === 'undefined' || x === 'null' || x === 'NaN') ? '' : x; };
+const esc = v => S(v).replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+
+ok('index.html keeps first-line comment and LF endings', () => {
+  assert.ok(html.startsWith('<!-- retry pages deployment -->\n'));
+  assert.ok(!html.includes('\r\n'), 'index.html must keep LF endings');
+});
+
+ok('schedule view toggle has exactly two icon buttons (3-bar list and calendar) with no middle 2-bar icon', () => {
+  const toggle = functionSource('schedViewToggleHTML');
+  assert.ok(toggle.includes('data-schedview="${key}"'), 'buttons carry data-schedview');
+  assert.ok(toggle.includes("item('list','일정 카드 목록')") && toggle.includes("item('cal','달력')"), 'list then calendar');
+  assert.ok(toggle.includes('aria-pressed="${schedView===key?\'true\':\'false\'}"'), 'aria-pressed reflects the active view');
+  assert.ok(toggle.includes('role="group" aria-label="일정 보기 방식"'));
+  const icons = /const SCHED_VIEW_ICONS=\{([\s\S]*?)\n\};/.exec(html);
+  assert.ok(icons, 'icon table present');
+  assert.equal((icons[1].match(/<svg\b/g) || []).length, 2, 'exactly two SVG icons');
+  assert.equal((icons[1].match(/<rect x="3\.4"/g) || []).length, 3, 'list icon draws three rounded bars');
+  assert.ok(!icons[1].includes('<rect x="3.4" y="10.15" width="17.2" height="8"'), 'no two-bar variant');
+  assert.ok(html.includes('data-schedview="list"') === false, 'buttons are rendered from the table, not hard-coded');
+});
+
+ok('default view is the existing calendar and the choice persists in localStorage', () => {
+  assert.ok(html.includes("let schedView='cal';"), 'calendar is the default');
+  assert.ok(html.includes("localStorage.getItem('bearstat_sched_view')"), 'reads the saved view');
+  assert.ok(functionSource('rememberSchedView').includes("localStorage.setItem('bearstat_sched_view',view)"));
+  assert.ok(functionSource('calendar').includes("if(typeof schedView==='string'&&schedView==='list')return `<div class=\"card sched-list-card\">${calhead}${schedListHTML(y,m)}</div>`;"));
+  assert.ok(functionSource('calendar').includes('<div class="grid">'), 'calendar grid stays intact');
+  const clickStart = html.indexOf("const t=ev.target.closest('[data-careerpitchdetail]");
+const clickEnd = html.indexOf("document.addEventListener('change'", clickStart);
+assert.ok(clickStart > 0 && clickEnd > clickStart, 'main click handler found');
+const click = html.slice(clickStart, clickEnd);
+  assert.ok(click.includes("[data-schedview]"), 'click selector includes the toggle');
+  assert.ok(click.includes("else if(t.dataset.schedview!==undefined){if(['list','cal'].includes(t.dataset.schedview)&&schedView!==t.dataset.schedview){schedView=t.dataset.schedview;openIds.clear();schedListResetTop=true;rememberSchedView(schedView);keep()}}"), 'click handler switches the view');
+});
+
+ok('toggle sits in the calendar header row without touching the month navigation', () => {
+  assert.ok(html.includes('<div class="calendar-header-row">${calendarLegendHTML()}${schedViewToggleHTML()}</div>\n  ${calendar()}'), 'row wraps the legend and toggle above the calendar card');
+  const css = /<style id="bearstat-schedule-view-toggle">([\s\S]*?)<\/style>/.exec(html);
+  assert.ok(css, 'style block present');
+  assert.ok(css[1].includes('.calendar-header-row{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:24px 0 10px}'));
+  assert.ok(css[1].includes('.sched-view-toggle button.on{background:var(--card);color:var(--ink)'));
+  assert.ok(css[1].includes('.sched-view-toggle button.on svg *{fill:currentColor;stroke:none}'), 'active icon is solid');
+  assert.ok(css[1].includes('.sched-view-toggle button svg *{fill:none;stroke:currentColor;'), 'inactive icon is outline');
+  assert.ok(css[1].includes('.sched-list-scroll{display:flex;flex-direction:column;gap:10px;max-height:min(58vh,500px);overflow-y:auto;'));
+  assert.ok(css[1].includes('.calendar-header-row:has(.calendar-legend[open]){display:block}'), 'opened legend keeps full width');
+  // The month navigation markup is unchanged.
+  assert.ok(functionSource('calendar').includes('<button class="ib" data-m="-1">‹</button>') && functionSource('calendar').includes('<select id="calendar_jump_month"'));
+});
+
+// Shared context for the card list renderers.
+const events = [
+  { id: 'kbo-20260401', type: 'kbo', date: '2026-04-01', time: '18:30', title: '두산 vs 삼성', opp: '삼성', venue: '대구', homeAway: 'away', score: null, status: 'final' },
+  { id: 'fut-20260401', type: 'futures', date: '2026-04-01', time: '13:00', title: '퓨처스리그', opp: '고양', venue: '이천(두산)', homeAway: 'home' },
+  { id: 'birth-20260404', type: 'birthday', date: '2026-04-04', time: '', title: '김선수 생일' }
+];
+let filter = 'all';
+const ctx = vm.createContext({
+  S, esc, pad, TODAY: new Date('2026-04-02T00:00:00'), TS: '2026-04-02', sel: '2026-04-02',
+  calendarCategory: 'all', CALENDAR_FILTERS: [['all', '전체'], ['kbo', 'KBO'], ['birthday', '선수 생일']],
+  calendarCategoryMatch: e => true,
+  calendarEventsOnDate: ds => events.filter(e => e.date === ds),
+  calendarMarks: list => `<span class="cal-marks">${list.map(e => `<i class="cal-mark" data-type="${e.type}"></i>`).join('')}</span>`,
+  evRow: e => `<div class="ev" data-id="${e.id}">${esc(e.title)}</div>`
+});
+vm.runInContext([
+  functionSource('schedListGroupsForMonth'), functionSource('schedListDayHTML'), functionSource('schedListHTML')
+].join('\n'), ctx);
+
+ok('card list groups the same month data by date, in chronological order', () => {
+  const groups = vm.runInContext('schedListGroupsForMonth(2026,3)', ctx);
+  assert.deepEqual(Array.from(groups, g => g.ds), ['2026-04-01', '2026-04-04']);
+  assert.deepEqual(Array.from(groups[0].events, e => e.id), ['fut-20260401', 'kbo-20260401'], 'sorted by time inside a day');
+  assert.equal(groups[1].events.length, 1);
+});
+
+ok('each date group shows date + weekday header, marks and the shared event rows', () => {
+  const out = ctx.schedListHTML(2026, 3);
+  assert.ok(out.includes('<div class="sched-list-scroll">'));
+  assert.ok(out.includes('4월 1일 <span class="sched-day-week">(수)</span>'));
+  assert.ok(out.includes('4월 4일 <span class="sched-day-week">(토)</span>'));
+  assert.ok(out.includes('<span class="sched-day-today">오늘</span>') === false, 'today badge only on today with events');
+  assert.ok(out.includes('<span class="sched-day-count">2개</span>') && out.includes('<span class="sched-day-count">1개</span>'));
+  assert.ok(out.includes('<span class="cal-marks">'), 'day marks from the calendar (mascots / birthday / ticket …)');
+  assert.ok(out.includes('<div class="ev" data-id="fut-20260401">') && out.includes('<div class="ev" data-id="kbo-20260401">'), 'reuses evRow');
+  assert.ok(out.includes('data-schedday="2026-04-01"'));
+  assert.ok(!out.includes('data-schedday="2026-04-03"'), 'days without events are skipped');
+  // Sunday weekday color follows the calendar.
+  const sunday = ctx.schedListDayHTML({ ds: '2026-04-05', day: 5, date: new Date(2026, 3, 5), events: [events[2]] });
+  assert.ok(sunday.includes('class="sched-day-week sun">(일)</span>'));
+});
+
+ok('an empty month shows the minimal empty-state message', () => {
+  const out = ctx.schedListHTML(2026, 4);
+  assert.ok(out.includes('<div class="sched-list-empty"><b>5월에는 등록된 일정이 없어요.</b>다른 달을 선택해 보세요.</div>'));
+  assert.ok(!out.includes('sched-day-head'));
+});
+
+ok('the active calendar filter is carried into the card list with a note', () => {
+  const filtered = vm.createContext({
+    S, esc, pad, TODAY: new Date('2026-04-02T00:00:00'), TS: '2026-04-02',
+    calendarCategory: 'birthday', CALENDAR_FILTERS: [['all', '전체'], ['kbo', 'KBO'], ['birthday', '선수 생일']],
+    calendarEventsOnDate: ds => events.filter(e => e.date === ds && e.type === 'birthday'),
+    calendarMarks: list => `<span class="cal-marks">${list.map(e => `<i class="cal-mark" data-type="${e.type}"></i>`).join('')}</span>`,
+    evRow: e => `<div class="ev" data-id="${e.id}">${esc(e.title)}</div>`
+  });
+  vm.runInContext([
+    functionSource('schedListGroupsForMonth'), functionSource('schedListDayHTML'), functionSource('schedListHTML')
+  ].join('\n'), filtered);
+  const out = filtered.schedListHTML(2026, 3);
+  assert.ok(out.includes('<div class="sched-list-status"><span class="tag">선수 생일</span>일정만 보고 있어요</div>'));
+  assert.ok(!out.includes('data-id="kbo-20260401"'), 'other categories stay out of the list');
+  assert.ok(out.includes('data-schedday="2026-04-04"'));
+  assert.ok(filtered.schedListHTML(2026, 4).includes('<div class="sched-list-empty"><b>5월에는 등록된 일정이 없어요.</b>다른 분류를 골라 보세요.</div>'), 'empty month under a filter suggests another filter');
+});
+
+ok('switching months or views resets only the card list scroll, and expanding a card keeps it', () => {
+  const route = functionSource('route2');
+  assert.ok(route.includes("'.recscroll','.sched-list-scroll'"), 'route2 preserves the list scroll position');
+  assert.ok(route.includes("if(schedListResetTop){schedListResetTop=false;document.querySelectorAll('.sched-list-scroll').forEach(el=>{el.scrollTop=0})}"), 'list returns to top on month/view change');
+  const clickStart = html.indexOf("const t=ev.target.closest('[data-careerpitchdetail]");
+const clickEnd = html.indexOf("document.addEventListener('change'", clickStart);
+assert.ok(clickStart > 0 && clickEnd > clickStart, 'main click handler found');
+const click = html.slice(clickStart, clickEnd);
+  assert.ok(click.includes("else view=new Date(view.getFullYear(),view.getMonth()+m,1);schedListResetTop=true;keep()}"), 'month arrows reset the list scroll');
+  assert.ok(html.includes('view=new Date(y,m-1,1);sel=ymd(view);ev.target.blur();schedListResetTop=true;route2();'), 'year/month selects reset the list scroll');
+  assert.ok(!click.includes('schedListResetTop=true;openIds'), 'expanding a card does not reset the scroll');
+});
+
+console.log(`schedule view toggle: ${checks} checks passed`);

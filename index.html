@@ -1172,6 +1172,41 @@ html.fa-modal-open{overflow:hidden}
  .range-date-sep{display:none}
 }
 </style>
+<style id="bearstat-schedule-view-toggle">
+/* 일정 보기 전환: 아이콘 두 개(3줄 카드 목록·달력)만 둔 작은 세그먼트 스위치. */
+.calendar-header-row{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:24px 0 10px}
+.calendar-header-row:has(.calendar-legend[open]){display:block}
+.calendar-header-row:has(.calendar-legend[open]) .sched-view-toggle{position:absolute;right:0;top:0;z-index:1}
+.calendar-header-row .calendar-legend{margin:0;flex:1;min-width:0}
+.calendar-header-row .calendar-legend summary{min-height:32px}
+.sched-view-toggle{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;padding:3px;border-radius:12px;background:var(--chip)}
+.sched-view-toggle button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:28px;padding:0;border:0;border-radius:9px;background:transparent;color:var(--sub);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sched-view-toggle button svg{display:block;width:19px;height:19px}
+.sched-view-toggle button svg *{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.sched-view-toggle button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(20,20,60,.12)}
+.sched-view-toggle button.on svg *{fill:currentColor;stroke:none}
+.sched-view-toggle button:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+/* 일정 카드 스크롤형: 달력과 같은 달·분류의 일정을 날짜별 카드로 묶어 스크롤해 본다. */
+.sched-list-card .calhead{margin-bottom:6px}
+.sched-list-status{display:flex;align-items:center;gap:7px;margin:0 0 8px;font-size:12px;font-weight:700;color:var(--sub)}
+.sched-list-status .tag{margin-right:0}
+.sched-list-scroll{display:flex;flex-direction:column;gap:10px;max-height:min(58vh,500px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 1px}
+.sched-day{flex:0 0 auto;padding:12px 14px 6px;border-radius:14px;background:var(--bg)}
+.sched-day.today{box-shadow:inset 0 0 0 1.5px var(--navy)}
+.sched-day-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sched-day-date{font-size:14.5px;font-weight:800;letter-spacing:-.3px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sched-day-week{font-weight:700;color:var(--sub)}
+.sched-day-week.sun{color:var(--acc)}
+.sched-day-today{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:var(--navy);color:var(--bg);font-size:10.5px;font-weight:800;line-height:1.3;white-space:nowrap}
+.sched-day-head .cal-marks{position:static;left:auto;right:auto;bottom:auto;transform:none;width:auto;max-width:none!important;height:20px;gap:3px!important;justify-content:flex-start!important}
+.sched-day-head .cal-marks .cal-mark.mascot-badge,.sched-day-head .cal-marks .cal-mark.cancellation-badge,.sched-day-head .cal-marks .cal-mark.champion-bear-badge{width:20px;height:20px}
+.sched-day-count{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--sub);white-space:nowrap}
+.sched-day-events .ev{padding:12px 0}
+.sched-day-events .ev:first-child{padding-top:10px}
+.sched-list-empty{padding:34px 8px 38px;text-align:center;color:var(--sub);font-size:13px;line-height:1.6}
+.sched-list-empty b{display:block;margin-bottom:4px;font-size:15px;font-weight:800;letter-spacing:-.2px;color:var(--ink)}
+@media(max-width:360px){.sched-day{padding:12px 12px 6px}}
+</style>
 </head>
 
 <body>
@@ -1185,7 +1220,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='b9b593222964';
+const BEARSTAT_BUILD_VERSION='fc9318436db7';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -4010,18 +4045,48 @@ function calendarCategoryMatch(e,category=calendarCategory){
 }
 function calendarEventsOnDate(ds){return eventsOnDate(ds).filter(isPublicScheduleEvent).filter(e=>calendarCategoryMatch(e));}
 function calendarFilterHTML(){return `<div class="calendar-filter" role="group" aria-label="캘린더 일정 분류">${CALENDAR_FILTERS.map(([key,label])=>`<button type="button" data-calfilter="${key}" class="${calendarCategory===key?'active':''}" aria-pressed="${calendarCategory===key}">${label}</button>`).join('')}</div>`;}
+let schedView='cal';
+try{const savedSchedView=localStorage.getItem('bearstat_sched_view');if(savedSchedView==='list'||savedSchedView==='cal')schedView=savedSchedView;}catch{}
+let schedListResetTop=false;
+function rememberSchedView(view){try{localStorage.setItem('bearstat_sched_view',view)}catch{}}
+const SCHED_VIEW_ICONS={
+  list:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.4" y="5" width="17.2" height="3.7" rx="1.85"/><rect x="3.4" y="10.15" width="17.2" height="3.7" rx="1.85"/><rect x="3.4" y="15.3" width="17.2" height="3.7" rx="1.85"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="6" width="16" height="4.4" rx="1.8"/><path d="M4 12.6h16v3.6a2.7 2.7 0 0 1-2.7 2.7H6.7A2.7 2.7 0 0 1 4 16.2z"/><rect x="7.4" y="3.2" width="2" height="4.8" rx="1"/><rect x="14.6" y="3.2" width="2" height="4.8" rx="1"/></svg>'
+};
+function schedViewToggleHTML(){
+  const item=(key,label)=>`<button type="button" data-schedview="${key}" class="${schedView===key?'on':''}" aria-pressed="${schedView===key?'true':'false'}" aria-label="${label}" title="${label}">${SCHED_VIEW_ICONS[key]}</button>`;
+  return `<div class="sched-view-toggle" role="group" aria-label="일정 보기 방식">${item('list','일정 카드 목록')}${item('cal','달력')}</div>`;
+}
+function schedListGroupsForMonth(y,m){
+  const last=new Date(y,m+1,0).getDate(),groups=[];
+  for(let day=1;day<=last;day++){
+    const ds=`${y}-${pad(m+1)}-${pad(day)}`,events=calendarEventsOnDate(ds).slice().sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+    if(events.length)groups.push({ds,day,events,date:new Date(y,m,day)});
+  }
+  return groups;
+}
+function schedListDayHTML(group){
+  const {ds,day,events,date}=group,dow=date.getDay(),weekday='일월화수목금토'[dow],marks=calendarMarks(events,true);
+  return `<section class="sched-day${ds===TS?' today':''}" data-schedday="${ds}"><div class="sched-day-head"><span class="sched-day-date">${date.getMonth()+1}월 ${day}일 <span class="sched-day-week${dow===0?' sun':''}">(${weekday})</span></span>${ds===TS?'<span class="sched-day-today">오늘</span>':''}${marks}<span class="sched-day-count">${events.length}개</span></div><div class="sched-day-events">${events.map(evRow).join('')}</div></section>`;
+}
+function schedListHTML(y,m){
+  const groups=schedListGroupsForMonth(y,m),filterRow=CALENDAR_FILTERS.find(([key])=>key===calendarCategory),filterNote=calendarCategory!=='all'&&filterRow?`<div class="sched-list-status"><span class="tag">${esc(filterRow[1])}</span>일정만 보고 있어요</div>`:'';
+  const body=groups.length?groups.map(schedListDayHTML).join(''):`<div class="sched-list-empty"><b>${m+1}월에는 등록된 일정이 없어요.</b>${calendarCategory==='all'?'다른 달을 선택해 보세요.':'다른 분류를 골라 보세요.'}</div>`;
+  return `${filterNote}<div class="sched-list-scroll">${body}</div>`;
+}
 function calendar(){
   const y=view.getFullYear(),m=view.getMonth(),first=new Date(y,m,1),start=addDays(first,-first.getDay()),all=Repo.all(),
     // 연도 선택지는 내년까지가 아니라 일정이 들어 있는 마지막 해까지 연다(군복무 전역일처럼 몇 년 뒤 일정이 있다).
     lastYear=Math.max(y,TODAY.getFullYear()+1,...all.map(e=>+S(e.date).slice(0,4)),...BEARS_MILITARY_SERVICE.map(row=>+row[3].slice(0,4)));
+  const calhead=`<div class="calhead"><button class="ib" data-m="-1">‹</button><div class="calendar-period"><label class="calendar-period-select"><select id="calendar_jump_year" aria-label="캘린더 연도">${Array.from({length:lastYear-Math.min(1982,y)+1},(_,i)=>lastYear-i).map(v=>`<option value="${v}"${v===y?' selected':''}>${v}년</option>`).join('')}</select><span aria-hidden="true">⌄</span></label><span class="calendar-period-divider" aria-hidden="true"></span><label class="calendar-period-select"><select id="calendar_jump_month" aria-label="캘린더 월">${Array.from({length:12},(_,i)=>`<option value="${i+1}"${i===m?' selected':''}>${i+1}월</option>`).join('')}</select><span aria-hidden="true">⌄</span></label></div><span><button class="ib" data-m="0">오늘</button> <button class="ib" data-m="1">›</button></span></div>`;
+  if(typeof schedView==='string'&&schedView==='list')return `<div class="card sched-list-card">${calhead}${schedListHTML(y,m)}</div>`;
   let cells='';
   for(let i=0;i<42;i++){
     const d=addDays(start,i),ds=ymd(d),dayEvents=calendarEventsOnDate(ds),opening=openingDayCellMark(dayEvents);
     const dot=calendarMarks(dayEvents,true);
     cells+=`<button class="d${d.getMonth()!==m?' o':''}${d.getDay()===0?' sun':''}${ds===TS?' today':''}${ds===sel?' sel':''}${opening?' has-opening':''}" data-d="${ds}">${d.getDate()}${opening}${dot}</button>`;
   }
-  return `<div class="card"><div class="calhead"><button class="ib" data-m="-1">‹</button><div class="calendar-period"><label class="calendar-period-select"><select id="calendar_jump_year" aria-label="캘린더 연도">${Array.from({length:lastYear-Math.min(1982,y)+1},(_,i)=>lastYear-i).map(v=>`<option value="${v}"${v===y?' selected':''}>${v}년</option>`).join('')}</select><span aria-hidden="true">⌄</span></label><span class="calendar-period-divider" aria-hidden="true"></span><label class="calendar-period-select"><select id="calendar_jump_month" aria-label="캘린더 월">${Array.from({length:12},(_,i)=>`<option value="${i+1}"${i===m?' selected':''}>${i+1}월</option>`).join('')}</select><span aria-hidden="true">⌄</span></label></div><span><button class="ib" data-m="0">오늘</button> <button class="ib" data-m="1">›</button></span></div>
-  <div class="grid">${'일월화수목금토'.split('').map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div></div>`;
+  return `<div class="card">${calhead}<div class="grid">${'일월화수목금토'.split('').map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div></div>`;
 }
 let adminSecretTaps=0,adminSecretLastTap=0;
 document.addEventListener('input',ev=>{if(ev.target.matches('[data-careerinput]'))updateCareerRates()});
@@ -4527,7 +4592,7 @@ function home(){
   return `${desktopHomeHTML()}<div class="brand home-mobile-brand"><button class="logo admin-secret" id="admin_secret" type="button">BEARS<b>tat</b></button><div class="home-mobile-actions"><button type="button" class="ib" data-copy-home-link aria-label="홈페이지 링크 복사" title="링크 복사"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button type="button" class="ib theme-toggle" data-toggle-theme aria-label="다크 모드로 전환" title="다크 모드로 전환">${THEME_ICONS}</button><button type="button" class="ib" data-open-push aria-label="일정 알림 설정"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button></div></div>
   ${desktopMedia.matches?'':faYangBannerHTML()}${desktopMedia.matches?'':faSoobinBannerHTML()}
   <div class="mobile-today-schedule">${desktopMedia.matches?'':homeTodayScheduleHTML()}</div>
-  <div class="desktop-home-grid"><section class="desktop-calendar"><h2 class="desktop-section-title">베어스 일정</h2>${scheduleSearchHTML()}${calendarLegendHTML()}
+  <div class="desktop-home-grid"><section class="desktop-calendar"><h2 class="desktop-section-title">베어스 일정</h2>${scheduleSearchHTML()}<div class="calendar-header-row">${calendarLegendHTML()}${schedViewToggleHTML()}</div>
   ${calendar()}</section><section class="desktop-day">${desktopMedia.matches?homeTodayScheduleHTML():''}
   <h2>${sd.getMonth()+1}월 ${sd.getDate()}일 (${'일월화수목금토'[sd.getDay()]}) 일정</h2>
   ${rescheduleArrivalsHTML(sel)}<div class="card">${evs.length?evs.map(evRow).join(''):'<div class="empty">일정이 없습니다.</div>'}</div>
@@ -7869,7 +7934,7 @@ document.addEventListener('change',ev=>{
  if(!['calendar_jump_year','calendar_jump_month'].includes(ev.target.id))return;
  const y=Number(document.getElementById('calendar_jump_year')?.value),m=Number(document.getElementById('calendar_jump_month')?.value);
  if(!Number.isInteger(y)||!Number.isInteger(m)||m<1||m>12)return;
- view=new Date(y,m-1,1);sel=ymd(view);ev.target.blur();route2();
+ view=new Date(y,m-1,1);sel=ymd(view);ev.target.blur();schedListResetTop=true;route2();
 });
 function admin(){
   const e=editing||{type:'kbo',date:TS,time:'',title:'',place:'',homeAway:'',program:'',channel:'',players:[],desc:''};
@@ -10323,7 +10388,7 @@ document.addEventListener('click',ev=>{
   if(recordLink){ev.preventDefault();ev.stopPropagation();openGamePlayerRecord(recordLink.dataset.playerRecord,recordLink.dataset.recordRole,{year:+recordLink.dataset.recordYear,league:recordLink.dataset.recordLeague,season:recordLink.dataset.recordSeason,postStage:recordLink.dataset.recordPoststage});return;}
   const matchupLink=ev.target.closest('[data-opp-matchup]');
   if(matchupLink){ev.preventDefault();ev.stopPropagation();openOpponentMatchup(matchupLink.dataset.oppMatchup,matchupLink.dataset.oppMatchupTeam,matchupLink.dataset.oppMatchupYear,matchupLink.dataset.oppMatchupKind);return;}
-  const t=ev.target.closest('[data-careerpitchdetail],[data-careerhistorymore],[data-careerpitchclose],[data-careerpitchback],[data-recordscope],[data-recordrange],[data-rangepanel],[data-rangepreset],[data-rangeapply],[data-rangereset],[data-pmilestone],[data-pmilestonescope],[data-pmilestoneclose],[data-pmilestoneback],[data-mileopen],[data-mileclose],#mile_save,#mile_save_top,#mile_import,#mile_copycareer,[data-milescope],[data-milerole],[data-milemetric],[data-calfilter],[data-d],[data-m],[data-t],[data-x],[data-sort],[data-osort],[data-oppkind],[data-oppsort-pitch],[data-player],[data-sheetclose],[data-sheetback],[data-gamebatter],[data-gameclose],[data-gameback],[data-cmbatter],[data-cmbatterclose],[data-cmbatterback],[data-opphist],[data-oppdetail-stat],[data-opppitchstat],[data-oppclose],[data-oppback],[data-rkind],[data-rptab],[data-rbtab],[data-sdimension],[data-svalue],[data-rleague],[data-hstat],[data-phretry],[data-sstat],[data-pstat],[data-prole],[data-rseason],[data-rpoststage],[data-rperiod],[data-rmonth],[data-rweek],[data-orderhist],[data-ordergame],[data-defenseretry],[data-defensepos],[data-ryear],[data-syear],[data-aroster],[data-aeduroster],[data-ad],[data-am],[data-hrdel],[data-edit],[data-del],[data-hide-auto],[data-restore-auto],#admin_search_btn,#admin_search_clear,#admin_all,#admin_new,#admin_back,#addhr,#save,#saveroster,#saveeduroster,#cancel,#login,#logout');if(!t)return;
+  const t=ev.target.closest('[data-careerpitchdetail],[data-careerhistorymore],[data-careerpitchclose],[data-careerpitchback],[data-recordscope],[data-recordrange],[data-rangepanel],[data-rangepreset],[data-rangeapply],[data-rangereset],[data-pmilestone],[data-pmilestonescope],[data-pmilestoneclose],[data-pmilestoneback],[data-mileopen],[data-mileclose],#mile_save,#mile_save_top,#mile_import,#mile_copycareer,[data-milescope],[data-milerole],[data-milemetric],[data-calfilter],[data-d],[data-m],[data-t],[data-x],[data-sort],[data-osort],[data-oppkind],[data-oppsort-pitch],[data-player],[data-sheetclose],[data-sheetback],[data-gamebatter],[data-gameclose],[data-gameback],[data-cmbatter],[data-cmbatterclose],[data-cmbatterback],[data-opphist],[data-oppdetail-stat],[data-opppitchstat],[data-oppclose],[data-oppback],[data-rkind],[data-rptab],[data-rbtab],[data-sdimension],[data-svalue],[data-rleague],[data-hstat],[data-phretry],[data-sstat],[data-pstat],[data-prole],[data-rseason],[data-rpoststage],[data-rperiod],[data-rmonth],[data-rweek],[data-orderhist],[data-ordergame],[data-defenseretry],[data-defensepos],[data-ryear],[data-syear],[data-aroster],[data-aeduroster],[data-ad],[data-am],[data-hrdel],[data-edit],[data-del],[data-hide-auto],[data-restore-auto],#admin_search_btn,#admin_search_clear,#admin_all,#admin_new,#admin_back,#addhr,#save,#saveroster,#saveeduroster,#cancel,#login,#logout,[data-schedview]');if(!t)return;
   if(!isOwner&&(t.dataset.edit||t.dataset.del||['save','saveroster','saveeduroster','admin_new','addhr'].includes(t.id)))return;
   const keep=()=>{const historyTop=document.querySelector('.historybox')?.scrollTop;const y=scrollY,left=document.querySelector('.opp-scroll,.record-scroll')?.scrollLeft;route2();const scroller=document.querySelector('.opp-scroll,.record-scroll');if(scroller&&left!==undefined)scroller.scrollLeft=left;const history=document.querySelector('.historybox');if(history&&historyTop!==undefined)history.scrollTop=historyTop;scrollTo(0,y)};
   if(t.dataset.careerpitchdetail!==undefined){if(['g','w','l','s','h','cg','sho'].includes(t.dataset.careerpitchdetail)){careerPitchDetailStat=careerPitchDetailStat===t.dataset.careerpitchdetail?null:t.dataset.careerpitchdetail;careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;if(careerPitchDetailStat){playerHistoryStat=null;pitcherHistoryStat=null}keep()}}
@@ -10347,8 +10412,9 @@ document.addEventListener('click',ev=>{
   else if(t.dataset.milerole){if(['pitcher','hitter','team'].includes(t.dataset.milerole)){milestoneRole=t.dataset.milerole;milestoneMetric='all';milestoneEdit=null;keep()}}
   else if(t.dataset.milemetric){if(t.dataset.milemetric==='all'||MILESTONE_METRICS[milestoneRole].some(m=>m.key===t.dataset.milemetric)){milestoneMetric=t.dataset.milemetric;keep()}}
   else if(t.dataset.calfilter!==undefined){if(CALENDAR_FILTERS.some(([key])=>key===t.dataset.calfilter)){calendarCategory=t.dataset.calfilter;openIds.clear();keep()}}
+  else if(t.dataset.schedview!==undefined){if(['list','cal'].includes(t.dataset.schedview)&&schedView!==t.dataset.schedview){schedView=t.dataset.schedview;openIds.clear();schedListResetTop=true;rememberSchedView(schedView);keep()}}
   else if(t.dataset.d){sel=t.dataset.d;const d=new Date(sel+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);keep()}
-  else if(t.dataset.m!==undefined){const m=+t.dataset.m;if(m===0){sel=TS;view=new Date(TODAY.getFullYear(),TODAY.getMonth(),1)}else view=new Date(view.getFullYear(),view.getMonth()+m,1);keep()}
+  else if(t.dataset.m!==undefined){const m=+t.dataset.m;if(m===0){sel=TS;view=new Date(TODAY.getFullYear(),TODAY.getMonth(),1)}else view=new Date(view.getFullYear(),view.getMonth()+m,1);schedListResetTop=true;keep()}
   else if(t.dataset.x){const id=t.dataset.x;openIds.has(id)?openIds.delete(id):openIds.add(id);keep()}
   else if(t.dataset.gamebatter!==undefined){
     gameBatterSheet={
@@ -10590,7 +10656,7 @@ document.addEventListener('input',ev=>{if(ev.target.matches('[data-edu-stat]'))c
 
 function route2(){
  const r=document.body.dataset.r,x=window.scrollX,y=window.scrollY;
- const scrollGroups=['.sheet','.historybox','.opp-scroll,.record-scroll','.recscroll'];
+  const scrollGroups=['.sheet','.historybox','.opp-scroll,.record-scroll','.recscroll','.sched-list-scroll'];
  const positions=scrollGroups.map(selector=>[selector,[...document.querySelectorAll(selector)].map(el=>({top:el.scrollTop,left:el.scrollLeft}))]);
  const choiceMenu=captureChoiceMenu();
  updateNavigation(r);
@@ -10598,6 +10664,7 @@ function route2(){
  restoreChoiceMenu(choiceMenu,r);
  syncThemeControls();
  for(const [selector,saved] of positions)document.querySelectorAll(selector).forEach((el,i)=>{if(saved[i]){el.scrollTop=saved[i].top;el.scrollLeft=saved[i].left;}});
+ if(schedListResetTop){schedListResetTop=false;document.querySelectorAll('.sched-list-scroll').forEach(el=>{el.scrollTop=0})}
  window.scrollTo({left:x,top:y,behavior:'instant'});
 }
 
