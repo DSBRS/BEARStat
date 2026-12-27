@@ -194,10 +194,10 @@ checks += 2;
 // 7. 한일 드림 플레이어즈 게임과 더 제너레이션 매치의 예매·경기 일정 (2026-11-23 ~ 12-06).
 const upcoming = {
   'ticket-hanildream-20261123-41': ['2026-11-23', '14:00', 'ticket', '2026 한일 드림 플레이어즈 게임 일반 예매 오픈'],
-  'club-hanildream-20261204-42': ['2026-12-04', '18:30', 'club', '2026 한일 드림 플레이어즈 게임 전야제'],
-  'club-hanildream-20261205-43': ['2026-12-05', '14:00', 'club', '2026 한일 드림 플레이어즈 게임 본경기'],
+  'club-hanildream-20261204-42': ['2026-12-04', '18:30', 'special', '2026 한일 드림 플레이어즈 게임 전야제'],
+  'club-hanildream-20261205-43': ['2026-12-05', '14:00', 'special', '2026 한일 드림 플레이어즈 게임 본경기'],
   'ticket-generationmatch-20261126-44': ['2026-11-26', '14:00', 'ticket', '2026 더 제너레이션 매치 티켓 예매 오픈'],
-  'club-generationmatch-20261206-45': ['2026-12-06', '18:30', 'club', '2026 더 제너레이션 매치']
+  'club-generationmatch-20261206-45': ['2026-12-06', '18:30', 'special', '2026 더 제너레이션 매치']
 };
 for (const [id, expected] of Object.entries(upcoming)) {
   const event = club.find(e => e.id === id);
@@ -222,7 +222,7 @@ for (const feed of feeds) {
   }
 }
 
-// 8. 예매일에는 티켓 아이콘, 행사일에는 구단 행사 표시가 달력 칸에 그려집니다.
+// 8. 예매일에는 티켓 아이콘, 특별 경기일(한일 드림 플레이어즈·제너레이션 매치)에는 스페셜 매치 표시가 달력 칸에 그려집니다.
 const clubMarkCtx = vm.createContext({
   S: x => (x == null ? '' : String(x)),
   esc: x => String(x),
@@ -230,7 +230,7 @@ const clubMarkCtx = vm.createContext({
   calendarIconSVG: () => '<svg></svg>'
 });
 vm.runInContext(markSource, clubMarkCtx);
-for (const [date, mark] of [['2026-11-23', 'ticket-mark'], ['2026-11-26', 'ticket-mark'], ['2026-12-04', 'club-mark'], ['2026-12-05', 'club-mark'], ['2026-12-06', 'club-mark']]) {
+for (const [date, mark] of [['2026-11-23', 'ticket-mark'], ['2026-11-26', 'ticket-mark'], ['2026-12-04', 'special-mark'], ['2026-12-05', 'special-mark'], ['2026-12-06', 'special-mark']]) {
   const markHtml = clubMarkCtx.calendarMarks(club.filter(e => e.date === date), true);
   assert.ok(markHtml.includes('cal-mark ' + mark), date + ' 달력에 ' + mark + ' 표시가 있어야 합니다');
   assert.ok(!markHtml.includes('cal-mark circle'), '분류된 일정에는 기타 일정 점을 붙이지 않습니다');

@@ -38,13 +38,16 @@ class NotificationExportTests(unittest.TestCase):
   html=ROOT.joinpath('index.html').read_text()
   source=module.array_literal(html,'CLUB_EVENTS')
   expected={e['id']:e for e in source if e.get('time')}
-  actual={e['id']:e for e in module.notification_events(html)['events'] if e['type'] in ('club','fan','ticket','broadcast','radio','etc')}
+  actual={e['id']:e for e in module.notification_events(html)['events'] if e['type'] in ('club','special','fan','ticket','broadcast','radio','etc')}
   self.assertTrue(expected)
   self.assertEqual(actual,expected)
   bears={e['date']:e for e in source}
   self.assertEqual(bears['2026-11-21']['type'],'ticket')
   self.assertEqual(bears['2026-11-28']['type'],'club')
   self.assertEqual(bears['2026-11-28']['time'],'11:00')
+  self.assertEqual(bears['2026-12-04']['type'],'special')
+  self.assertEqual(bears['2026-12-05']['type'],'special')
+  self.assertEqual(bears['2026-12-06']['type'],'special')
  def test_unexpected_type_in_the_club_schedule_fails(self):
   with self.assertRaises(ValueError):module.notification_events("const NATIONAL_TEAM_GAMES=[]; const CLUB_EVENTS=[{id:'x',type:'kbo',date:'2026-11-21',time:'11:00'}]; const BEARS_HARU_BIRTHDAYS=[];",dt.date(2026,11,17))
  def test_birthday_events_are_push_ready(self):

@@ -82,7 +82,9 @@ ok('김기연(66112)은 2027 생일이 빠지고 2024~2026만 남는다', () => 
   const p = birthdayPlayers.find(x => x.id === '66112');
   assert.ok(p && p.n === '김기연' && p.b === '1997-09-07');
   assert.deepEqual([...p.y], [2024, 2025, 2026]);
-  assert.equal(birthdayEvents('2027-09-07')[0].title, '박지훈 선수 생일');
+  // 2027-09-07에 남아 있던 박지훈도 2026-12-27 LG 보상선수 이적으로 2027 생일이 빠졌고, 2026 생일은 남는다.
+  assert.equal(birthdayEvents('2027-09-07').length, 0);
+  assert.equal(birthdayEvents('2026-09-07')[0].title, '박지훈 · 김기연 선수 생일');
 });
 
 ok('천현재(52208)는 2027 생일이 빠지고 2022·2024~2026만 남는다', () => {
@@ -122,13 +124,14 @@ ok('발행 피드: 2027-06-12 배정대 생일 포함, 2027년 김기연·천현
   assert.equal(shared.desc, '배정대, 정원진(2027 육성 입단) 선수의 생일입니다!');
   assert.deepEqual(shared.players, ['배정대', '정원진']);
   assert.equal(feedBirthdays.has('2027-07-05'), false, '천현재 2027 생일 없음');
-  assert.equal(feedBirthdays.get('2027-09-07').title, '박지훈 선수 생일');
+  assert.equal(feedBirthdays.has('2027-09-07'), false, '박지훈 2027 생일 없음 (2026-12-27 LG 보상선수 이적)');
   const named = feed.events.filter(e => e.type === 'birthday' && (e.title.includes('배정대') || e.players.includes('배정대')));
   assert.deepEqual(named.map(e => e.date), ['2027-06-12']);
   for (const e of feedBirthdays.values()) {
     if (e.date.startsWith('2027-')) {
       assert.ok(!e.players.includes('김기연'), '김기연 2027 생일 없음: ' + e.date);
       assert.ok(!e.players.includes('천현재'), '천현재 2027 생일 없음: ' + e.date);
+      assert.ok(!e.players.includes('박지훈'), '박지훈 2027 생일 없음: ' + e.date);
     }
   }
 });

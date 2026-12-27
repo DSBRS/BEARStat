@@ -24,7 +24,7 @@ BIRTHDAY_MAX_SEASON_GAP = 1
 # openings, club and fan events) that the calendar already shows.
 SCHEDULE_ARRAYS = (
     ('NATIONAL_TEAM_GAMES', ('national',)),
-    ('CLUB_EVENTS', ('club', 'fan', 'ticket', 'broadcast', 'radio', 'etc')),
+    ('CLUB_EVENTS', ('club', 'special', 'fan', 'ticket', 'broadcast', 'radio', 'etc')),
 )
 
 def array_literal(html, name):

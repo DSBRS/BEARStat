@@ -68,10 +68,32 @@ ok('toggle sits in the calendar header row without touching the month navigation
   assert.ok(css[1].includes('.sched-view-toggle button.on{background:var(--card);color:var(--ink)'));
   assert.ok(css[1].includes('.sched-view-toggle button.on svg *{fill:currentColor;stroke:none}'), 'active icon is solid');
   assert.ok(css[1].includes('.sched-view-toggle button svg *{fill:none;stroke:currentColor;'), 'inactive icon is outline');
-  assert.ok(css[1].includes('.sched-list-scroll{display:flex;flex-direction:column;gap:10px;max-height:min(58vh,500px);overflow-y:auto;'));
+  // 목록 모드: 달 전체를 끝까지 펼치고(내부 스크롤 없음), 연·월 머리(.calhead)는 상단에 고정한다.
+  assert.ok(css[1].includes('.sched-list-scroll{display:flex;flex-direction:column;gap:10px;padding:2px 1px 4px}'), 'list flows full length');
+  assert.ok(!/\.sched-list-scroll\{[^}]*max-height/.test(css[1]), 'list has no inner max-height');
+  assert.ok(!/\.sched-list-scroll\{[^}]*overflow-y/.test(css[1]), 'list has no inner scroll');
+  assert.ok(css[1].includes('.sched-list-card{padding-top:0}'));
+  assert.ok(css[1].includes('.sched-list-card .calhead{position:-webkit-sticky;position:sticky;top:env(safe-area-inset-top,0px);z-index:9;margin:0 -16px 8px;padding:14px 16px 10px;background:var(--card);border-bottom:1px solid var(--line);'), 'month header sticks below the safe area with an opaque card background');
+  assert.ok(css[1].includes('@media(min-width:1024px){.sched-list-card .calhead{border-radius:14px 14px 0 0}.desktop-home-grid:has(.sched-list-card){grid-template-columns:minmax(0,1fr)}}'), 'desktop list spans full width without a duplicate day column');
+  assert.ok(css[1].includes('.cal-mark.special-mark{'), '스페셜 매치 달력 마크 스타일이 있다');
   assert.ok(css[1].includes('.calendar-header-row:has(.calendar-legend[open]){display:block}'), 'opened legend keeps full width');
   // The month navigation markup is unchanged.
   assert.ok(functionSource('calendar').includes('<button class="ib" data-m="-1">‹</button>') && functionSource('calendar').includes('<select id="calendar_jump_month"'));
+});
+
+ok('list mode omits the bottom selected-day panel; calendar mode keeps it', () => {
+  const src = functionSource('home');
+  assert.ok(src.includes("${schedView==='list'?'':`<h2>${sd.getMonth()+1}월 ${sd.getDate()}일 ("), '선택한 날짜 패널은 목록 모드에서만 빠진다');
+  assert.ok(src.includes("<div class=\"empty\">일정이 없습니다.</div>'}</div>`}"), '달력 모드의 선택일 카드는 그대로');
+});
+
+ok('list mode month changes return to the top of the list card (sticky header stays in view)', () => {
+  const route = functionSource('route2');
+  assert.ok(html.includes('let schedListResetTop=false,schedListMonthReset=false;'), 'month reset flag exists');
+  assert.ok(route.includes("const listReset=schedView==='list'&&schedListResetTop&&schedListMonthReset;schedListMonthReset=false;"), 'list month reset is detected before the flag clears');
+  assert.ok(route.includes("if(listReset){const card=document.querySelector('.sched-list-card');if(card){const safe=parseFloat(getComputedStyle(document.documentElement).paddingTop)||0;window.scrollTo({left:x,top:Math.max(0,card.getBoundingClientRect().top+window.scrollY-safe),behavior:'instant'})}}"), 'list month change scrolls to the list card top below the safe area');
+  const keep = html.slice(html.indexOf('const keep=()=>{'), html.indexOf('const keep=()=>{') + 700);
+  assert.ok(keep.includes("listReset=schedView==='list'&&schedListResetTop&&schedListMonthReset;") && keep.includes('if(!listReset)scrollTo(0,y)'), 'keep does not undo the list reset scroll; calendar mode keeps its scroll');
 });
 
 // Shared context for the card list renderers.
@@ -148,9 +170,10 @@ ok('switching months or views resets only the card list scroll, and expanding a 
 const clickEnd = html.indexOf("document.addEventListener('change'", clickStart);
 assert.ok(clickStart > 0 && clickEnd > clickStart, 'main click handler found');
 const click = html.slice(clickStart, clickEnd);
-  assert.ok(click.includes("else view=new Date(view.getFullYear(),view.getMonth()+m,1);schedListResetTop=true;keep()}"), 'month arrows reset the list scroll');
-  assert.ok(html.includes('view=new Date(y,m-1,1);sel=ymd(view);ev.target.blur();schedListResetTop=true;route2();'), 'year/month selects reset the list scroll');
+  assert.ok(click.includes("else view=new Date(view.getFullYear(),view.getMonth()+m,1);schedListResetTop=true;schedListMonthReset=true;keep()}"), 'month arrows reset the list scroll');
+  assert.ok(html.includes('view=new Date(y,m-1,1);sel=ymd(view);ev.target.blur();schedListResetTop=true;schedListMonthReset=true;route2();'), 'year/month selects reset the list scroll');
   assert.ok(!click.includes('schedListResetTop=true;openIds'), 'expanding a card does not reset the scroll');
+  assert.ok(!click.includes('schedListMonthReset=true;rememberSchedView'), 'view toggle keeps the page position');
 });
 
 console.log(`schedule view toggle: ${checks} checks passed`);
