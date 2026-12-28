@@ -1,5 +1,5 @@
 // PLAYER ARCHIVE (#/numbers?player=...) — eyebrow, birthday, Doosan years, awards,
-// 통산 달성 기록, 최연소 기록, 다음 달성 기록(doosan-milestones), 개인기록 보기.
+// 베어스 통산 달성 기록, 최연소 기록, 다음 달성 기록(doosan-milestones), 개인기록 보기.
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
@@ -133,7 +133,7 @@ ok('양의지: 15건 수상, 통산 10항목, 다음 6항목, 생년월일 1987.
   assert.ok(page.includes('<h2>수상 내역</h2><span>15건</span>'));
   assert.ok(page.includes('포수 골든글러브') && page.includes('한국시리즈 MVP') && page.includes('<b>타격왕</b><span class="pa-val">0.337</span>'));
   assert.deepEqual(awardTitles('양의지').length, 15);
-  assert.ok(page.includes('<h2>달성 기록</h2><span>특별 4 · 통산 10 · 다음 6</span>'));
+  assert.ok(page.includes('<h2>달성 기록</h2><span>특별 4 · 베어스 통산 10 · 다음 6</span>'));
   assert.ok(page.includes('<h3 class="pa-subhead">역대 · 최초 · 최다 기록</h3>'));
   assert.ok(page.includes('포수 최고령 통산 2000안타') && page.includes('포수 최고령 통산 300홈런'));
   const specialList = page.slice(page.indexOf('data-player-special'), page.indexOf('</ul>', page.indexOf('data-player-special')));
@@ -142,7 +142,8 @@ ok('양의지: 15건 수상, 통산 10항목, 다음 6항목, 생년월일 1987.
   assert.equal(specialList.includes('출처:'), false, 'special record source label hidden');
   assert.equal(specialList.includes('href="http'), false, 'special record source link hidden');
   assert.ok(page.includes('<h2>첫 기록</h2>') && page.includes('2007.07.21'));
-  assert.ok(page.includes('<h3 class="pa-subhead">통산 달성 기록'));
+  assert.ok(page.includes('<h3 class="pa-subhead">베어스 통산 달성 기록<small>OB·두산 소속 누적</small></h3>'));
+  assert.equal(page.includes('<h3 class="pa-subhead">통산 달성 기록'), false, '구 통산 달성 기록 라벨 제거');
   assert.ok(page.includes('1,400 안타') && page.includes('2,200 루타') && page.includes('600 4사구'));
   assert.equal(page.includes('<h3 class="pa-subhead">최연소 기록'), false, '양의지에게 최연소 기록 섹션 없음');
   assert.ok(page.includes('<h3 class="pa-subhead">다음 달성 기록'));
@@ -161,7 +162,7 @@ ok('박지훈(이적): 2020–2026, –현재 없음, 수상 1건·통산 100경
   assert.equal(/[–~]현재/.test(page), false, '박지훈에게 –현재 표시 없음');
   assert.ok(page.includes('2000.09.07<small>만 26세</small>'));
   assert.ok(page.includes('<h2>수상 내역</h2><span>1건</span>') && page.includes('리얼글러브 퓨처스리그 우수선수상'));
-  assert.ok(page.includes('<h2>달성 기록</h2><span>통산 1</span>'));
+  assert.ok(page.includes('<h2>달성 기록</h2><span>베어스 통산 1</span>'));
   assert.ok(page.includes('<b>100 경기</b>') && page.includes('<span>2025년</span>'));
   assert.equal(page.includes('<h3 class="pa-subhead">다음 달성 기록'), false);
   assert.equal(page.includes('<h3 class="pa-subhead">최연소 기록'), false);
@@ -174,7 +175,7 @@ ok('박지훈(이적): 2020–2026, –현재 없음, 수상 1건·통산 100경
 ok('김택연: 최연소 10세이브·전구단 상대 세이브(KBO 1위), 통산 40세이브 등 4항목, 다음 50세이브 3개 남음, 수상 5건', () => {
   const page = pageFor('김택연');
   assert.ok(page.includes('<h1>김택연</h1>'));
-  assert.ok(page.includes('<h2>달성 기록</h2><span>특별 2 · 최연소 2 · 통산 4 · 다음 1</span>'));
+  assert.ok(page.includes('<h2>달성 기록</h2><span>특별 2 · 최연소 2 · 베어스 통산 4 · 다음 1</span>'));
   assert.ok(page.includes('고졸 신인 최다 세이브') && page.includes('KBO 신인상 최다 득표'));
   assert.ok(page.includes('<h2>첫 기록</h2><span>5건 · 기준 2026.10.12</span>'));
   assert.ok(page.includes('<h3 class="pa-subhead">최연소 기록'));

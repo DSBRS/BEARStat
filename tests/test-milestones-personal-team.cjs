@@ -319,6 +319,8 @@ ok('player archive reads 박철순 22연승 from the shared SPECIAL_RECORDS arra
   assert.ok(html.includes('const special=playerArchiveSpecialRecords(profile);'));
   assert.ok(html.includes('playerArchiveSpecialHTML(special)'));
   assert.ok(html.includes("if(special.length)milestoneMeta.push(`특별 ${special.length}`);"));
+  assert.ok(html.includes("if(career.length)milestoneMeta.push(`베어스 통산 ${career.length}`);"));
+  assert.ok(html.includes('<h3 class="pa-subhead">베어스 통산 달성 기록<small>OB·두산 소속 누적</small></h3>'));
   assert.ok(html.includes('<h3 class="pa-subhead">역대 · 최초 · 최다 기록</h3>'));
   assert.ok(html.includes('(special.length||youngest.length||career.length||upcoming.length)'));
 });
