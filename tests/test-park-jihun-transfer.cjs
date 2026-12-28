@@ -241,7 +241,7 @@ ok('박지훈 선수 등번호 페이지: 4개 번호 · 2020–2026, #37 2025�
   const page = jerseyCtx.jerseyPlayerView();
   assert.ok(page.includes('data-jersey-player-back'), '뒤로 버튼');
   assert.ok(page.includes('‹ 뒤로'));
-  assert.ok(page.includes('<p>NUMBER ARCHIVE</p>'));
+  assert.ok(page.includes('<p>PLAYER ARCHIVE</p>'));
   assert.ok(page.includes('<h1>박지훈</h1>'));
   assert.ok(page.includes('4개 번호 · 2020–2026'));
   assert.ok(page.includes('5개 기간'));
