@@ -227,6 +227,28 @@ ok('personal section: filter pills (KBO 최초·최다 / 구단 최다·연속 /
   vm.runInContext("specialRecordFilter='all';specialRecordExpanded=false;", ctx);
 });
 
+ok('source link row is hidden in both rendered special-record lists while source/sourceLabel stay in data', () => {
+  vm.runInContext("specialRecordFilter='all';specialRecordExpanded=true;", ctx);
+  const personal = ctx.specialRecordsSection('personal');
+  const team = ctx.specialRecordsSection('team');
+  for (const [label, out] of [['personal', personal], ['team', team]]) {
+    assert.equal(out.includes('↗'), false, `${label}: no source arrow`);
+    assert.equal(out.includes('출처:'), false, `${label}: no plain source label`);
+    assert.equal(out.includes('href="http'), false, `${label}: no external source link`);
+    assert.equal(out.includes('스포츠경향 · 서울신문'), false, `${label}: sp-33 sourceLabel hidden`);
+    assert.equal(out.includes('뉴시스 · 연합뉴스 · OSEN'), false, `${label}: team sourceLabel hidden`);
+  }
+  // Underlying evidence fields remain for traceability.
+  for (const r of [...SPECIAL_RECORDS.personal, ...SPECIAL_RECORDS.team]) {
+    assert.ok(S(r.sourceLabel), `${r.id} sourceLabel kept in data`);
+  }
+  assert.ok(SPECIAL_RECORDS.personal.some(r => S(r.source)));
+  // Multi-player card sp-39 keeps 정수빈 · 조수행 inside one tight wrapper span.
+  assert.match(personal, /<span class="special-record-who" style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0"><a class="playerlink" style="font-size:17px" href="#\/numbers\?player=정수빈">정수빈<\/a><span aria-hidden="true" style="color:var\(--sub\)">·<\/span><a class="playerlink" style="font-size:17px" href="#\/numbers\?player=조수행">조수행<\/a><\/span><span class="tag" style="font-size:11px;font-weight:700;margin-right:0;flex-shrink:0">KBO 최초<\/span>/);
+  assert.equal(personal.includes('</a> · <a'), false);
+  vm.runInContext("specialRecordFilter='all';specialRecordExpanded=false;", ctx);
+});
+
 ok('team section renders 14경기 연속 팀 무실책 · 잠실 9경기 연속 매진 · 2026 팀 탈삼진 1,249 · 한 팀 50도루 2명', () => {
   const out = ctx.specialRecordsSection('team');
   assert.match(out, /data-special-records="team"/);
@@ -315,7 +337,7 @@ const pageFor = key => {
 
 ok('PLAYER ARCHIVE 김택연: 데뷔 · 첫 기록 5건 (데뷔전 2024.03.23 NC·창원, 첫 승·세이브·홀드)', () => {
   const page = pageFor('김택연');
-  assert.match(page, /<h2>데뷔 · 첫 기록<\/h2><span>5건 · 기준 2026\.10\.12<\/span>/);
+  assert.match(page, /<h2>첫 기록<\/h2><span>5건 · 기준 2026\.10\.12<\/span>/);
   assert.match(page, /data-player-debut/);
   assert.match(page, /<span class="pa-tag pa-tag-bears">두산<\/span><b>데뷔전<\/b><span class="pa-young-age">만 18세 9개월 20일<\/span>/);
   assert.match(page, /2024\.03\.23 · NC · 창원/);
@@ -326,11 +348,16 @@ ok('PLAYER ARCHIVE 김택연: 데뷔 · 첫 기록 5건 (데뷔전 2024.03.23 NC
   assert.ok(page.includes('고졸 신인 최다 세이브 19세이브') && page.includes('KBO 신인상 최다 득표(득표제 전환 후) 93표'));
   const specialPart = page.slice(page.indexOf('data-player-special'), page.indexOf('</ul>', page.indexOf('data-player-special')));
   assert.equal(specialPart.includes('최연소 10세이브'), false, 'YOUNGEST_RECORDS record not repeated in special list');
+  // Per-record source links are hidden in PLAYER ARCHIVE special records too.
+  assert.equal(specialPart.includes('↗'), false, 'no source arrow in archive special list');
+  assert.equal(specialPart.includes('출처:'), false, 'no plain source label in archive special list');
+  assert.equal(specialPart.includes('href="http'), false, 'no external source link in archive special list');
+  assert.ok(archCtx.playerArchiveSpecialHTML(archCtx.playerArchiveSpecialRecords({ name: '김택연' })).includes('고졸 신인 최다 세이브 19세이브'));
 });
 
 ok('PLAYER ARCHIVE 양의지: 데뷔 · 첫 기록 9건 (데뷔전 2007.07.21 LG·잠실, 첫 안타 2010.03.28 KIA)', () => {
   const page = pageFor('양의지');
-  assert.match(page, /<h2>데뷔 · 첫 기록<\/h2><span>9건 · 기준 2026\.10\.12<\/span>/);
+  assert.match(page, /<h2>첫 기록<\/h2><span>9건 · 기준 2026\.10\.12<\/span>/);
   assert.match(page, /2007\.07\.21 · LG · 잠실/);
   assert.match(page, /두산 1-4 LG · 포수 교체 출전\(타석 없음\)/);
   assert.match(page, /2010\.03\.28 · KIA · 잠실/);
@@ -342,13 +369,60 @@ ok('PLAYER ARCHIVE 양의지: 데뷔 · 첫 기록 9건 (데뷔전 2007.07.21 LG
 
 ok('PLAYER ARCHIVE 박준순: 데뷔 · 첫 기록 9건 (데뷔전 2025.04.13 LG·잠실)', () => {
   const page = pageFor('박준순');
-  assert.match(page, /<h2>데뷔 · 첫 기록<\/h2><span>9건 · 기준 2026\.10\.12<\/span>/);
+  assert.match(page, /<h2>첫 기록<\/h2><span>9건 · 기준 2026\.10\.12<\/span>/);
   assert.match(page, /2025\.04\.13 · LG · 잠실/);
   assert.match(page, /두산 9-2 LG · 대주자로 출전/);
   assert.match(page, /<b>데뷔 첫 안타<\/b>/);
   assert.match(page, /<b>데뷔 첫 홈런<\/b>/);
   // 박준순's youngest records stay in 최연소 기록 only.
   assert.match(page, /<h3 class="pa-subhead">최연소 기록/);
+});
+
+ok('이적 합류 선수(김민석 · 양석환 · 김영현)는 두산 합류 이후 기록을 "이적 첫 ..."으로 표시하고, 두산 원조 데뷔는 "데뷔전"을 유지한다', () => {
+  const transfers = { '김민석': 9, '양석환': 9, '김영현': 2 };
+  for (const [name, count] of Object.entries(transfers)) {
+    const p = debut.players.find(x => x.player === name);
+    assert.ok(p, `${name} exists`);
+    assert.equal(p.records.length, count, `${name} record count`);
+    assert.ok(/트레이드|보상선수|이적|영입/.test(p.notes || ''), `${name} notes mention transfer`);
+    assert.ok(/프로 데뷔는/.test(p.notes || ''), `${name} notes state other-team pro debut`);
+    for (const r of p.records) {
+      assert.ok(r.recordType.startsWith('이적 첫 '), `${name} ${r.recordType} uses 이적 첫`);
+      assert.equal(/^데뷔/.test(r.recordType), false, `${name} has no 데뷔 label`);
+    }
+  }
+  const minseok = debut.players.find(x => x.player === '김민석');
+  assert.deepEqual(minseok.records.map(r => r.recordType), ['이적 첫 경기', '이적 첫 안타', '이적 첫 2루타', '이적 첫 3루타', '이적 첫 홈런', '이적 첫 타점', '이적 첫 득점', '이적 첫 도루', '이적 첫 볼넷']);
+  // Doosan-original debuts stay untouched.
+  for (const name of ['김택연', '양의지', '정수빈', '곽빈', '조수행', '김재환', '최승용', '최지강']) {
+    const p = debut.players.find(x => x.player === name);
+    assert.ok(p.records.some(r => r.recordType === '데뷔전'), `${name} keeps 데뷔전`);
+    assert.equal(p.records.some(r => r.recordType.startsWith('이적 첫 ')), false, `${name} is not a transfer first`);
+  }
+  // Former-team (전 소속) KBO debuts stay 데뷔전.
+  for (const name of ['박동원', '배정대']) {
+    const p = debut.players.find(x => x.player === name);
+    assert.ok(p.records.every(r => r.recordType.startsWith('데뷔전 (전 소속')), `${name} keeps 전 소속 데뷔전`);
+  }
+  // Every player is either a Doosan debut or a transfer-first list; no mixed labels.
+  for (const p of debut.players) {
+    const hasTransfer = p.records.some(r => r.recordType.startsWith('이적 첫 '));
+    const hasDebut = p.records.some(r => /^데뷔/.test(r.recordType));
+    assert.equal(hasTransfer && hasDebut, false, `${p.player} does not mix 이적 첫 and 데뷔 labels`);
+  }
+});
+
+ok('PLAYER ARCHIVE 김민석: "첫 기록" 제목 아래 이적 첫 경기 · 이적 첫 안타 등 이적 첫 라벨로 표시', () => {
+  const page = pageFor('김민석');
+  assert.match(page, /<h2>첫 기록<\/h2><span>9건 · 기준 2026\.10\.12<\/span>/);
+  assert.match(page, /<span class="pa-tag pa-tag-bears">두산<\/span><b>이적 첫 경기<\/b>/);
+  for (const label of ['이적 첫 경기', '이적 첫 안타', '이적 첫 2루타', '이적 첫 3루타', '이적 첫 홈런', '이적 첫 타점', '이적 첫 득점', '이적 첫 도루', '이적 첫 볼넷']) {
+    assert.ok(page.includes(`<b>${label}</b>`), label);
+  }
+  const debutPart = page.slice(page.indexOf('data-player-debut'), page.indexOf('</ul>', page.indexOf('data-player-debut')));
+  assert.equal(debutPart.includes('<b>데뷔전</b>'), false, '김민석 has no 데뷔전 label');
+  assert.equal(/<b>데뷔 첫 /.test(debutPart), false, '김민석 has no 데뷔 첫 label');
+  assert.match(page, /2023-04-01 잠실 두산전\(롯데/);
 });
 
 ok('박동원 · 배정대: 전 소속 라벨과 전 소속 데뷔전, 두산 소속 데뷔 기록 없음 안내', () => {
@@ -372,7 +446,7 @@ ok('박동원 · 배정대: 전 소속 라벨과 전 소속 데뷔전, 두산 �
 ok('데뷔 · 첫 기록 empty hiding: 천현재 (no debut data) and undefined roles hide the section', () => {
   const page = pageFor('천현재');
   assert.equal(page.includes('data-player-debut'), false);
-  assert.equal(page.includes('<h2>데뷔 · 첫 기록</h2>'), false);
+  assert.equal(page.includes('<h2>첫 기록</h2>'), false);
   assert.equal(archCtx.playerArchiveDebutEntry({ name: '천현재', role: 'hitter' }), null);
   assert.equal(archCtx.playerArchiveDebutHTML(null), '');
   assert.equal(archCtx.playerArchiveDebutEntry({ name: '김동주', role: 'pitcher' }), null, 'no homonym leak');

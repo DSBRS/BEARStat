@@ -46,7 +46,7 @@ const ok = (label, fn) => { fn(); checks++; };
 ok('default tab is 개인 and the toggle offers 개인/팀', () => {
   assert.equal(kind(), 'personal');
   const toggle = ctx.milestoneKindToggle();
-  assert.match(toggle, /class="milestone-kind-toggle" role="group" aria-label="달성 기록 개인·팀 전환"/);
+  assert.match(toggle, /class="seg-toggle milestone-kind-toggle" role="group" aria-label="달성 기록 개인·팀 전환"/);
   assert.match(toggle, /data-milekind="personal"[^>]*class="on"[^>]*aria-pressed="true">개인</);
   assert.match(toggle, /data-milekind="team"[^>]*class=""[^>]*aria-pressed="false">팀</);
   assert.ok(html.includes('let milestoneKind=\'personal\';'));
@@ -61,7 +61,7 @@ ok('personal view renders competition menu + list tabs + toggle', () => {
   setKind('personal');
   vm.runInContext("milestoneCompetition='regular';milestoneScope='career';milestoneRole='hitter';milestoneMetric='all';milestoneListMode='upcoming';", ctx);
   const out = ctx.milestonesView();
-  assert.match(out, /class="milestone-kind-toggle"/);
+  assert.match(out, /class="seg-toggle milestone-kind-toggle"/);
   assert.match(out, /class="on"[^>]*aria-pressed="true">개인</);
   assert.match(out, /COMPETITION_MENU/);
   assert.match(out, /LIST_TABS/);
@@ -145,6 +145,27 @@ ok('personal special record section renders and links to #/numbers?player=박철
   assert.match(out, /data-special-record="park-chulsoon-22-wins"/);
   assert.doesNotMatch(out, /undefined/);
   assert.doesNotMatch(out, /14경기 연속 팀 무실책/);
+  // Per-card source link row is hidden in the UI (source stays in SPECIAL_RECORDS data).
+  assert.doesNotMatch(out, /↗/);
+  assert.doesNotMatch(out, /출처:/);
+  assert.doesNotMatch(out, /href="http/);
+  assert.match(out, /<span class="special-record-who" style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0">/);
+  // The underlying source fields remain in the data for traceability.
+  const park = SPECIAL_RECORDS.personal.find(r => r.id === 'park-chulsoon-22-wins');
+  assert.match(park.source, /^https:\/\//);
+  assert.ok(S(park.sourceLabel));
+});
+
+ok('multi-player special card (정수빈 · 조수행) wraps both names and the dot in one tight inline-flex span', () => {
+  const r = SPECIAL_RECORDS.personal.find(x => x.id === 'sp-39');
+  assert.ok(r, 'sp-39 exists');
+  const card = ctx.specialRecordCard(r, 'personal');
+  assert.match(card, /<div class="milestone-head"><span class="special-record-who"[^>]*><a class="playerlink" style="font-size:17px" href="#\/numbers\?player=정수빈">정수빈<\/a><span aria-hidden="true" style="color:var\(--sub\)">·<\/span><a class="playerlink" style="font-size:17px" href="#\/numbers\?player=조수행">조수행<\/a><\/span><span class="tag" style="font-size:11px;font-weight:700;margin-right:0;flex-shrink:0">KBO 최초<\/span><\/div>/);
+  // No bare text node / separator directly inside the flex head between the two player links.
+  const head = card.slice(card.indexOf('<div class="milestone-head">'), card.indexOf('<div class="milestone-goal">'));
+  assert.equal((head.match(/class="playerlink"/g) || []).length, 2);
+  assert.equal(head.includes('</a> · <a'), false, 'separator is not a loose flex child');
+  assert.doesNotMatch(card, /↗|출처:|href="http/);
 });
 
 // 4. Team special records: 14경기 연속 팀 무실책 + 잠실 홈경기 9경기 연속 매진.
@@ -190,6 +211,8 @@ ok('team special record section renders both cards without personal records', ()
   assert.doesNotMatch(out, /박철순/);
   assert.doesNotMatch(out, /href="#\/numbers/);
   assert.doesNotMatch(out, /undefined/);
+  assert.doesNotMatch(out, /↗|출처:|href="http/);
+  assert.ok(SPECIAL_RECORDS.team.every(r => S(r.sourceLabel)));
 });
 
 // 5. Views: personal keeps every existing view + special block; team holds team records (no role chips).
@@ -198,14 +221,14 @@ ok('upcoming/completed views wire the toggle, team-only scope, and the special b
   const upEnd = html.indexOf('\nconst CAREER_STEPS=', upStart);
   const up = html.slice(upStart, upEnd);
   assert.ok(up.includes("milestoneKind==='team'?[['season','시즌'],['career','통산']]:[['season','시즌'],['career','통산'],['bears','베어스']]"));
-  assert.ok(up.includes("milestoneKind==='team'?'':`<div class=\"chips\" style=\"margin-bottom:12px\">${[['hitter','타자'],['pitcher','투수']].map("));
+  assert.ok(up.includes("milestoneKind==='team'?'':`<div class=\"seg-toggle\" role=\"group\" aria-label=\"달성 기록 타자 투수\" style=\"margin-bottom:12px\">${[['hitter','타자'],['pitcher','투수']].map("));
   assert.ok(up.includes("specialRecordsSection(milestoneKind==='team'?'team':'personal')"));
 
   const cpStart = html.indexOf('function milestonesCompletedView(){');
   const cpEnd = html.indexOf('\nconst RECORD_AUTHORITY=', cpStart);
   const cp = html.slice(cpStart, cpEnd);
   assert.ok(cp.includes("milestoneKind==='team'?[['season','시즌'],['career','통산']]:[['season','시즌'],['career','통산'],['bears','베어스']]"));
-  assert.ok(cp.includes("milestoneKind==='team'?'':`<div class=\"chips\" style=\"margin-bottom:12px\">${[['hitter','타자'],['pitcher','투수']].map("));
+  assert.ok(cp.includes("milestoneKind==='team'?'':`<div class=\"seg-toggle\" role=\"group\" aria-label=\"달성 기록 타자 투수\" style=\"margin-bottom:12px\">${[['hitter','타자'],['pitcher','투수']].map("));
   assert.ok(cp.includes("milestoneKind==='team'?specialRecordsSection('team'):specialRecordsSection('personal')"));
   // The personal role chips no longer offer 팀 — that lives in the 팀 tab.
   assert.equal(up.includes("['hitter','타자'],['pitcher','투수'],['team','팀']"), false);
@@ -239,6 +262,36 @@ ok('youngest and postseason personal views keep their existing content and add t
   assert.ok(html.includes("if(milestoneKind==='team')return milestonesTeamView()"));
   // Home near-milestone jump also lands on the right tab.
   assert.ok(html.includes("milestoneKind=target.dataset.homeNearRole==='team'?'team':'personal';"));
+});
+
+// 5b. Shared segmented toggle style (.seg-toggle) replaces plain chips for compact mode rows.
+ok('segmented toggle style: shared .seg-toggle CSS and compact mode rows use it', () => {
+  assert.ok(html.includes('.seg-toggle,.milestone-kind-toggle{display:inline-flex;align-items:center;gap:2px'));
+  assert.ok(html.includes('.seg-toggle button,.seg-toggle .chip,.milestone-kind-toggle button{'));
+  assert.ok(html.includes('.seg-toggle button.on,.seg-toggle .chip.on,.milestone-kind-toggle button.on{background:var(--card)'));
+  // 달성 기록 rows: 개인|팀, 정규시즌|포스트시즌|최연소 기록, 시즌|통산|베어스, 타자|투수, 달성 예정|달성 임박|달성 완료
+  setKind('personal');
+  assert.ok(html.includes("function milestoneCompetitionMenu(){return `<div class=\"seg-toggle\" role=\"group\" aria-label=\"달성 기록 대회 선택\" style=\"margin-bottom:14px\">${[['regular','정규시즌'],['postseason','포스트시즌'],['youngest','최연소 기록']]"));
+  assert.ok(html.includes("class=\"chip${milestoneCompetition===key?' on':''}\" data-milecompetition=\"${key}\""));
+  assert.ok(html.includes("function milestoneListTabs(){return `<div class=\"seg-toggle\" role=\"group\" aria-label=\"달성 기록 목록\" style=\"margin-bottom:14px\">"));
+  const scopeRow = '<div class="seg-toggle" role="group" aria-label="달성 기록 기준" style="margin-bottom:12px">';
+  const roleRow = '<div class="seg-toggle" role="group" aria-label="달성 기록 타자 투수" style="margin-bottom:12px">';
+  assert.equal(html.split(scopeRow).length - 1, 2, '시즌|통산|베어스(팀: 시즌|통산) rows x2');
+  assert.equal(html.split(roleRow).length - 1, 2, '달성 기록 타자|투수 rows x2');
+  // No chips row for the milestone scope/role rows remains.
+  assert.equal(html.includes('<div class="chips" style="margin-bottom:12px">${(milestoneKind==='), false);
+  assert.equal(html.includes('<div class="chips" style="margin-bottom:12px">${[[\'hitter\',\'타자\'],['), false);
+  // 개인기록: 투수|타자 segmented toggle (no longer rewritten into a dropdown on mobile)
+  assert.ok(html.includes('<div class="seg-toggle personal-kind-tabs" role="group" aria-label="개인기록 투수 타자 선택">'));
+  assert.ok(html.includes('<div class="seg-toggle" role="group" aria-label="개인기록 기준" style="margin-bottom:14px">'));
+  assert.ok(html.includes('<div class="seg-toggle" role="group" aria-label="개인기록 경기 유형" style="margin-bottom:12px">'));
+  assert.ok(html.includes('<div class="seg-toggle" role="group" aria-label="개인기록 리그" style="margin-bottom:12px">'));
+  // Segmented containers do not use class="chips", so recordMenuLayout leaves them as buttons.
+  assert.equal(/class="seg-toggle[^"]*"[^>]*>[^<]*<button[^>]*class="chip/.test(html), true);
+  assert.ok(html.includes('html=html.replace(/<div class="chips"'));
+  assert.ok(html.includes("inside.includes('data-recordscope=')||inside.includes('data-milescope=')"));
+  // Long/dynamic rows stay chips (10-team rows, 5-option postseason mode, metrics rows).
+  assert.ok(html.includes('<div class="chips" style="margin-bottom:14px">${[{key:'));
 });
 
 // 6. PLAYER ARCHIVE reflects the same single SPECIAL_RECORDS array for 박철순.

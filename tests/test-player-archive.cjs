@@ -119,7 +119,7 @@ ok('김민석: 생년월일·만 나이, 2025–현재(헤더·카드 일치), �
   assert.ok(page.includes('<h2>수상 내역</h2><span>1건</span>'));
   assert.ok(page.includes('월간 캡스플레이 9~10월'));
   assert.equal(page.includes('<h2>달성 기록</h2>'), false, 'Repr 빈 휴식: 달성 기록 없음');
-  assert.ok(page.includes('<h2>데뷔 · 첫 기록</h2>'), '김민석 데뷔·첫 기록 섹션');
+  assert.ok(page.includes('<h2>첫 기록</h2>'), '김민석 첫 기록 섹션');
   // 개인기록 보기 버튼 → 개인기록의 선수 상세 시트로 이동
   assert.ok(html.includes("const archiveRecord=event.target.closest('[data-player-archive-records]');if(archiveRecord){event.preventDefault();event.stopPropagation();desktopOpenRecords(archiveRecord.dataset.playerArchiveRecords,archiveRecord.dataset.playerArchiveRole);return;}"));
 });
@@ -136,7 +136,12 @@ ok('양의지: 15건 수상, 통산 10항목, 다음 6항목, 생년월일 1987.
   assert.ok(page.includes('<h2>달성 기록</h2><span>특별 4 · 통산 10 · 다음 6</span>'));
   assert.ok(page.includes('<h3 class="pa-subhead">역대 · 최초 · 최다 기록</h3>'));
   assert.ok(page.includes('포수 최고령 통산 2000안타') && page.includes('포수 최고령 통산 300홈런'));
-  assert.ok(page.includes('<h2>데뷔 · 첫 기록</h2>') && page.includes('2007.07.21'));
+  const specialList = page.slice(page.indexOf('data-player-special'), page.indexOf('</ul>', page.indexOf('data-player-special')));
+  assert.ok(specialList.length > 0 && specialList.includes('포수 최고령 통산 2000안타'));
+  assert.equal(specialList.includes('↗'), false, 'special record source row hidden');
+  assert.equal(specialList.includes('출처:'), false, 'special record source label hidden');
+  assert.equal(specialList.includes('href="http'), false, 'special record source link hidden');
+  assert.ok(page.includes('<h2>첫 기록</h2>') && page.includes('2007.07.21'));
   assert.ok(page.includes('<h3 class="pa-subhead">통산 달성 기록'));
   assert.ok(page.includes('1,400 안타') && page.includes('2,200 루타') && page.includes('600 4사구'));
   assert.equal(page.includes('<h3 class="pa-subhead">최연소 기록'), false, '양의지에게 최연소 기록 섹션 없음');
@@ -171,7 +176,7 @@ ok('김택연: 최연소 10세이브·전구단 상대 세이브(KBO 1위), 통�
   assert.ok(page.includes('<h1>김택연</h1>'));
   assert.ok(page.includes('<h2>달성 기록</h2><span>특별 2 · 최연소 2 · 통산 4 · 다음 1</span>'));
   assert.ok(page.includes('고졸 신인 최다 세이브') && page.includes('KBO 신인상 최다 득표'));
-  assert.ok(page.includes('<h2>데뷔 · 첫 기록</h2><span>5건 · 기준 2026.10.12</span>'));
+  assert.ok(page.includes('<h2>첫 기록</h2><span>5건 · 기준 2026.10.12</span>'));
   assert.ok(page.includes('<h3 class="pa-subhead">최연소 기록'));
   assert.ok(page.includes('<span class="pa-tag">KBO 1위</span><b>최연소 10세이브</b><span class="pa-young-age">19세 1개월 20일</span>'));
   assert.ok(page.includes('<b>최연소 전구단 상대 세이브</b>'));
@@ -235,7 +240,7 @@ ok('천현재: 수상·달성 기록 모두 비어 두 섹션을 숨기고, –�
   assert.equal(page.includes('<h2>수상 내역</h2>'), false);
   assert.equal(page.includes('<h2>달성 기록</h2>'), false);
   assert.equal(page.includes('data-player-debut'), false, '천현재 데뷔·첫 기록 섹션 숨김');
-  assert.equal(page.includes('<h2>데뷔 · 첫 기록</h2>'), false);
+  assert.equal(page.includes('<h2>첫 기록</h2>'), false);
   assert.equal(page.includes('data-player-profile'), true);
   assert.ok(page.includes('1999.07.05<small>만 27세</small>'));
 });
