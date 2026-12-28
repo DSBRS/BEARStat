@@ -423,6 +423,11 @@ ok('PLAYER ARCHIVE 김민석: "첫 기록" 제목 아래 이적 첫 경기 · �
   assert.equal(debutPart.includes('<b>데뷔전</b>'), false, '김민석 has no 데뷔전 label');
   assert.equal(/<b>데뷔 첫 /.test(debutPart), false, '김민석 has no 데뷔 첫 label');
   assert.match(page, /2023-04-01 잠실 두산전\(롯데/);
+  // 첫 기록 rows are boxed cards (.pa-debut), not thin divider lines.
+  assert.ok(page.includes('<ul class="pa-list pa-youngest pa-debut" data-player-debut>'));
+  assert.ok(html.includes('.pa-list.pa-debut{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:4px 0 0;border-top:0}'));
+  assert.ok(html.includes('.pa-list.pa-debut>li{display:block;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 1px 2px rgba(20,20,60,.05)}'));
+  assert.ok(html.includes('@media(min-width:1024px){.pa-list.pa-debut{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}'));
 });
 
 ok('박동원 · 배정대: 전 소속 라벨과 전 소속 데뷔전, 두산 소속 데뷔 기록 없음 안내', () => {
