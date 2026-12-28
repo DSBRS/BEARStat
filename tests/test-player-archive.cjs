@@ -248,7 +248,10 @@ ok('천현재: 수상·달성 기록 모두 비어 두 섹션을 숨기고, –�
 // 9. Misc data edges
 ok('개인기록 링크는 경력 기록이 있는 선수에게만, 다음 달성 기록은 playerId로만 매칭', () => {
   assert.ok(pageFor('김민석').includes('data-player-archive-records="김민석"'));
-  assert.equal(pageFor('김봉수').includes('data-player-archive-records'), false);
+  const bongsu = pageFor('김봉수');
+  assert.equal(bongsu.includes('data-player-archive-records'), false);
+  assert.ok(bongsu.includes('생년월일') && bongsu.includes('1979.08.19<small>만 47세</small>'), '김봉수 PLAYER ARCHIVE 생년월일·만 나이');
+  assert.deepEqual(Array.from(profileFor('김봉수').profile.birthday.y), [1996, 1997, 1998, 1999], '김봉수 생일 연도는 OB 시절만(현역 알림 없음)');
   assert.deepEqual(upcomingTargets('김민석'), [], '김민석은 doosan-milestones에 없음');
   const { profile } = profileFor('김동주|hitter|98218');
   assert.equal(profile.pid, '98218');

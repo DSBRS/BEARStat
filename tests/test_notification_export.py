@@ -135,6 +135,15 @@ class NotificationExportTests(unittest.TestCase):
   self.assertEqual(by_date['2027-11-17']['desc'],'심건보, 김도균(2027 육성 입단) 선수의 생일입니다!')
   self.assertEqual(by_date['2027-05-11']['title'],'최승용 · 이석영 선수 생일')
   self.assertEqual(by_date['2027-05-11']['desc'],'최승용, 이석영(2027 신인) 선수의 생일입니다!')
+ def test_retired_kim_bongsu_birthday_is_not_a_push_alert(self):
+  players=[p for p in module.array_literal(ROOT.joinpath('index.html').read_text(),'BEARS_HARU_BIRTHDAYS') if p['n']=='김봉수']
+  self.assertEqual(players,[{'n':'김봉수','b':'1979-08-19','y':[1996,1997,1998,1999],'id':'namu:김봉수'}])
+  for today in ('2026-12-28','2027-08-01','2028-01-01'):
+   events=birthday_events(players,today)
+   self.assertEqual(events,[],today)
+  html=ROOT.joinpath('index.html').read_text()
+  feed=module.notification_events(html,dt.date(2026,12,28))['events']
+  self.assertFalse(any('김봉수' in e.get('players',[]) for e in feed if e['type']=='birthday'))
  def test_worker_and_site_know_the_same_categories(self):
   worker=(ROOT/'bearstat-cloudflare-worker.js').read_text()
   html=(ROOT/'index.html').read_text()

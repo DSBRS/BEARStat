@@ -447,7 +447,8 @@ ok('PLAYER ARCHIVE 김택연: 데뷔 · 첫 기록 5건 (데뷔전 2024.03.23 NC
   assert.match(page, /data-player-debut/);
   assert.match(page, /<span class="pa-tag pa-tag-bears">두산<\/span><b>데뷔전<\/b><span class="pa-young-age">만 18세 9개월 20일<\/span>/);
   assert.match(page, /2024\.03\.23 · NC · 창원/);
-  assert.match(page, /두산 3-4 NC · 개막전 7회 구원 등판/);
+  assert.equal(page.includes('두산 3-4 NC · 개막전 7회 구원 등판'), false, '상세 설명 줄은 카드에 숨김');
+  assert.ok(page.includes('<div class="pa-sub pa-debut-note">개막전 7회 구원 등판</div>'), '짧은 핵심 메모 한 줄');
   for (const text of ['데뷔 첫 탈삼진', '데뷔 첫 승', '데뷔 첫 세이브', '데뷔 첫 홀드', '2024.04.28 · 한화 · 대전(한밭)', '2024.05.21 · SSG · 잠실', '2024.04.13 · LG · 잠실']) assert.ok(page.includes(text), text);
   // Special records feed the same archive (2 new, no duplicate of YOUNGEST_RECORDS).
   assert.match(page, /<h3 class="pa-subhead">역대 · 최초 · 최다 기록<\/h3>/);
@@ -465,7 +466,8 @@ ok('PLAYER ARCHIVE 양의지: 데뷔 · 첫 기록 9건 (데뷔전 2007.07.21 LG
   const page = pageFor('양의지');
   assert.match(page, /<h2>첫 기록<\/h2><span>12건 · 기준 2026\.10\.12<\/span>/);
   assert.match(page, /2007\.07\.21 · LG · 잠실/);
-  assert.match(page, /두산 1-4 LG · 포수 교체 출전\(타석 없음\)/);
+  assert.equal(page.includes('두산 1-4 LG · 포수 교체 출전(타석 없음)'), false, '상세 설명 줄은 카드에 숨김');
+  assert.ok(page.includes('<div class="pa-sub pa-debut-note">포수 교체 출전</div>'), '짧은 핵심 메모 한 줄');
   assert.match(page, /2010\.03\.28 · KIA · 잠실/);
   assert.match(page, /<b>데뷔 첫 안타<\/b>/);
   assert.match(page, /<b>데뷔 첫 홈런<\/b>/);
@@ -477,7 +479,8 @@ ok('PLAYER ARCHIVE 박준순: 데뷔 · 첫 기록 12건 (데뷔전 2025.04.13 L
   const page = pageFor('박준순');
   assert.match(page, /<h2>첫 기록<\/h2><span>12건 · 기준 2026\.10\.12<\/span>/);
   assert.match(page, /2025\.04\.13 · LG · 잠실/);
-  assert.match(page, /두산 9-2 LG · 대타 출전\(7번 자리·2루수\) · 8회 백승현 상대 투수 땅볼 · 1타수 무안타 · 잠실 LG전/);
+  assert.equal(page.includes('두산 9-2 LG · 대타 출전'), false, '상세 설명 줄은 카드에 숨김');
+  assert.ok(page.includes('<div class="pa-sub pa-debut-note">7번 자리 대타 · 투수 땅볼</div>'), '짧은 핵심 메모 한 줄');
   const debutPart = page.slice(page.indexOf('data-player-debut'), page.indexOf('</ul>', page.indexOf('data-player-debut')));
   assert.equal(debutPart.includes('대주자'), false, '박준순 데뷔전은 대주자가 아니라 대타');
   assert.match(page, /<b>데뷔 첫 타석<\/b>/);
@@ -539,6 +542,36 @@ ok('PLAYER ARCHIVE 김민석: "첫 기록" 제목 아래 이적 첫 경기 · �
   assert.ok(html.includes('.pa-list.pa-debut{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:4px 0 0;border-top:0}'));
   assert.ok(html.includes('.pa-list.pa-debut>li{display:block;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 1px 2px rgba(20,20,60,.05)}'));
   assert.ok(html.includes('@media(min-width:1024px){.pa-list.pa-debut{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}'));
+  // 최연소 기록·역대·최초·최다 기록도 같은 둥근 카드 박스(.pa-list.pa-youngest)를 쓴다.
+  assert.ok(html.includes('.pa-list.pa-youngest{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:4px 0 0;border-top:0}'));
+  assert.ok(html.includes('.pa-list.pa-youngest>li{display:block;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 1px 2px rgba(20,20,60,.05)}'));
+  assert.ok(html.includes('@media(min-width:1024px){.pa-list.pa-youngest{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}'));
+  assert.ok(html.indexOf('.pa-list.pa-youngest{') < html.indexOf('.pa-list.pa-debut{'), '공용 최연소 카드 박스 규칙이 첫 기록 전용 규칙보다 먼저');
+  assert.ok(html.includes('<ul class="pa-list pa-youngest" data-player-youngest>'));
+  assert.ok(html.includes('<ul class="pa-list pa-youngest" data-player-special>'));
+});
+
+ok('첫 기록 카드: 2줄 기본 + 필요할 때만 짧은 핵심 메모(≤22자), 긴 상세 설명은 카드에 표시하지 않는다', () => {
+  const page = pageFor('김민석');
+  const part = page.slice(page.indexOf('data-player-debut'), page.indexOf('</ul>', page.indexOf('data-player-debut')));
+  assert.equal(part.includes('두산 5-6 SSG'), false, '긴 점수·상세 설명 숨김');
+  assert.equal(part.includes('1회초 1번 좌익수 선발 첫 타석'), false, '긴 상세 설명 숨김');
+  // 원본 상세는 <template id="debut_records_data">에 그대로 남아 있다.
+  const raw = debut.players.find(p => p.player === '김민석').records[0];
+  assert.match(raw.detail, /두산 이적 후 개막전 1번 타자 좌익수 선발 · 4타수 2안타/);
+  // 2줄 구조: (팀뱃지 + 기록명 + 나이) / (날짜·상대·구장 + 경기 보기 ›), 필요할 때만 메모 한 줄.
+  assert.ok(part.includes('<div class="pa-young-head"><span class="pa-tag pa-tag-bears">두산</span><b>이적 첫 선발 출전</b><span class="pa-young-age">만 20세 10개월 13일</span></div><div class="pa-sub"><span>2025.03.22 · SSG · 인천(문학)</span></div><div class="pa-sub pa-debut-note">1번 좌익수 선발</div>'));
+  // 자명한 기록은 메모 없이 2줄만.
+  assert.ok(part.includes('<b>이적 첫 2루타</b><span class="pa-young-age">만 20세 11개월 13일</span></div><div class="pa-sub"><span>2025.04.22 · 키움 · 고척</span></div></li>'));
+  const notes = [...part.matchAll(/<div class="pa-sub pa-debut-note">([^<]*)<\/div>/g)].map(m => m[1]);
+  assert.ok(notes.length > 0 && notes.length < 12, '메모는 유용한 기록에만');
+  for (const note of notes) assert.ok([...note].length <= 22, `메모 22자 이하: ${note}`);
+  assert.ok(notes.includes('개막전 1번 타자 좌익수 선발'));
+  assert.ok(notes.includes('1회초 · 앤더슨 삼진'));
+  // 템플릿 데이터의 short는 모두 22자 이하.
+  for (const p of debut.players) for (const r of p.records) {
+    if (r.short !== undefined) assert.ok(typeof r.short === 'string' && [...r.short].length <= 22, `${p.player} ${r.recordType} short`);
+  }
 });
 
 ok('박동원 · 배정대: 전 소속 라벨과 전 소속 데뷔전, 두산 소속 데뷔 기록 없음 안내', () => {

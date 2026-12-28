@@ -2,7 +2,7 @@
 // - 2027 개막 D-day 계산(KST): 2026-12-28 → D-82, 2027-03-20 → D-DAY, 2027-03-21 → 숨김
 // - 스프링캠프 사실: 1차 호주 시드니 → 2차 일본 미야자키 · 출국일 미정 · 1월 말 예정 (구체 출국일을 만들지 않는다)
 // - 오늘의 베어스: debut_records_data → SPECIAL_RECORDS → BEARS_CLUB_NEWS/YOUNGEST_RECORDS/생일 → 다가오는 이날 fallback
-// - 12-28(오늘)은 정규시즌 기록이 없어 ‘다가오는 베어스 이날 · 1월 10일’ fallback과 오늘 생일(정진철)을 함께,
+// - 12-28(오늘)은 정규시즌 기록이 없어 ‘다가오는 오늘의 베어스 · 1월 10일’ fallback과 오늘 생일(정진철)을 함께,
 //   실제 날짜(연도 포함)를 분명히 표시한다.
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -144,7 +144,7 @@ ok('04-10 exact match: debut records (game detail links) + 박철순 1982.04.10 
   assert.ok(card.includes('data-otd-date="2026-04-10"'));
   assert.ok(card.includes('4월 10일 (금)'));
   assert.ok(card.includes('href="#/?date=2026-04-10&amp;game=20260410OBKT0"'));
-  assert.equal(card.includes('다가오는 베어스 이날'), false, 'no fallback label on exact match date');
+  assert.equal(card.includes('다가오는 오늘의 베어스'), false, 'no fallback label on exact match date');
 });
 
 ok('04-30 exact match: 2026.04.30 team special records + debuts', () => {
@@ -190,7 +190,8 @@ ok('12-28 off-season: no game record → clearly labeled fallback to next MM-DD 
   assert.ok(card.includes('data-otd-md="12-28"'));
   assert.ok(card.includes('오늘의 베어스'));
   assert.ok(card.includes('12월 28일 (월)'));
-  assert.ok(card.includes('다가오는 베어스 이날 · 1월 10일'), 'fallback label with upcoming date');
+  assert.ok(card.includes('다가오는 오늘의 베어스 · 1월 10일'), 'fallback label with upcoming date');
+  assert.equal(card.includes('다가오는 베어스 이날'), false, 'old fallback label removed');
   assert.ok(card.includes('data-otd-upcoming'), 'upcoming block marked');
   assert.ok(card.includes('data-otd-upcoming-md="01-10"'));
   assert.ok(card.includes('data-otd-date="1996-01-10"'), 'upcoming row keeps its actual year date');
@@ -209,7 +210,7 @@ ok('12-29 with zero matches of any kind: still graceful upcoming fallback with a
   assert.equal(found.upcoming.md, '01-10');
   const card = run(`homeOnThisDayHTML('2026-12-29')`);
   assert.ok(card.includes('12월 29일 (화)'));
-  assert.ok(card.includes('다가오는 베어스 이날 · 1월 10일'));
+  assert.ok(card.includes('다가오는 오늘의 베어스 · 1월 10일'));
   assert.ok(card.includes('1996.01.10'));
   assert.equal(card.includes('오늘 생일'), false);
 });
