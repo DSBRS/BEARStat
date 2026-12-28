@@ -1347,6 +1347,60 @@ html.fa-modal-open{overflow:hidden}
 .pa-debut-link:active .pa-debut-go{opacity:.65}
 @media(max-width:360px){.pa-debut .pa-debut-link{padding:11px 12px}}
 @media(prefers-reduced-motion:reduce){.pa-debut-card{transition:none}.pa-debut-card:hover{transform:none}}
+/* 홈 상단: 2027 개막 D-day 배너 + 오늘의 베어스(On This Day) 카드 */
+.home-spotlight{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:2px 0 16px}
+.home-dday,.home-otd{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(20,20,60,.05)}
+.home-dday{padding:15px 16px 14px}
+.home-dday-main{display:flex;align-items:center;gap:14px;min-width:0}
+.home-dday-count{flex:0 0 auto;min-width:70px;text-align:center;font-size:30px;font-weight:900;letter-spacing:-1.2px;line-height:1;color:var(--navy);font-variant-numeric:tabular-nums}
+.home-dday[data-dday="D-DAY"] .home-dday-count{font-size:23px;letter-spacing:-.4px;color:var(--acc)}
+.home-dday-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.home-dday-kicker{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--acc)}
+.home-dday-title{font-size:16.5px;font-weight:800;letter-spacing:-.4px;color:var(--ink);line-height:1.3}
+.home-dday-sub{font-size:12.5px;color:var(--sub);line-height:1.45}
+.home-dday-details{margin-top:12px;padding-top:11px;border-top:1px solid var(--line);display:grid;gap:5px}
+.home-dday-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;font-size:12.5px;color:var(--ink);line-height:1.45}
+.home-dday-pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;background:var(--chip);color:var(--navy);font-size:10.5px;font-weight:800;white-space:nowrap}
+.home-dday-camp{font-weight:700;letter-spacing:-.1px}
+.home-dday-meta{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;color:var(--sub);line-height:1.5}
+.home-otd{padding:14px 16px 12px}
+.home-otd-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.home-otd-heading{min-width:0}
+.home-otd-title{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--navy);margin:0;line-height:1.45}
+.home-otd-date{font-size:12px;font-weight:700;color:var(--sub);letter-spacing:0;margin-left:7px}
+.home-otd-more{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--sub);text-decoration:none;padding:2px 0;white-space:nowrap}
+.home-otd-more:hover{color:var(--navy)}
+.home-otd-list{display:flex;flex-direction:column}
+.home-otd-row{display:flex;align-items:flex-start;gap:8px;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none;min-width:0}
+.home-otd-row:first-child{border-top:0;padding-top:4px}
+.home-otd-row:hover .home-otd-row-title{color:var(--navy)}
+.home-otd-row:focus-visible{outline:2px solid var(--navy);outline-offset:2px;border-radius:8px}
+.home-otd-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.home-otd-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.home-otd-when{font-size:11px;font-weight:800;color:var(--sub);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.home-otd-pill{display:inline-flex;align-items:center;padding:1px 6px;border-radius:99px;background:var(--chip);color:var(--navy);font-size:10px;font-weight:800;white-space:nowrap}
+.home-otd-row-title{font-size:14px;font-weight:800;letter-spacing:-.2px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+.home-otd-sub{font-size:12px;color:var(--sub);line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-otd-go{flex:0 0 auto;font-size:15px;font-weight:700;color:var(--sub);line-height:1.45}
+.home-otd-upcoming-label{display:flex;align-items:center;gap:6px;margin:2px 0 0;font-size:11.5px;font-weight:800;color:var(--acc);letter-spacing:-.05px;line-height:1.45}
+.home-otd-more-count{margin:2px 0 0;padding-top:8px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--sub)}
+.home-otd-bday{display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;margin-top:8px;padding-top:9px;border-top:1px dashed var(--line);font-size:12px;color:var(--sub);line-height:1.5}
+.home-otd-bday a{color:var(--navy);font-weight:800;text-decoration:none}
+.home-otd-bday a:hover{text-decoration:underline}
+.home-otd-bday i{font-style:normal;opacity:.6}
+@media(min-width:1024px){
+  .home-spotlight{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:16px;max-width:1000px;margin:0 auto 6px;align-items:stretch}
+  .home-spotlight:not(:has(.home-dday)){grid-template-columns:minmax(0,1fr)}
+  .home-dday,.home-otd{border-radius:14px;box-shadow:none}
+  .home-dday{padding:20px 22px 18px;display:flex;flex-direction:column;justify-content:center}
+  .home-dday-main{gap:18px}
+  .home-dday-count{font-size:38px;min-width:86px}
+  .home-dday[data-dday="D-DAY"] .home-dday-count{font-size:28px}
+  .home-dday-title{font-size:19px}
+  .home-dday-sub{font-size:13px}
+  .home-otd{padding:18px 22px 14px}
+  .home-otd-row-title{font-size:14.5px}
+}
 </style>
 </head>
 
@@ -1775,7 +1829,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='3fcf58b9ab0b';
+const BEARSTAT_BUILD_VERSION='1ed5ff420dc4';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -5183,11 +5237,208 @@ addEventListener('load',()=>openFaSoobinModal());
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&faLetterModalHost&&!event.isComposing){event.preventDefault();event.stopPropagation();closeFaLetterModal()}},true);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&faSoobinModalHost&&!event.isComposing){event.preventDefault();dismissFaSoobinModal()}});
 
+/* 홈 상단 2027 개막 D-day 배너와 오늘의 베어스(On This Day) 카드 시작 */
+const HOME_OPENING_DATE='2027-03-20';
+const HOME_OPENING_FACTS={weekday:'토',opponent:'KT',venue:'수원',allStarDate:'2027-07-03',allStarWeekday:'토',camp:'1차 호주 시드니 → 2차 일본 미야자키',campNote:'출국일 미정 · 1월 말 예정'};
+function homeKstDateKey(now){
+ const d=now instanceof Date?now:new Date(now===undefined?Date.now():now);
+ try{
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+  const pick=type=>{const part=parts.find(p=>p.type===type);return part?part.value:''};
+  const key=pick('year')+'-'+pick('month')+'-'+pick('day');
+  if(/^\d{4}-\d{2}-\d{2}$/.test(key))return key;
+ }catch(e){}
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function homeDateOrdinal(key){
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(S(key));
+ if(!m)return NaN;
+ return Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/86400000);
+}
+function homeOpeningDdayLabel(kstDate){
+ const today=homeDateOrdinal(kstDate),opening=homeDateOrdinal(HOME_OPENING_DATE);
+ if(!Number.isFinite(today)||!Number.isFinite(opening))return '';
+ const diff=opening-today;
+ if(diff<0)return '';
+ return diff===0?'D-DAY':'D-'+diff;
+}
+function homeDdayBannerHTML(kstDate){
+ const key=S(kstDate)||homeKstDateKey();
+ const label=homeOpeningDdayLabel(key);
+ if(!label)return '';
+ const f=HOME_OPENING_FACTS,isToday=label==='D-DAY';
+ return `<aside class="home-dday" data-home-dday data-dday="${label}" aria-label="2027 시즌 개막 ${isToday?'오늘 개막':label}"><div class="home-dday-main"><span class="home-dday-count" data-home-dday-count>${label}</span><div class="home-dday-copy"><span class="home-dday-kicker">${isToday?'오늘 개막! · 2027 KBO 개막':'2027 KBO 개막'}</span><b class="home-dday-title">2027.03.20 (${f.weekday}) 개막</b><span class="home-dday-sub">두산 vs ${f.opponent} · ${f.venue} 원정</span></div></div><div class="home-dday-details"><div class="home-dday-line"><span class="home-dday-pill">스프링캠프</span><span class="home-dday-camp">${esc(f.camp)}</span></div><div class="home-dday-meta"><span>${esc(f.campNote)}</span><span>올스타전 ${f.allStarDate.replaceAll('-','.')} (${f.allStarWeekday})</span><span>역대 가장 이른 개막</span></div></div></aside>`;
+}
+function homeOtdPlayerHref(name){
+ const n=S(name);
+ if(!n||/[·,]/.test(n))return '#/milestones';
+ try{
+  if(typeof jerseyData==='function'){
+   const data=jerseyData();
+   if(data&&Array.isArray(data.records)&&data.records.some(r=>r&&S(r.name)===n))return '#/numbers?player='+encodeURIComponent(n);
+  }
+ }catch(e){}
+ return '#/milestones';
+}
+function homeOtdDebutRows(){
+ const data=typeof debutRecordsData==='function'?debutRecordsData():null,rows=[];
+ for(const p of (data&&Array.isArray(data.players)?data.players:[])){
+  if(!p)continue;
+  for(const r of (Array.isArray(p.records)?p.records:[])){
+   const date=S(r&&r.date);
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+   rows.push({kind:'debut',date,player:S(p.player),role:S(p.role),recordType:S(r.recordType),raw:r});
+  }
+ }
+ return rows;
+}
+function homeOtdSpecialRows(){
+ const rows=[];
+ if(typeof SPECIAL_RECORDS==='undefined'||!SPECIAL_RECORDS)return rows;
+ const add=(r,isTeam)=>{
+  if(!r)return;
+  const dates=[],seen=new Set();
+  for(const mm of String(r.period||'').matchAll(/(\d{4})\.(\d{2})\.(\d{2})/g)){const key=mm[1]+'-'+mm[2]+'-'+mm[3];if(!seen.has(key)){seen.add(key);dates.push(key)}}
+  for(const d of [r.startDate,r.endDate]){const key=S(d).slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(key)&&!seen.has(key)){seen.add(key);dates.push(key)}}
+  for(const date of dates)rows.push({kind:isTeam?'team':'special',date,isTeam:Boolean(isTeam),raw:r});
+ };
+ for(const r of SPECIAL_RECORDS.personal||[])add(r,false);
+ for(const r of SPECIAL_RECORDS.team||[])add(r,true);
+ return rows;
+}
+function homeOtdNewsRows(){
+ const rows=[];
+ if(typeof BEARS_CLUB_NEWS==='undefined'||!Array.isArray(BEARS_CLUB_NEWS))return rows;
+ for(const item of BEARS_CLUB_NEWS){
+  const date=S(item&&item.date);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+  rows.push({kind:'news',date,raw:item});
+ }
+ return rows;
+}
+function homeOtdYoungestRows(){
+ const rows=[];
+ if(typeof YOUNGEST_RECORDS==='undefined'||!YOUNGEST_RECORDS)return rows;
+ const groups=[...(YOUNGEST_RECORDS.bears&&YOUNGEST_RECORDS.bears.hitter||[]),...(YOUNGEST_RECORDS.bears&&YOUNGEST_RECORDS.bears.pitcher||[]),...(YOUNGEST_RECORDS.kbo||[])];
+ for(const r of groups){
+  if(!r)continue;
+  const seen=new Set();
+  for(const mm of String(r.date||'').matchAll(/(\d{4})\.(\d{2})\.(\d{2})/g)){
+   const date=mm[1]+'-'+mm[2]+'-'+mm[3];
+   if(seen.has(date))continue;seen.add(date);
+   rows.push({kind:'youngest',date,raw:r});
+  }
+ }
+ return rows;
+}
+function homeOtdBirthdayRows(){
+ const rows=[];
+ if(typeof BEARS_HARU_BIRTHDAYS==='undefined'||!Array.isArray(BEARS_HARU_BIRTHDAYS))return rows;
+ for(const p of BEARS_HARU_BIRTHDAYS){
+  const b=S(p&&p.b);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(b))continue;
+  rows.push({kind:'birthday',date:b,raw:p});
+ }
+ return rows;
+}
+function homeOtdJoinTypes(types){
+ const list=(types||[]).filter(Boolean);
+ if(list.length<=1)return list[0]||'';
+ const prefix=['데뷔 첫 ','이적 첫 ','데뷔 ','이적 '].find(p=>list.every(t=>t.startsWith(p)));
+ const shown=prefix?list.slice(0,3).map(t=>t.slice(prefix.length)):list.slice(0,3);
+ const extra=list.length>3?` 외 ${list.length-3}개`:'';
+ return (prefix||'')+shown.join(' · ')+extra;
+}
+function homeOtdExactFor(md){
+ const target=S(md).slice(-5),items=[];
+ const debutGroups=new Map();
+ for(const row of homeOtdDebutRows()){
+  if(row.date.slice(5)!==target)continue;
+  const r=row.raw||{},key=[row.player,row.date,S(r.gameId)].join('|');
+  let g=debutGroups.get(key);
+  if(!g){g={player:row.player,date:row.date,gameId:S(r.gameId),types:[],score:S(r.score),venue:S(r.venue),detail:S(r.detail)};debutGroups.set(key,g)}
+  if(row.recordType&&!g.types.includes(row.recordType))g.types.push(row.recordType);
+ }
+ for(const g of debutGroups.values()){
+  items.push({kind:'debut',priority:1,date:g.date,when:g.date.replaceAll('-','.'),pill:'첫 기록',title:[g.player,homeOtdJoinTypes(g.types)].filter(Boolean).join(' '),sub:[g.score,g.venue].filter(Boolean).join(' · ')||g.detail,href:g.gameId?`#/?date=${g.date}&game=${g.gameId}`:homeOtdPlayerHref(g.player)});
+ }
+ for(const row of homeOtdSpecialRows()){
+  if(row.date.slice(5)!==target)continue;
+  const r=row.raw||{},value=S(r.value),includeValue=Boolean(value)&&!S(r.record).replace(/[\s,]/g,'').includes(value.replace(/[\s,]/g,''));
+  const title=row.isTeam?[S(r.record),includeValue?value:''].filter(Boolean).join(' '):[S(r.name),S(r.record),includeValue?value:''].filter(Boolean).join(' ');
+  items.push({kind:row.isTeam?'team':'special',priority:2,date:row.date,when:S(r.period)||row.date.replaceAll('-','.'),pill:row.isTeam?'팀 기록':(S(r.badge)||'특별 기록'),title,sub:S(r.detail),href:row.isTeam?'#/milestones':homeOtdPlayerHref(S(r.name).split(' · ')[0])});
+ }
+ for(const row of homeOtdNewsRows()){
+  if(row.date.slice(5)!==target)continue;
+  const r=row.raw||{};
+  items.push({kind:'news',priority:3,date:row.date,when:row.date.replaceAll('-','.'),pill:'구단 소식',title:S(r.title),sub:S(r.desc),href:`#/?date=${row.date}`});
+ }
+ for(const row of homeOtdYoungestRows()){
+  if(row.date.slice(5)!==target)continue;
+  const r=row.raw||{},name=S(r.name);
+  items.push({kind:'youngest',priority:3,date:row.date,when:row.date.replaceAll('-','.'),pill:S(r.badge)||'최연소',title:[name,S(r.record)].filter(Boolean).join(' '),sub:[S(r.age),S(r.detail)].filter(Boolean).join(' · '),href:homeOtdPlayerHref(name)});
+ }
+ items.sort((a,b)=>a.priority-b.priority||b.date.localeCompare(a.date)||a.title.localeCompare(b.title));
+ const birthdays=homeOtdBirthdayRows().filter(row=>row.date.slice(5)===target).map(row=>({kind:'birthday',date:row.date,name:S(row.raw&&row.raw.n),years:Array.isArray(row.raw&&row.raw.y)?row.raw.y:[]}));
+ return {items,birthdays};
+}
+function homeOtdFind(mmdd){
+ const md=S(mmdd).slice(-5);
+ if(!/^\d{2}-\d{2}$/.test(md))return null;
+ const exact=homeOtdExactFor(md),records=exact.items;
+ let upcoming=null;
+ if(!records.length){
+  const dates=[...new Set([...homeOtdDebutRows(),...homeOtdSpecialRows(),...homeOtdNewsRows(),...homeOtdYoungestRows()].map(r=>r.date.slice(5)))].filter(d=>/^\d{2}-\d{2}$/.test(d)).sort();
+  const nextMd=dates.find(d=>d>md)||dates[0]||'';
+  if(nextMd){const next=homeOtdExactFor(nextMd);upcoming={md:nextMd,records:next.items.slice(0,2).map(item=>({...item,upcoming:true}))};}
+ }
+ return {md,records:records.slice(0,3),totalRecords:records.length,birthdays:exact.birthdays,upcoming,mode:records.length?'exact':(exact.birthdays.length?'birthday-upcoming':'upcoming')};
+}
+function homeOtdRowHTML(item){
+ const sub=item.sub?`<span class="home-otd-sub">${esc(item.sub)}</span>`:'';
+ return `<a class="home-otd-row" href="${esc(item.href)}" data-otd-kind="${esc(item.kind)}" data-otd-date="${esc(item.date)}"${item.upcoming?' data-otd-upcoming-row':''}><span class="home-otd-body"><span class="home-otd-meta"><span class="home-otd-when">${esc(item.when)}</span><span class="home-otd-pill">${esc(item.pill)}</span></span><b class="home-otd-row-title">${esc(item.title)}</b>${sub}</span><span class="home-otd-go" aria-hidden="true">›</span></a>`;
+}
+function homeOtdBirthdayHTML(rows){
+ if(!rows.length)return '';
+ const shown=rows.slice(0,2).map(row=>{
+  const birth=esc(row.date.replaceAll('-','.'));
+  const label=`${esc(row.name)} ${birth}`,href=homeOtdPlayerHref(row.name);
+  return href!=='#/milestones'?`<a href="${esc(href)}" data-otd-birthday="${esc(row.name)}">${label}</a>`:`<span data-otd-birthday="${esc(row.name)}">${label}</span>`;
+ }).join(' <i aria-hidden="true">·</i> ');
+ const more=rows.length>2?` 외 ${rows.length-2}명`:'';
+ return `<div class="home-otd-bday" data-otd-birthday-row><span class="home-otd-pill">오늘 생일</span><span>${shown}${more}</span></div>`;
+}
+function homeOnThisDayHTML(kstDate){
+ const key=S(kstDate)||homeKstDateKey();
+ const found=homeOtdFind(key.slice(5));
+ if(!found)return '';
+ const p=key.split('-').map(Number),weekday='일월화수목금토'[new Date(Date.UTC(p[0],p[1]-1,p[2])).getUTCDay()];
+ const dateLabel=`${p[1]}월 ${p[2]}일 (${weekday})`;
+ const upcoming=found.upcoming;
+ const upcomingLabel=upcoming?`다가오는 베어스 이날 · ${+upcoming.md.slice(0,2)}월 ${+upcoming.md.slice(3,5)}일`:'';
+ let body='';
+ if(found.records.length){
+  body+=`<div class="home-otd-list" data-otd-list>${found.records.map(homeOtdRowHTML).join('')}</div>`;
+  if(found.totalRecords>found.records.length)body+=`<div class="home-otd-more-count" data-otd-more-count>그 밖에 ${found.totalRecords-found.records.length}건 더 · 달성 기록에서 볼 수 있어요</div>`;
+ }
+ if(upcoming&&upcoming.records.length)body+=`<div class="home-otd-upcoming" data-otd-upcoming data-otd-upcoming-md="${esc(upcoming.md)}"><div class="home-otd-upcoming-label">${esc(upcomingLabel)}</div><div class="home-otd-list">${upcoming.records.map(homeOtdRowHTML).join('')}</div></div>`;
+ body+=homeOtdBirthdayHTML(found.birthdays);
+ return `<article class="card home-otd" data-home-otd data-otd-date="${esc(key)}" data-otd-md="${esc(found.md)}" data-otd-mode="${found.mode}"><div class="home-otd-head"><div class="home-otd-heading"><h2 class="home-otd-title">오늘의 베어스<span class="home-otd-date">${esc(dateLabel)}</span></h2></div><a class="home-otd-more" href="#/milestones" aria-label="달성 기록 전체 보기">달성 기록 <span aria-hidden="true">›</span></a></div>${body}</article>`;
+}
+function homeSpotlightHTML(kstDate){
+ const key=S(kstDate)||homeKstDateKey();
+ const dday=homeDdayBannerHTML(key),otd=homeOnThisDayHTML(key);
+ if(!dday&&!otd)return '';
+ return `<section class="home-spotlight" aria-label="2027 개막과 오늘의 베어스">${dday}${otd}</section>`;
+}
+/* 홈 상단 배너·카드 끝 */
+
 function home(){
   const t=byDate(TS),kbo=t.find(e=>e.type==='kbo');
   const evs=byDate(sel).filter(e=>calendarCategoryMatch(e)),sd=new Date(sel+'T00:00:00');
   return `${desktopHomeHTML()}<div class="brand home-mobile-brand"><button class="logo admin-secret" id="admin_secret" type="button">BEARS<b>tat</b></button><div class="home-mobile-actions"><button type="button" class="ib" data-copy-home-link aria-label="홈페이지 링크 복사" title="링크 복사"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button type="button" class="ib theme-toggle" data-toggle-theme aria-label="다크 모드로 전환" title="다크 모드로 전환">${THEME_ICONS}</button><button type="button" class="ib" data-open-push aria-label="일정 알림 설정"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button></div></div>
   ${desktopMedia.matches?'':faYangBannerHTML()}${desktopMedia.matches?'':faSoobinBannerHTML()}
+  ${desktopMedia.matches?'':homeSpotlightHTML()}
   <div class="mobile-today-schedule">${desktopMedia.matches?'':homeTodayScheduleHTML()}</div>
   <div class="desktop-home-grid"><section class="desktop-calendar"><h2 class="desktop-section-title">베어스 일정</h2>${scheduleSearchHTML()}<div class="calendar-header-row">${calendarLegendHTML()}${schedViewToggleHTML()}</div>
   ${calendar()}</section><section class="desktop-day">${desktopMedia.matches?homeTodayScheduleHTML():''}
@@ -10668,7 +10919,7 @@ function desktopHeaderHTML(r){
 }
 function desktopHomeHTML(){
  if(!desktopMedia.matches)return '';
- return `<div class="desktop-home"><section class="desktop-hero" aria-labelledby="desktop-home-title"><p class="desktop-eyebrow">OB · DOOSAN BEARS / 1982–${TODAY.getFullYear()}</p><h1 id="desktop-home-title">베어스 유니폼을 입은<br>순간만 모아 보는 기록</h1><p>이름 하나로 만나는, 우리가 기억하는 베어스.</p><form class="desktop-search" id="desktop-search"><label for="desktop-player-search">두산 베어스 선수 기록</label><div class="desktop-search-line"><input id="desktop-player-search" type="search" placeholder="선수 이름을 입력하세요" autocomplete="off" value="${esc(desktopQuery)}"><button type="submit" aria-label="선수 검색">↗</button></div><div class="desktop-search-meta"><span>OB·두산 소속 기간의 누적 기록</span><span>Enter ↵</span></div></form></section>${faYangBannerHTML()}${faSoobinBannerHTML()}</div>`;
+ return `<div class="desktop-home"><section class="desktop-hero" aria-labelledby="desktop-home-title"><p class="desktop-eyebrow">OB · DOOSAN BEARS / 1982–${TODAY.getFullYear()}</p><h1 id="desktop-home-title">베어스 유니폼을 입은<br>순간만 모아 보는 기록</h1><p>이름 하나로 만나는, 우리가 기억하는 베어스.</p><form class="desktop-search" id="desktop-search"><label for="desktop-player-search">두산 베어스 선수 기록</label><div class="desktop-search-line"><input id="desktop-player-search" type="search" placeholder="선수 이름을 입력하세요" autocomplete="off" value="${esc(desktopQuery)}"><button type="submit" aria-label="선수 검색">↗</button></div><div class="desktop-search-meta"><span>OB·두산 소속 기간의 누적 기록</span><span>Enter ↵</span></div></form></section>${faYangBannerHTML()}${faSoobinBannerHTML()}${homeSpotlightHTML()}</div>`;
 }
 function desktopOpenRecords(name,role){
  desktopRecordIntent={name,role};
