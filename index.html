@@ -1314,6 +1314,10 @@ html.fa-modal-open{overflow:hidden}
 .seg-toggle button:active,.seg-toggle .chip:active,.milestone-kind-toggle button:active{transform:scale(.98)}
 @media(max-width:360px){.seg-toggle button,.seg-toggle .chip,.milestone-kind-toggle button{min-width:0;padding:0 11px;font-size:13px}}
 @media(min-width:1024px){.milestone-kind-toggle,.seg-toggle{margin-bottom:16px}}
+/* 세그먼트 토글 행 묶음: 넓은 화면에서 여러 토글이 한 줄에 붙지 않게 2개씩 나눠 10~14px 간격으로 배치. 개인|팀은 단독 행. */
+.seg-toggle-row{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;margin:0}
+.seg-toggle-row>.seg-toggle,.seg-toggle-row>.milestone-kind-toggle{flex:0 0 auto;margin:0 0 12px!important}
+@media(max-width:1023px){.seg-toggle-row{gap:0 10px}}
 /* 역대·최초·최다 개인 기록: 분류 칩 + 접기/펼치기 */
 .special-filter-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 12px}
 .special-filter-chips .chip{font-size:12.5px;padding:7px 11px}
@@ -1760,7 +1764,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='114bc2227187';
+const BEARSTAT_BUILD_VERSION='00bbccc2efa8';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -9224,7 +9228,7 @@ function postseasonRecordsView(){
  schedulePostRecordDetails();
  const metrics=[...new Map([...POST_SEASON_DATA.targets,...POST_SEASON_DATA.benchmarks,...POST_SEASON_DATA.streaks].filter(r=>postRecordRole==='all'||r.role===postRecordRole).map(r=>[r.role+':'+r.key,{key:r.role+':'+r.key,label:(postRecordRole==='all'?(r.role==='pitcher'?'투수 ':'타자 '):'')+(postRecordMode==='streaks'?r.label:({w:'승리',l:'패전',h:'홀드',s:'세이브',hit:'안타',d2:'2루타',d3:'3루타',runs:r.role==='pitcher'?'실점':'득점',reach:'출루'})[r.key]||r.label)}])).values()];
  const all=postseasonTargets(),rows=all.filter(r=>postRecordMode==='completed'?r.achieved:postRecordMode==='imminent'?!r.achieved&&!r.pending&&r.remaining===1:!r.achieved).sort((a,b)=>postRecordMode==='completed'?S(b.date).localeCompare(S(a.date))||a.name.localeCompare(b.name,'ko'):a.remaining-b.remaining||a.name.localeCompare(b.name,'ko'));
- return `<div class="brand"><div class="logo">달성 기록</div></div>${milestoneKindToggle()}${milestoneCompetitionMenu()}<div class="chips" style="margin-bottom:14px">${[['upcoming','달성 예정'],['imminent','달성 임박'],['completed','달성 완료'],['benchmarks','종전 기록'],['streaks','연속 기록']].map(([key,label])=>`<button type="button" class="chip${postRecordMode===key?' on':''}" data-psmode="${key}">${label}</button>`).join('')}</div><div class="chips" style="margin-bottom:12px">${Object.entries(POST_STAGE_LABELS).map(([key,label])=>`<button type="button" class="chip${postRecordStage===key?' on':''}" data-psstage="${key}">${label}</button>`).join('')}</div><div class="seg-toggle" role="group" aria-label="포스트시즌 기록 타자 투수" style="margin-bottom:12px">${[['all','전체'],['hitter','타자'],['pitcher','투수']].map(([key,label])=>`<button type="button" class="chip${postRecordRole===key?' on':''}" data-psrole="${key}">${label}</button>`).join('')}</div><div class="chips" style="margin-bottom:14px">${[{key:'all',label:'전체'},...metrics].map(r=>`<button type="button" class="chip${postRecordMetric===r.key?' on':''}" data-psmetric="${r.key}">${esc(r.label)}</button>`).join('')}</div><div class="note">KBO 포스트시즌 기준 · 2026.10.14 경기 전 자료에 이후 두산 경기 기록을 더해요.<br>달성 예정·완료는 두산 선수만 표시해요.</div>${specialRecordsSection('personal')}${postRecordMode==='benchmarks'?postseasonBenchmarksHTML():postRecordMode==='streaks'?postseasonStreaksHTML():`<div class="milestone-list">${rows.length?postseasonGoalCards(rows):'<div class="card"><div class="empty">선택한 기준에 표시할 기록이 없어요.</div></div>'}</div>`}`;
+ return `<div class="brand"><div class="logo">달성 기록</div></div>${milestoneKindToggle()}${milestoneCompetitionMenu()}<div class="chips" style="margin-bottom:14px">${[['upcoming','달성 예정'],['imminent','달성 임박'],['completed','달성 완료'],['benchmarks','종전 기록'],['streaks','연속 기록']].map(([key,label])=>`<button type="button" class="chip${postRecordMode===key?' on':''}" data-psmode="${key}">${label}</button>`).join('')}</div><div class="chips" style="margin-bottom:12px">${Object.entries(POST_STAGE_LABELS).map(([key,label])=>`<button type="button" class="chip${postRecordStage===key?' on':''}" data-psstage="${key}">${label}</button>`).join('')}</div><div class="seg-toggle" role="group" aria-label="포스트시즌 기록 타자 투수" style="margin-bottom:12px">${[['all','전체'],['hitter','타자'],['pitcher','투수']].map(([key,label])=>`<button type="button" class="chip${postRecordRole===key?' on':''}" data-psrole="${key}">${label}</button>`).join('')}</div><div class="chips" style="margin-bottom:14px">${[{key:'all',label:'전체'},...metrics].map(r=>`<button type="button" class="chip${postRecordMetric===r.key?' on':''}" data-psmetric="${r.key}">${esc(r.label)}</button>`).join('')}</div><div class="note">KBO 포스트시즌 기준 · 2026.10.14 경기 전 자료에 이후 두산 경기 기록을 더해요.<br>달성 예정·완료는 두산 선수만 표시해요.</div>${postRecordMode==='completed'?specialRecordsSection('personal'):''}${postRecordMode==='benchmarks'?postseasonBenchmarksHTML():postRecordMode==='streaks'?postseasonStreaksHTML():`<div class="milestone-list">${rows.length?postseasonGoalCards(rows):'<div class="card"><div class="empty">선택한 기준에 표시할 기록이 없어요.</div></div>'}</div>`}`;
 }
 if(typeof document!=='undefined')document.addEventListener('click',event=>{
  const t=event.target.closest('[data-milecompetition],[data-psmode],[data-psstage],[data-psrole],[data-psmetric],[data-psbenchscope],[data-youngestscope],[data-youngestrole]');if(!t)return;
@@ -9514,7 +9518,6 @@ function milestonesUpcomingView(){
  ${milestoneKind==='team'?`<div class="note">OB·두산 구단의 KBO 정규시즌 팀 기록이에요.<br>팀 통산 기록은 1982년부터의 연도별 기록과 KBO 공식 연감을 대조해 달성 시점을 계산해요.</div>`:''}
  ${CAREER_WARNING&&milestoneScope==='career'?`<div class="note">${esc(CAREER_WARNING)}</div>`:''}
  ${missing?'<div class="note">일부 경기의 선수 기록이 없어 해당 항목은 표시하지 않아요.</div>':''}
- ${specialRecordsSection(milestoneKind==='team'?'team':'personal')}
  <div class="milestone-list">${chaseHTML}${rows.length?MILESTONE_METRICS[milestoneRole].filter(m=>rows.some(r=>r.metric.key===m.key)).map(m=>`<h2>${m.label}</h2>${(milestoneRole==='team'?teamMilestoneCards:milestoneScope==='bears'?bearsFranchiseCards:milestoneCards)(rows.filter(r=>r.metric.key===m.key))}`).join(''):(special||chaseHTML)?'':`<div class="card"><div class="empty">${milestoneListMode==='imminent'?'현재 달성까지 1개 남은 기록이 없어요.':milestoneKind==='team'?'현재 목표까지 10 이하 남은 팀 기록이 없어요.':milestoneScope==='bears'?'현재 비교할 수 있는 두산 선수 기록이 없어요.':milestoneScope==='career'?'기준 기록이 입력된 선수 중 목표까지 10 이하 남은 기록이 없어요.':'지금 표시할 예상 달성 기록이 없어요.'}</div></div>`}</div>${special}${playerMilestoneSheetHTML()}`;
 }
 const CAREER_STEPS={hit:100,d2:10,d3:10,hr:10,rbi:100,runs:100,sb:50,g:100,tb:100,bb:100,fourBalls:100,hbp:10,w:10,s:10,h:10,strikeouts:100,ipOuts:300};
@@ -9972,6 +9975,28 @@ function recordMenuLayout(html,route){
   }
  }
  return html;
+}
+// 세그먼트 토글이 넓은 화면에서 한 줄에 뭉치지 않도록, 연속으로 붙은 토글을 행(.seg-toggle-row)으로 묶는다.
+// 개인|팀(.milestone-kind-toggle)은 항상 단독 행, 나머지 토글은 한 행에 최대 2개(간격 10~14px).
+function groupSegToggleRows(root){
+ if(!root)return;
+ const toggles=[...root.querySelectorAll('.seg-toggle,.milestone-kind-toggle')].filter(el=>!el.closest('.seg-toggle-row')),seen=new Set();
+ for(const first of toggles){
+  if(seen.has(first))continue;
+  const run=[first];seen.add(first);
+  for(let next=first.nextElementSibling;next&&next.matches('.seg-toggle,.milestone-kind-toggle');next=next.nextElementSibling){run.push(next);seen.add(next)}
+  if(run.length<2)continue;
+  const chunks=[];let cur=[];
+  for(const el of run){
+   if(el.classList.contains('milestone-kind-toggle')){if(cur.length){chunks.push(cur);cur=[]}chunks.push([el]);continue}
+   cur.push(el);if(cur.length===2){chunks.push(cur);cur=[]}
+  }
+  if(cur.length)chunks.push(cur);
+  for(const chunk of chunks){
+   const row=document.createElement('div');row.className='seg-toggle-row';
+   chunk[0].before(row);for(const el of chunk)row.appendChild(el);
+  }
+ }
 }
 if(typeof document!=='undefined'){
 document.addEventListener('input',ev=>{if(ev.target.matches('[data-careerinput]'))updateCareerRates()});
@@ -11378,6 +11403,7 @@ function route(){
   applyOpponentLinkIntent(r);
   const choiceMenu=captureChoiceMenu();
   $('#app').innerHTML=desktopHeaderHTML(r)+renderWithRecordCache(()=>recordMenuLayout(r==='numbers'?jerseyView():r==='standings'?standings():r==='career-standings'?careerStandingsPage():r==='awards'?awardsView():r==='records'?records():r==='h2h'?h2hView():r==='opponent'?opponentStatsView():r==='milestones'?milestonesView():r==='admin'?admin():r==='info'?informationPage():r==='players'?playerManagement():r==='notifications'?notificationSettingsPage():home(),r));
+  groupSegToggleRows($('#app'));
   updateNavigation(r);
   document.body.dataset.r=r;window.scrollTo(0,0);syncThemeControls();
   restoreChoiceMenu(choiceMenu,r);
@@ -11687,6 +11713,7 @@ function route2(){
  const choiceMenu=captureChoiceMenu();
  updateNavigation(r);
  $('#app').innerHTML=desktopHeaderHTML(r)+renderWithRecordCache(()=>recordMenuLayout(r==='numbers'?jerseyView():r==='standings'?standings():r==='career-standings'?careerStandingsPage():r==='awards'?awardsView():r==='records'?records():r==='h2h'?h2hView():r==='opponent'?opponentStatsView():r==='milestones'?milestonesView():r==='admin'?admin():r==='info'?informationPage():r==='players'?playerManagement():r==='notifications'?notificationSettingsPage():home(),r));
+ groupSegToggleRows($('#app'));
  restoreChoiceMenu(choiceMenu,r);
  syncThemeControls();
  for(const [selector,saved] of positions)document.querySelectorAll(selector).forEach((el,i)=>{if(saved[i]){el.scrollTop=saved[i].top;el.scrollLeft=saved[i].left;}});

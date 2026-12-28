@@ -215,14 +215,16 @@ ok('team special record section renders both cards without personal records', ()
   assert.ok(SPECIAL_RECORDS.team.every(r => S(r.sourceLabel)));
 });
 
-// 5. Views: personal keeps every existing view + special block; team holds team records (no role chips).
-ok('upcoming/completed views wire the toggle, team-only scope, and the special block', () => {
+// 5. Views: completed keeps the special block; upcoming/imminent never show SPECIAL_RECORDS.
+ok('upcoming/completed views wire the toggle, team-only scope, and the special block only for completed', () => {
   const upStart = html.indexOf('function milestonesUpcomingView(){');
   const upEnd = html.indexOf('\nconst CAREER_STEPS=', upStart);
   const up = html.slice(upStart, upEnd);
   assert.ok(up.includes("milestoneKind==='team'?[['season','시즌'],['career','통산']]:[['season','시즌'],['career','통산'],['bears','베어스']]"));
   assert.ok(up.includes("milestoneKind==='team'?'':`<div class=\"seg-toggle\" role=\"group\" aria-label=\"달성 기록 타자 투수\" style=\"margin-bottom:12px\">${[['hitter','타자'],['pitcher','투수']].map("));
-  assert.ok(up.includes("specialRecordsSection(milestoneKind==='team'?'team':'personal')"));
+  // 달성 예정·달성 임박 화면에는 역대·최초·최다(SPECIAL_RECORDS) 섹션이 나오면 안 된다.
+  assert.equal(up.includes('specialRecordsSection('), false, 'upcoming/imminent view must not render SPECIAL_RECORDS');
+  assert.equal(up.includes('data-special-records'), false, 'upcoming/imminent view has no special-records markup');
 
   const cpStart = html.indexOf('function milestonesCompletedView(){');
   const cpEnd = html.indexOf('\nconst RECORD_AUTHORITY=', cpStart);
@@ -249,7 +251,8 @@ ok('youngest and postseason personal views keep their existing content and add t
   const pEnd = html.indexOf('\n}', pStart) + 2;
   const p = html.slice(pStart, pEnd);
   assert.ok(p.includes('${milestoneKindToggle()}${milestoneCompetitionMenu()}'));
-  assert.ok(p.includes("${specialRecordsSection('personal')}"));
+  assert.ok(p.includes("${postRecordMode==='completed'?specialRecordsSection('personal'):''}"), 'postseason shows SPECIAL_RECORDS only on 달성 완료');
+  assert.equal(p.includes("${specialRecordsSection('personal')}"), false, 'postseason must gate SPECIAL_RECORDS behind 달성 완료');
   assert.ok(p.includes('data-psmode'));
   assert.ok(p.includes('KBO 포스트시즌 기준'));
 
