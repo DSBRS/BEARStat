@@ -1,6 +1,7 @@
 // 데뷔·첫 기록 & 특별 기록 279건 통합 — SPECIAL_RECORDS(개인 33 · 팀 4)와
-// <template id="debut_records_data">(32명 · 213건) 확인, #/milestones 개인/팀 렌더링,
-// PLAYER ARCHIVE 데뷔·첫 기록(전 소속 라벨 포함)과 빈 상태 숨김, 중복/미검증/기록 아님 제외.
+// <template id="debut_records_data">(32명 · 256건 = 기존 213 + 첫 타석·첫 선발 출전·첫 사구 43건) 확인,
+// #/milestones 개인/팀 렌더링, PLAYER ARCHIVE 데뷔·첫 기록(전 소속 라벨 포함)과 빈 상태 숨김,
+// KBO 박스스코어 교정 3건, 첫 기록 카드 → 그 날 경기 기록 점프 링크.
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
@@ -272,12 +273,26 @@ const catalog = readTemplate('career_catalog_data');
 const milestones = readTemplate('doosan_milestones_data');
 const debut = readTemplate('debut_records_data');
 
-ok('debut_records_data: 32 players · 213 verified records, compact fields only', () => {
+// KBO 경기 아카이브(data/kbo_game_records-YYYY-*.json)를 연도별로 읽어 gameId 존재와 렌더용 Repo 이벤트를 만든다.
+const archiveYearCache = new Map();
+const archiveRowsForYear = year => {
+  if (!archiveYearCache.has(year)) {
+    const file = fs.readdirSync(path.join(root, 'data')).find(f => f.startsWith(`kbo_game_records-${year}-`) && f.endsWith('.json'));
+    archiveYearCache.set(year, file ? JSON.parse(fs.readFileSync(path.join(root, 'data', file), 'utf8')) : []);
+  }
+  return archiveYearCache.get(year);
+};
+const archiveGame = gid => archiveRowsForYear(String(gid).slice(0, 4)).find(row => row.game_id === gid) || null;
+const loadArchiveEvents = years => {
+  archiveRepoEvents = years.flatMap(year => archiveRowsForYear(year).map(row => ({ ...row.body, type: 'kbo', id: 'kbo-' + row.game_id, kboGameId: row.game_id, date: row.date })));
+};
+
+ok('debut_records_data: 32 players · 256 verified records, compact fields only', () => {
   assert.equal(debut.schemaVersion, 1);
   assert.equal(debut.asOf, '2026-10-12');
   assert.equal(debut.players.length, 32);
   const records = debut.players.flatMap(p => p.records);
-  assert.equal(records.length, 213);
+  assert.equal(records.length, 256);
   for (const p of debut.players) {
     assert.ok(S(p.player) && ['hitter', 'pitcher'].includes(p.role), p.player);
     for (const r of p.records) {
@@ -297,7 +312,98 @@ ok('debut_records_data: 32 players · 213 verified records, compact fields only'
   assert.equal(jungdae.records[0].team, 'KT(전 소속)');
 });
 
+ok('43 extra first records integrated: 첫 타석 15 · 첫 선발 출전 15 · 첫 사구 13 (15명), 사구 0건·2027 합류 2명 제외', () => {
+  const hitters = debut.players.filter(p => p.role === 'hitter');
+  const count = suffix => hitters.reduce((n, p) => n + p.records.filter(r => r.recordType === `데뷔 ${suffix}` || r.recordType === `이적 ${suffix}`).length, 0);
+  assert.equal(count('첫 타석'), 15);
+  assert.equal(count('첫 선발 출전'), 15);
+  assert.equal(count('첫 사구'), 13);
+  assert.equal(hitters.find(p => p.player === '전다민').records.some(r => r.recordType === '데뷔 첫 사구'), false);
+  assert.equal(hitters.find(p => p.player === '류현준').records.some(r => r.recordType === '데뷔 첫 사구'), false);
+  for (const name of ['박동원', '배정대']) {
+    const p = debut.players.find(x => x.player === name);
+    assert.equal(p.records.length, 1, `${name} has no 2027 Doosan first records yet`);
+  }
+  // 카드 순서: 데뷔전/이적 첫 경기 → 첫 타석 → 첫 선발 출전 → … → 첫 볼넷 → 첫 사구
+  for (const name of ['양의지', '정수빈', '김민석', '안재석', '오명진', '박준순', '김재환', '조수행', '양석환', '이유찬', '김동준', '임종성', '박지훈']) {
+    const types = debut.players.find(x => x.player === name).records.map(r => r.recordType);
+    const transfer = name === '김민석' || name === '양석환';
+    const prefix = transfer ? '이적' : '데뷔';
+    assert.equal(types[0], transfer ? '이적 첫 경기' : '데뷔전', name);
+    assert.equal(types[1], `${prefix} 첫 타석`, name);
+    assert.equal(types[2], `${prefix} 첫 선발 출전`, name);
+    assert.equal(types.at(-1), `${prefix} 첫 사구`, name);
+  }
+  for (const name of ['전다민', '류현준']) {
+    const types = debut.players.find(x => x.player === name).records.map(r => r.recordType);
+    assert.equal(types[1], '데뷔 첫 타석', name);
+    assert.equal(types[2], '데뷔 첫 선발 출전', name);
+  }
+  // 새 기록 43건 + 기존 두산 기록 211건 = 254건이 KBO 아카이브의 실제 게임 ID를 갖고, 전 소속 2건만 게임 ID가 없다(클릭 불가).
+  const withGame = debut.players.flatMap(p => p.records).filter(r => S(r.gameId));
+  assert.equal(withGame.length, 254);
+  for (const r of withGame) {
+    const row = archiveGame(r.gameId);
+    assert.ok(row, `archive game ${r.gameId} exists (${r.date} ${r.opponent})`);
+    assert.equal(row.date, r.date, r.gameId);
+    assert.equal(row.body.opp, r.opponent, r.gameId);
+  }
+  const without = debut.players.flatMap(p => p.records).filter(r => !S(r.gameId));
+  assert.deepEqual(without.map(r => r.recordType).sort(), ['데뷔전 (전 소속 KT)', '데뷔전 (전 소속 넥센)']);
+  // 새 기록 표본: 날짜·상대·점수·게임 ID
+  const get = (name, type) => debut.players.find(p => p.player === name).records.find(r => r.recordType === type);
+  assert.deepEqual([get('양의지', '데뷔 첫 타석').date, get('양의지', '데뷔 첫 타석').gameId], ['2007-07-22', '20070722LGOB0']);
+  assert.deepEqual([get('김민석', '이적 첫 타석').date, get('김민석', '이적 첫 타석').gameId], ['2025-03-22', '20250322OBSK0']);
+  assert.deepEqual([get('양석환', '이적 첫 사구').date, get('양석환', '이적 첫 사구').gameId], ['2021-05-19', '20210519OBKT0']);
+});
+
+ok('KBO 게임센터 박스스코어 교정 3건: 전다민 데뷔전 DH1 교체 출전, 박준순 대타, 정수빈 7회 파울 플라이 → 9회 3루타', () => {
+  const get = (name, type) => debut.players.find(p => p.player === name).records.find(r => r.recordType === type);
+  const jeonDebut = get('전다민', '데뷔전');
+  assert.equal(jeonDebut.date, '2024-04-21');
+  assert.equal(jeonDebut.gameId, '20240421WOOB1');
+  assert.match(jeonDebut.detail, /후반 중견수 교체 출전\(선발 아님\)/);
+  assert.match(jeonDebut.detail, /9회말 주승우 상대 1루수 땅볼/);
+  assert.match(jeonDebut.detail, /1타수 무안타/);
+  assert.match(jeonDebut.detail, /더블헤더 1차전/);
+  assert.doesNotMatch(jeonDebut.detail, /선발 1번|2차전/);
+  const jeonStart = get('전다민', '데뷔 첫 선발 출전');
+  assert.equal(jeonStart.date, '2024-07-04');
+  assert.equal(jeonStart.gameId, '20240704LTOB0');
+  assert.match(jeonStart.detail, /9번 좌익수 선발/);
+  assert.equal(get('전다민', '데뷔 첫 득점').gameId, '20240421WOOB2');
+  assert.match(get('전다민', '데뷔 첫 득점').detail, /더블헤더 2차전 대주자 출전/);
+
+  const parkDebut = get('박준순', '데뷔전');
+  assert.equal(parkDebut.date, '2025-04-13');
+  assert.equal(parkDebut.gameId, '20250413OBLG0');
+  assert.match(parkDebut.detail, /대타 출전\(7번 자리·2루수\)/);
+  assert.match(parkDebut.detail, /8회 백승현 상대 투수 땅볼/);
+  assert.match(parkDebut.detail, /1타수 무안타/);
+  assert.doesNotMatch(parkDebut.detail, /대주자/);
+
+  const jungPA = get('정수빈', '데뷔 첫 타석');
+  assert.equal(jungPA.date, '2009-04-17');
+  assert.equal(jungPA.gameId, '20090417OBSS0');
+  assert.match(jungPA.detail, /7회 대타\(김현수 대타\) · 3루수 파울 플라이 아웃/);
+  assert.match(jungPA.detail, /9회 두 번째 타석 우익선 3루타\(차우찬·데뷔 첫 안타\)/);
+  assert.match(get('정수빈', '데뷔 첫 안타').detail, /9회 두 번째 타석 · 차우찬 상대 우익선 3루타/);
+});
+
+ok('더블헤더 차전 표기 정정: 오명진(2020-06-25 DH1 데뷔전·DH2 첫 타석)과 류현준(2024-09-21 DH1 데뷔전·첫 타석)', () => {
+  const get = (name, type) => debut.players.find(p => p.player === name).records.find(r => r.recordType === type);
+  assert.equal(get('오명진', '데뷔전').gameId, '20200625OBSK1');
+  assert.match(get('오명진', '데뷔전').detail, /더블헤더 1차전/);
+  assert.equal(get('오명진', '데뷔 첫 타석').gameId, '20200625OBSK2');
+  assert.match(get('오명진', '데뷔 첫 타석').detail, /더블헤더 2차전/);
+  assert.equal(get('류현준', '데뷔전').gameId, '20240921OBLG1');
+  assert.match(get('류현준', '데뷔전').detail, /더블헤더 1차전/);
+  assert.equal(get('류현준', '데뷔 첫 타석').gameId, '20240921OBLG1');
+  assert.match(get('류현준', '데뷔 첫 타석').detail, /더블헤더 1차전/);
+});
+
 // PLAYER ARCHIVE harness (same setup as test-player-archive.cjs).
+let archiveRepoEvents = [];
 const kv = JSON.parse(fs.readFileSync(path.join(root, 'data', 'kv-metadata-389dff228c35a7e1.json'), 'utf8'));
 const managedAwards = kv.find(row => row.key === 'bearstat_awards_v1').body;
 const archCtx = vm.createContext({ console });
@@ -316,7 +422,7 @@ Object.assign(archCtx, {
   S: x => String(x ?? ''), esc,
   jerseySVG: (number, name) => `<svg class="jersey-icon" data-jersey-number="${number}" data-jersey-name="${name}"></svg>`,
   BEAR_MANAGED_AWARDS: managedAwards,
-  Repo: { all: () => [] },
+  Repo: { all: () => archiveRepoEvents },
   orderedStreakGames: () => [],
   completedGameValues: () => ({}),
   bearsArchivePlayerIsCurrent: () => false,
@@ -357,7 +463,7 @@ ok('PLAYER ARCHIVE 김택연: 데뷔 · 첫 기록 5건 (데뷔전 2024.03.23 NC
 
 ok('PLAYER ARCHIVE 양의지: 데뷔 · 첫 기록 9건 (데뷔전 2007.07.21 LG·잠실, 첫 안타 2010.03.28 KIA)', () => {
   const page = pageFor('양의지');
-  assert.match(page, /<h2>첫 기록<\/h2><span>9건 · 기준 2026\.10\.12<\/span>/);
+  assert.match(page, /<h2>첫 기록<\/h2><span>12건 · 기준 2026\.10\.12<\/span>/);
   assert.match(page, /2007\.07\.21 · LG · 잠실/);
   assert.match(page, /두산 1-4 LG · 포수 교체 출전\(타석 없음\)/);
   assert.match(page, /2010\.03\.28 · KIA · 잠실/);
@@ -367,19 +473,24 @@ ok('PLAYER ARCHIVE 양의지: 데뷔 · 첫 기록 9건 (데뷔전 2007.07.21 LG
   assert.match(page, /13시즌 연속 두 자릿수 홈런/);
 });
 
-ok('PLAYER ARCHIVE 박준순: 데뷔 · 첫 기록 9건 (데뷔전 2025.04.13 LG·잠실)', () => {
+ok('PLAYER ARCHIVE 박준순: 데뷔 · 첫 기록 12건 (데뷔전 2025.04.13 LG·잠실 — 대타 출전)', () => {
   const page = pageFor('박준순');
-  assert.match(page, /<h2>첫 기록<\/h2><span>9건 · 기준 2026\.10\.12<\/span>/);
+  assert.match(page, /<h2>첫 기록<\/h2><span>12건 · 기준 2026\.10\.12<\/span>/);
   assert.match(page, /2025\.04\.13 · LG · 잠실/);
-  assert.match(page, /두산 9-2 LG · 대주자로 출전/);
+  assert.match(page, /두산 9-2 LG · 대타 출전\(7번 자리·2루수\) · 8회 백승현 상대 투수 땅볼 · 1타수 무안타 · 잠실 LG전/);
+  const debutPart = page.slice(page.indexOf('data-player-debut'), page.indexOf('</ul>', page.indexOf('data-player-debut')));
+  assert.equal(debutPart.includes('대주자'), false, '박준순 데뷔전은 대주자가 아니라 대타');
+  assert.match(page, /<b>데뷔 첫 타석<\/b>/);
+  assert.match(page, /<b>데뷔 첫 선발 출전<\/b>/);
   assert.match(page, /<b>데뷔 첫 안타<\/b>/);
   assert.match(page, /<b>데뷔 첫 홈런<\/b>/);
+  assert.match(page, /<b>데뷔 첫 사구<\/b>/);
   // 박준순's youngest records stay in 최연소 기록 only.
   assert.match(page, /<h3 class="pa-subhead">최연소 기록/);
 });
 
 ok('이적 합류 선수(김민석 · 양석환 · 김영현)는 두산 합류 이후 기록을 "이적 첫 ..."으로 표시하고, 두산 원조 데뷔는 "데뷔전"을 유지한다', () => {
-  const transfers = { '김민석': 9, '양석환': 9, '김영현': 2 };
+  const transfers = { '김민석': 12, '양석환': 12, '김영현': 2 };
   for (const [name, count] of Object.entries(transfers)) {
     const p = debut.players.find(x => x.player === name);
     assert.ok(p, `${name} exists`);
@@ -392,7 +503,7 @@ ok('이적 합류 선수(김민석 · 양석환 · 김영현)는 두산 합류 �
     }
   }
   const minseok = debut.players.find(x => x.player === '김민석');
-  assert.deepEqual(minseok.records.map(r => r.recordType), ['이적 첫 경기', '이적 첫 안타', '이적 첫 2루타', '이적 첫 3루타', '이적 첫 홈런', '이적 첫 타점', '이적 첫 득점', '이적 첫 도루', '이적 첫 볼넷']);
+  assert.deepEqual(minseok.records.map(r => r.recordType), ['이적 첫 경기', '이적 첫 타석', '이적 첫 선발 출전', '이적 첫 안타', '이적 첫 2루타', '이적 첫 3루타', '이적 첫 홈런', '이적 첫 타점', '이적 첫 득점', '이적 첫 도루', '이적 첫 볼넷', '이적 첫 사구']);
   // Doosan-original debuts stay untouched.
   for (const name of ['김택연', '양의지', '정수빈', '곽빈', '조수행', '김재환', '최승용', '최지강']) {
     const p = debut.players.find(x => x.player === name);
@@ -412,11 +523,11 @@ ok('이적 합류 선수(김민석 · 양석환 · 김영현)는 두산 합류 �
   }
 });
 
-ok('PLAYER ARCHIVE 김민석: "첫 기록" 제목 아래 이적 첫 경기 · 이적 첫 안타 등 이적 첫 라벨로 표시', () => {
+ok('PLAYER ARCHIVE 김민석: "첫 기록" 제목 아래 이적 첫 경기 · 이적 첫 타석 · 이적 첫 선발 출전 등 이적 첫 라벨로 표시', () => {
   const page = pageFor('김민석');
-  assert.match(page, /<h2>첫 기록<\/h2><span>9건 · 기준 2026\.10\.12<\/span>/);
+  assert.match(page, /<h2>첫 기록<\/h2><span>12건 · 기준 2026\.10\.12<\/span>/);
   assert.match(page, /<span class="pa-tag pa-tag-bears">두산<\/span><b>이적 첫 경기<\/b>/);
-  for (const label of ['이적 첫 경기', '이적 첫 안타', '이적 첫 2루타', '이적 첫 3루타', '이적 첫 홈런', '이적 첫 타점', '이적 첫 득점', '이적 첫 도루', '이적 첫 볼넷']) {
+  for (const label of ['이적 첫 경기', '이적 첫 타석', '이적 첫 선발 출전', '이적 첫 안타', '이적 첫 2루타', '이적 첫 3루타', '이적 첫 홈런', '이적 첫 타점', '이적 첫 득점', '이적 첫 도루', '이적 첫 볼넷', '이적 첫 사구']) {
     assert.ok(page.includes(`<b>${label}</b>`), label);
   }
   const debutPart = page.slice(page.indexOf('data-player-debut'), page.indexOf('</ul>', page.indexOf('data-player-debut')));
@@ -446,6 +557,62 @@ ok('박동원 · 배정대: 전 소속 라벨과 전 소속 데뷔전, 두산 �
   assert.match(baeHtml, /<span class="pa-tag">전 소속 · KT<\/span>/);
   assert.match(baeHtml, /2015\.03\.29 · 롯데 · 사직\(부산\)/);
   assert.match(baeHtml, /데뷔전 \(전 소속 KT\)/);
+});
+
+ok('첫 기록 카드 → 그 날 경기 기록 점프: 경기 ID 있는 카드만 링크(경기 보기 ›), 전 소속은 비클릭', () => {
+  loadArchiveEvents([2007, 2009, 2016, 2020, 2021, 2024, 2025]);
+  const minseok = pageFor('김민석');
+  assert.match(minseok, /<li class="pa-young-row pa-debut-card"><a class="pa-debut-link" href="#\/\?date=2025-03-22&amp;game=20250322OBSK0" data-debut-game="20250322OBSK0" aria-label="이적 첫 타석 2025\.03\.22 SSG 경기 기록 보기" title="이 날 경기 기록 보기">/);
+  assert.ok(minseok.includes('<span class="pa-debut-go">경기 보기 ›</span>'));
+  assert.equal((minseok.match(/pa-debut-card/g) || []).length, 12, '김민석 12건 모두 경기 링크');
+  assert.equal((minseok.match(/href="#\/\?date=\d{4}-\d{2}-\d{2}&amp;game=\d{8}[A-Z0-9]+"/g) || []).length, 12);
+  // 한 경기에 여러 기록이 있어도 각 카드가 같은 경기 링크를 쓴다 (김민석 2025-03-22 7건).
+  assert.equal((minseok.match(/data-debut-game="20250322OBSK0"/g) || []).length, 7);
+
+  // 더블헤더는 카드마다 그 경기(DH1/DH2)를 연다.
+  const jeon = pageFor('전다민');
+  assert.ok(jeon.includes('data-debut-game="20240421WOOB1"'));
+  assert.ok(jeon.includes('data-debut-game="20240421WOOB2"'));
+  assert.ok(jeon.includes('data-debut-game="20240704LTOB0"'));
+
+  const park = pageFor('박준순');
+  assert.ok(park.includes('data-debut-game="20250413OBLG0"'));
+
+  const yang = pageFor('양의지');
+  assert.ok(yang.includes('href="#/?date=2007-07-22&amp;game=20070722LGOB0"'));
+
+  // 전 소속(박동원 넥센·배정대 KT)은 두산 아카이브에 경기가 없어 비클릭으로 렌더한다.
+  for (const [name, date] of [['박동원', '2010-06-17'], ['배정대', '2015-03-29']]) {
+    const entry = archCtx.playerArchiveDebutEntry({ name, role: 'hitter' });
+    const out = archCtx.playerArchiveDebutHTML(entry);
+    assert.ok(out.includes(date.replaceAll('-', '.')));
+    assert.equal(out.includes('pa-debut-card'), false, `${name} non-clickable`);
+    assert.equal(out.includes('data-debut-game'), false, `${name} no dead link`);
+    assert.equal(out.includes('경기 보기'), false, `${name} no 경기 보기 affordance`);
+    assert.match(out, /<li class="pa-young-row"><div class="pa-young-head">/);
+  }
+
+  // 게임 ID가 없는 기록은 아카이브 이벤트가 있어도 링크하지 않는다.
+  const noGame = archCtx.playerArchiveDebutHTML({ records: [{ recordType: '데뷔전', date: '2010-06-17', opponent: 'SK', detail: 'x', team: '두산' }] });
+  assert.equal(noGame.includes('pa-debut-card'), false);
+  archiveRepoEvents = [];
+  assert.equal(pageFor('김민석').includes('pa-debut-card'), false, 'no archive events loaded → non-clickable');
+});
+
+ok('첫 기록 카드 점프 wiring: 게임 파라미터 → openIds로 경기 카드 펼침, Back 스크롤 복원, 데이터 늦게 와도 route2에서 처리', () => {
+  assert.ok(html.includes("const gameParam=S(routeParams.get('game'));"));
+  assert.ok(html.includes('const focusGame=debutArchiveEvent(gameParam);'));
+  assert.ok(html.includes('if(focusGame){openIds.add(focusGame.id);'));
+  assert.ok(html.includes("if(debutFocusGameId){const focusGame=debutArchiveEvent(debutFocusGameId);if(focusGame){debutFocusGameId='';requestAnimationFrame(()=>scrollDebutGameEvent(focusGame.id));}}"));
+  assert.ok(html.includes("history.replaceState({...(history.state||{}),bearstatScrollY:window.scrollY},'')"));
+  assert.ok(html.includes('const savedScroll=(()=>{try{const y=history.state&&history.state.bearstatScrollY;'));
+  assert.ok(html.includes('window.scrollTo(0,savedScroll===null?0:savedScroll);syncThemeControls();'));
+  assert.ok(html.includes("const debutFocusEvent=debutFocusGameId&&r==='home'?debutArchiveEvent(debutFocusGameId):null;if(debutFocusEvent)openIds.add(debutFocusEvent.id);"));
+  assert.ok(html.includes('if(debutFocusEvent){debutFocusGameId=\'\';requestAnimationFrame(()=>scrollDebutGameEvent(debutFocusEvent.id));}'));
+  // 스타일: 클릭 카드 호버 리프트·cursor pointer·포커스 링
+  assert.ok(html.includes('.pa-debut-card:hover{border-color:var(--acc);box-shadow:0 5px 14px rgba(20,20,60,.10);transform:translateY(-1px)}'));
+  assert.ok(html.includes('.pa-debut .pa-debut-link{display:block;padding:12px 14px;border-radius:inherit;color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}'));
+  assert.ok(html.includes('.pa-debut-go{margin-left:auto;font-size:11px;font-weight:800;color:var(--acc);white-space:nowrap}'));
 });
 
 ok('데뷔 · 첫 기록 empty hiding: 천현재 (no debut data) and undefined roles hide the section', () => {

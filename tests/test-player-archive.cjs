@@ -15,7 +15,7 @@ const milestoneFile = JSON.parse(fs.readFileSync(path.join(root, 'data', 'doosan
 assert.deepEqual(milestones, milestoneFile, 'inline doosan_milestones_data matches data/doosan-milestones.json');
 const debut = readTemplate('debut_records_data');
 assert.equal(debut.players.length, 32, 'debut_records_data players');
-assert.equal(debut.players.reduce((n, p) => n + p.records.length, 0), 213, 'debut_records_data records');
+assert.equal(debut.players.reduce((n, p) => n + p.records.length, 0), 256, 'debut_records_data records');
 
 const kv = JSON.parse(fs.readFileSync(path.join(root, 'data', 'kv-metadata-389dff228c35a7e1.json'), 'utf8'));
 const managedAwards = kv.find(row => row.key === 'bearstat_awards_v1').body;
