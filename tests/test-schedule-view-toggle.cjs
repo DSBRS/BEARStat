@@ -35,7 +35,8 @@ ok('index.html keeps first-line comment and LF endings', () => {
 ok('schedule view toggle has exactly two icon buttons (3-bar list and calendar) with no middle 2-bar icon', () => {
   const toggle = functionSource('schedViewToggleHTML');
   assert.ok(toggle.includes('data-schedview="${key}"'), 'buttons carry data-schedview');
-  assert.ok(toggle.includes("item('list','일정 카드 목록')") && toggle.includes("item('cal','달력')"), 'list then calendar');
+  assert.ok(toggle.includes("item('cal','달력')") && toggle.includes("item('list','일정 카드 목록')"), 'calendar then list');
+  assert.ok(toggle.indexOf("item('cal','달력')") < toggle.indexOf("item('list','일정 카드 목록')"), 'calendar button sits on the left of the list button');
   assert.ok(toggle.includes('aria-pressed="${schedView===key?\'true\':\'false\'}"'), 'aria-pressed reflects the active view');
   assert.ok(toggle.includes('role="group" aria-label="일정 보기 방식"'));
   const icons = /const SCHED_VIEW_ICONS=\{([\s\S]*?)\n\};/.exec(html);
@@ -128,6 +129,8 @@ ok('each date group shows date + weekday header, marks and the shared event rows
   assert.ok(out.includes('4월 1일 <span class="sched-day-week">(수)</span>'));
   assert.ok(out.includes('4월 4일 <span class="sched-day-week">(토)</span>'));
   assert.ok(out.includes('<span class="sched-day-today">오늘</span>') === false, 'today badge only on today with events');
+  assert.ok(!out.includes('class="sched-day today"'), 'today without events gets no highlighted card');
+  assert.ok(!out.includes('data-schedday="2026-04-02"'), 'no empty card is inserted for today without events');
   assert.ok(out.includes('<span class="sched-day-count">2개</span>') && out.includes('<span class="sched-day-count">1개</span>'));
   assert.ok(out.includes('<span class="cal-marks">'), 'day marks from the calendar (mascots / birthday / ticket …)');
   assert.ok(out.includes('<div class="ev" data-id="fut-20260401">') && out.includes('<div class="ev" data-id="kbo-20260401">'), 'reuses evRow');
@@ -136,6 +139,28 @@ ok('each date group shows date + weekday header, marks and the shared event rows
   // Sunday weekday color follows the calendar.
   const sunday = ctx.schedListDayHTML({ ds: '2026-04-05', day: 5, date: new Date(2026, 3, 5), events: [events[2]] });
   assert.ok(sunday.includes('class="sched-day-week sun">(일)</span>'));
+});
+
+ok('today card gets the highlight border and 오늘 badge only when today already has events', () => {
+  const todayCtx = vm.createContext({
+    S, esc, pad, TODAY: new Date('2026-04-01T00:00:00'), TS: '2026-04-01',
+    calendarCategory: 'all', CALENDAR_FILTERS: [['all', '전체'], ['kbo', 'KBO'], ['birthday', '선수 생일']],
+    calendarCategoryMatch: e => true,
+    calendarEventsOnDate: ds => events.filter(e => e.date === ds),
+    calendarMarks: list => `<span class="cal-marks">${list.map(e => `<i class="cal-mark" data-type="${e.type}"></i>`).join('')}</span>`,
+    evRow: e => `<div class="ev" data-id="${e.id}">${esc(e.title)}</div>`
+  });
+  vm.runInContext([
+    functionSource('schedListGroupsForMonth'), functionSource('schedListDayHTML'), functionSource('schedListHTML')
+  ].join('\n'), todayCtx);
+  const out = todayCtx.schedListHTML(2026, 3);
+  assert.ok(out.includes('<section class="sched-day today" data-schedday="2026-04-01">'), 'today with events is highlighted');
+  assert.ok(out.includes('<span class="sched-day-date">4월 1일 <span class="sched-day-week">(수)</span></span><span class="sched-day-today">오늘</span>'), '오늘 badge sits next to the date header');
+  assert.equal((out.match(/class="sched-day-today"/g) || []).length, 1, 'only the today card gets the badge');
+  assert.ok(!out.includes('<section class="sched-day today" data-schedday="2026-04-04">'), 'other days stay normal');
+  const css = /<style id="bearstat-schedule-view-toggle">([\s\S]*?)<\/style>/.exec(html);
+  assert.ok(css && css[1].includes('.sched-day.today{box-shadow:inset 0 0 0 1.5px var(--navy)}'), 'today card uses the 1.5px accent border');
+  assert.ok(css[1].includes('.sched-day-today{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:var(--navy);color:var(--bg);'), '오늘 pill uses theme tokens for light and dark contrast');
 });
 
 ok('an empty month shows the minimal empty-state message', () => {

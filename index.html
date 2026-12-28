@@ -1108,6 +1108,8 @@ html.fa-modal-open{overflow:hidden}
 .rec .gamelink{padding:0 1px}
 .gamebatter-alt{display:inline-flex;align-items:center;margin-left:2px;padding:1px 3px;border:0;border-radius:6px;background:var(--chip);color:var(--sub);font:inherit;font-size:10px;font-weight:700;line-height:1.35;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent;vertical-align:middle}
 .gamebatter-alt:active{color:var(--navy)}
+.gamelink.opp{text-decoration:none}
+@media(hover:hover){.gamelink.opp:hover{text-decoration:underline;text-decoration-color:var(--divider);text-underline-offset:3px}}
 .starter-lineup{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .lineup-team{min-width:0;border:1px solid var(--line);border-radius:13px;padding:9px 10px 10px;background:var(--card)}
 .lineup-team-name{margin-bottom:5px;font-size:12px;font-weight:800;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1256,7 +1258,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='a3a792ac3010';
+const BEARSTAT_BUILD_VERSION='5c458870baba';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -2789,6 +2791,17 @@ function opponentMatchupLinkHTML(e,name,kind){
   const ctx=gameLinkContext(e),mode=kind==='pitcher'?'pitcher':'hitter';
   return `<button type="button" class="gamelink opp" data-opp-matchup="${esc(n)}" data-opp-matchup-team="${esc(team)}" data-opp-matchup-year="${ctx.year}" data-opp-matchup-kind="${mode}" title="${esc(n)} 상대전적 보기" aria-label="${esc(n)} 상대전적 보기">${esc(n)}</button>`;
 }
+function gameBatterNameLinkHTML(game,p){
+  const name=esc(p.name);
+  return `<button type="button" class="gamelink" data-gamebatter="${name}" data-gameab="${+p.atBats||0}" data-gamehit="${+p.hits||0}" data-gamedate="${esc(game.date||'')}" data-gameopp="${esc(game.opp||'')}" data-gameha="${esc(game.homeAway||'')}" data-gameleague="${esc(game.type||'kbo')}" title="${name} 이 경기 타격 기록 보기" aria-label="${name} 이 경기 타격 기록 보기">${name}</button>`;
+}
+function gamePlayerSeasonLinkHTML(game,name,role){
+  const n=S(name);if(!n)return '';
+  const mode=role==='pitcher'?'pitcher':'hitter';
+  if(!playerGameRecordAvailable(n,mode,game))return '';
+  const ctx=gameLinkContext(game);
+  return `<button type="button" class="gamebatter-alt" data-player-record="${esc(n)}" data-record-role="${mode}" data-record-year="${ctx.year}" data-record-league="${ctx.league}" data-record-season="${ctx.season}" data-record-poststage="${ctx.postStage}" title="${esc(n)} 시즌 기록 보기" aria-label="${esc(n)} 시즌 기록 보기">시즌</button>`;
+}
 function openGamePlayerRecord(name,role,intent={}){
   gameRecordIntent={...intent,name:S(name),role:role==='pitcher'?'pitcher':'hitter'};
   if(location.hash.replace('#/','').split('?')[0]==='records')route();else location.hash='#/records';
@@ -3557,7 +3570,7 @@ function batterTable(players,edit,game=null){
           <td style="text-align:left;white-space:nowrap">${
             edit
               ? esc(p.name)
-              : `${game?gamePlayerLinkHTML(game,p.name,'hitter'):`<span class="gamename">${esc(p.name)}</span>`}${game?`<button type="button" class="gamebatter-alt" data-gamebatter="${esc(p.name)}" data-gameab="${+p.atBats||0}" data-gamehit="${+p.hits||0}" data-gamedate="${esc(game.date||'')}" data-gameopp="${esc(game.opp||'')}" data-gameha="${esc(game.homeAway||'')}" data-gameleague="${esc(game.type||'kbo')}" title="${esc(p.name)} 이 경기 타격 기록 보기" aria-label="${esc(p.name)} 이 경기 타격 기록 보기">당일</button>`:''}`
+              : game ? `${gameBatterNameLinkHTML(game,p)}${gamePlayerSeasonLinkHTML(game,p.name,'hitter')}` : `<span class="gamename">${esc(p.name)}</span>`
           }</td>
           ${cols.map(([k])=>`
             <td style="text-align:center;padding-left:0;padding-right:0">
@@ -4092,7 +4105,7 @@ const SCHED_VIEW_ICONS={
 };
 function schedViewToggleHTML(){
   const item=(key,label)=>`<button type="button" data-schedview="${key}" class="${schedView===key?'on':''}" aria-pressed="${schedView===key?'true':'false'}" aria-label="${label}" title="${label}">${SCHED_VIEW_ICONS[key]}</button>`;
-  return `<div class="sched-view-toggle" role="group" aria-label="일정 보기 방식">${item('list','일정 카드 목록')}${item('cal','달력')}</div>`;
+  return `<div class="sched-view-toggle" role="group" aria-label="일정 보기 방식">${item('cal','달력')}${item('list','일정 카드 목록')}</div>`;
 }
 function schedListGroupsForMonth(y,m){
   const last=new Date(y,m+1,0).getDate(),groups=[];
@@ -4381,7 +4394,7 @@ function schedulePlayerIndex(event){
  for(const key of ['hits','doubles','triples','homeRuns','steals'])addText(event[key]);
  const kbo=event&&event.kbo;
  if(kbo&&typeof kbo==='object'){
-  if(kbo.etc&&typeof kbo.etc==='object')for(const [key,value] of Object.entries(kbo.etc))if(key!=='심판')addText(value);
+  if(kbo.etc&&typeof kbo.etc==='object')for(const [key,value] of Object.entries(kbo.etc))if(key!=='심판'){addText(key);addText(value)}
   addText(kbo.gameWinningHit);
   for(const group of ['hitters','pitchers'])for(const team of Array.isArray(kbo[group])?kbo[group]:[])for(const player of Array.isArray(team)?team:[])addName(player&&player.name);
   for(const homer of Array.isArray(kbo.homeRunEvents)?kbo.homeRunEvents:[])addName(homer&&(homer.player||homer.name));
@@ -4411,7 +4424,35 @@ function scheduleSearchPlayerHintHTML(event){
  const shown=matched.slice(0,4).map(player=>esc(player.n)).join(', ');
  return `<div class="sb schedule-search-hit">선수 기록: ${shown}${matched.length>4?` 외 ${matched.length-4}명`:''}</div>`;
 }
-function scheduleSearchRows(query,events=Repo.all()){
+// 달력·카드 목록에 함께 보이는 생성 일정(구단 소식·생일·군복무·우승 기념일)도 일정 검색에 포함한다.
+let scheduleGeneratedCache=null,scheduleGeneratedKey='';
+function scheduleGeneratedEvents(){
+ const key=TS;
+ if(scheduleGeneratedCache&&scheduleGeneratedKey===key)return scheduleGeneratedCache;
+ const out=[];
+ for(const date of new Set(BEARS_CLUB_NEWS.map(item=>item.date)))out.push(...bearsClubNewsEvents(date));
+ for(const ds of Object.keys(BEARS_LEAGUE_TITLE_DATES)){const event=bearsLeagueTitleEvent(ds);if(event)out.push(event)}
+ for(const ds of Object.keys(BEARS_KS_TITLE_DATES)){const event=bearsKSTitleEvent(ds);if(event)out.push(event)}
+ const militaryDates=new Set(),birthdayDates=new Set();
+ for(const [, , start, end] of BEARS_MILITARY_SERVICE){militaryDates.add(start);militaryDates.add(end)}
+ for(const player of BEARS_HARU_BIRTHDAYS){const md=S(player.b).slice(5,10);if(!md)continue;for(const year of player.y||[])birthdayDates.add(year+'-'+md)}
+ for(const ds of militaryDates)out.push(...bearsMilitaryEvents(ds));
+ for(const ds of birthdayDates)out.push(...bearsBirthdayEvents(ds));
+ scheduleGeneratedCache=out;scheduleGeneratedKey=key;
+ return out;
+}
+let scheduleSearchPoolCache=null;
+function scheduleSearchPool(){
+ const base=Repo.all(),generated=scheduleGeneratedEvents();
+ if(scheduleSearchPoolCache&&scheduleSearchPoolCache.base===base&&scheduleSearchPoolCache.generated===generated)return scheduleSearchPoolCache.rows;
+ const byId=new Map();
+ for(const event of base){const id=S(event&&event.id);if(id&&!byId.has(id))byId.set(id,event)}
+ for(const event of generated){const id=S(event&&event.id);if(id&&!byId.has(id))byId.set(id,event)}
+ const rows=[...byId.values()];
+ scheduleSearchPoolCache={base,generated,rows};
+ return rows;
+}
+function scheduleSearchRows(query,events=scheduleSearchPool()){
  const normalize=scheduleSearchNormalize;
  const tokens=scheduleSearchTokens(query);
  if(!tokens.length)return [];
@@ -4431,7 +4472,7 @@ function scheduleSearchHTML(){
  const rows=active==='all'?all:all.filter(event=>scheduleSearchCategoryKey(event)===active);
  const activeLabel=(SCHEDULE_SEARCH_CATEGORIES.find(([key])=>key===active)||['','전체'])[1];
  const categoryFilter=all.length&&categories.length>1?`<div class="schedule-search-cats" role="group" aria-label="검색 결과 카테고리">${categories.map(([key,label])=>`<button type="button" data-schedule-cat="${key}" class="${active===key?'active':''}" aria-pressed="${active===key}">${label}<span class="n">${key==='all'?all.length:counts.get(key)}</span></button>`).join('')}</div>`:'';
- const list=rows.length?`<div class="schedule-search-grid">${rows.slice(0,scheduleSearchLimit).map(event=>`<article class="card schedule-search-card"><button type="button" class="schedule-open-date" data-schedule-open="${esc(event.date)}" data-schedule-event="${esc(event.id)}">${esc(event.date.replaceAll('-','.'))} 일정 보기 <span aria-hidden="true">→</span></button>${evRow(event)}${scheduleSearchPlayerHintHTML(event)}</article>`).join('')}</div>${rows.length>scheduleSearchLimit?`<button type="button" class="btn g" data-schedule-search-more>일정 더 보기 (${Math.min(scheduleSearchLimit,rows.length)} / ${rows.length})</button>`:''}`:`<div class="card"><div class="empty">일치하는 일정이 없어요. 날짜는 2026-07 또는 07-01처럼 검색할 수 있어요.<br>선수 이름은 타격·투구 기록이 남아 있는 경기에서만 찾을 수 있어요.</div></div>`;
+ const list=rows.length?`<div class="schedule-search-grid">${rows.slice(0,scheduleSearchLimit).map(event=>`<article class="card schedule-search-card"><button type="button" class="schedule-open-date" data-schedule-open="${esc(event.date)}" data-schedule-event="${esc(event.id)}">${esc(event.date.replaceAll('-','.'))} 일정 보기 <span aria-hidden="true">→</span></button>${evRow(event)}${scheduleSearchPlayerHintHTML(event)}</article>`).join('')}</div>${rows.length>scheduleSearchLimit?`<button type="button" class="btn g" data-schedule-search-more>일정 더 보기 (${Math.min(scheduleSearchLimit,rows.length)} / ${rows.length})</button>`:''}`:`<div class="card"><div class="empty">일치하는 일정이 없어요.<br>예) 날짜 2026-07 · 07-01 · 팀·구장 LG · 잠실<br>일정·소식 스페셜 매치 · 보상선수 · FA · 선수 양의지</div></div>`;
  return `<section class="schedule-search-section" aria-label="일정 검색"><form id="schedule-search" class="schedule-search"><label for="schedule-search-query">일정 검색</label><div><input id="schedule-search-query" type="search" placeholder="날짜 · 상대팀 · 장소 · 일정 이름 · 선수" value="${esc(scheduleSearchDraft)}" autocomplete="off" aria-controls="schedule-search-results"><button type="submit">검색</button>${scheduleSearch?'<button type="button" data-schedule-search-clear>초기화</button>':''}</div></form><div id="schedule-search-results"${scheduleSearch?'':' hidden'}>${scheduleSearch?`${categoryFilter}<div class="schedule-search-heading"><h2>‘${esc(scheduleSearch)}’ 검색 결과</h2><span role="status" aria-live="polite">${rows.length}건 · ${active==='all'?'전체 일정':activeLabel} 기준</span></div>${list}`:''}</div></section>`;
 }
 document.addEventListener('submit',event=>{

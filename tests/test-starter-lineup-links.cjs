@@ -276,10 +276,15 @@ ok('game detail, batter table, card and schedule row wire the new links', () => 
   assert.ok(detailSrc.includes("opponentMatchupLinkHTML(e,ostName,'hitter')"));
   assert.ok(detailSrc.includes('out+=gameLineupHTML(e);'));
   const batterSrc = html.slice(html.indexOf('function batterTable('), html.indexOf('function seriesBattingForGame('));
-  assert.ok(batterSrc.includes("gamePlayerLinkHTML(game,p.name,'hitter')"), 'batter table name opens the player record');
-  assert.ok(batterSrc.includes('data-gamebatter='), 'day record chip keeps the existing game batter sheet');
-  assert.ok(batterSrc.includes('class="gamebatter-alt"'));
-  assert.ok(!batterSrc.includes('<button class="playerlink" data-gamebatter'), 'old name button replaced by the record link');
+  assert.ok(batterSrc.includes('gameBatterNameLinkHTML(game,p)') && batterSrc.includes("gamePlayerSeasonLinkHTML(game,p.name,'hitter')"), 'batter table wires the name to the game sheet and the small button to the season record');
+  assert.ok(!batterSrc.includes('>당일</button>'), 'the old 당일 button label is gone');
+  const batterNameLink = functionSource('gameBatterNameLinkHTML');
+  assert.ok(batterNameLink.includes('class="gamelink"') && batterNameLink.includes('data-gamebatter=') && batterNameLink.includes('data-gamedate='), 'player name opens that game\'s batting sheet');
+  assert.ok(batterNameLink.includes('>${name}</button>'));
+  const seasonLink = functionSource('gamePlayerSeasonLinkHTML');
+  assert.ok(seasonLink.includes('class="gamebatter-alt"') && seasonLink.includes('data-player-record=') && seasonLink.includes('data-record-year="${ctx.year}"'), '시즌 button opens the player season record for that game year');
+  assert.ok(seasonLink.includes('>시즌</button>'));
+  assert.ok(seasonLink.includes("role==='pitcher'?'pitcher':'hitter'"));
   const cardSrc = html.slice(html.indexOf('function gameCard('), html.indexOf('function showUpcomingScheduleTime('));
   assert.ok(cardSrc.includes("gamePlayerLinkHTML(e,st,'pitcher')"));
   assert.ok(cardSrc.includes("opponentMatchupLinkHTML(e,ost,'hitter')"));
@@ -496,6 +501,8 @@ ok('link styles use theme variables and keep a comfortable touch target', () => 
   assert.ok(linkCss.includes('text-decoration:underline'));
   assert.ok(html.includes('.starter-lineup{display:grid;grid-template-columns:1fr 1fr'));
   assert.ok(html.includes('.gamebatter-alt{'));
+  assert.ok(html.includes('.gamelink.opp{text-decoration:none}'), 'opponent links have no default underline');
+  assert.ok(html.includes('@media(hover:hover){.gamelink.opp:hover{text-decoration:underline;'), 'opponent links keep a subtle hover underline');
   assert.ok(html.includes('data-starter-lineup'));
 });
 
