@@ -13,6 +13,9 @@ const catalog = readTemplate('career_catalog_data');
 const milestones = readTemplate('doosan_milestones_data');
 const milestoneFile = JSON.parse(fs.readFileSync(path.join(root, 'data', 'doosan-milestones.json'), 'utf8'));
 assert.deepEqual(milestones, milestoneFile, 'inline doosan_milestones_data matches data/doosan-milestones.json');
+const debut = readTemplate('debut_records_data');
+assert.equal(debut.players.length, 32, 'debut_records_data players');
+assert.equal(debut.players.reduce((n, p) => n + p.records.length, 0), 213, 'debut_records_data records');
 
 const kv = JSON.parse(fs.readFileSync(path.join(root, 'data', 'kv-metadata-389dff228c35a7e1.json'), 'utf8'));
 const managedAwards = kv.find(row => row.key === 'bearstat_awards_v1').body;
@@ -49,6 +52,8 @@ for (const name of ['BEARS_HARU_BIRTHDAYS', 'BEAR_AWARD_CATEGORIES', 'MILESTONE_
 }
 const youngestDecl = extractDecl(html, 'const YOUNGEST_RECORDS=');
 vm.runInContext(`globalThis.YOUNGEST_RECORDS=${youngestDecl.slice('const YOUNGEST_RECORDS='.length)};`, ctx);
+const specialDecl = extractDecl(html, 'const SPECIAL_RECORDS=');
+vm.runInContext(`globalThis.SPECIAL_RECORDS=${specialDecl.slice('const SPECIAL_RECORDS='.length)};`, ctx);
 
 Object.assign(ctx, {
   jerseyData: () => jersey,
@@ -62,7 +67,7 @@ Object.assign(ctx, {
   completedGameValues: () => ({}),
   bearsArchivePlayerIsCurrent: () => false,
   TODAY: new Date('2026-12-28T15:59:40+09:00'),
-  document: { getElementById: id => (id === 'doosan_milestones_data' ? { content: { textContent: JSON.stringify(milestones) } } : null) }
+  document: { getElementById: id => (id === 'doosan_milestones_data' ? { content: { textContent: JSON.stringify(milestones) } } : id === 'debut_records_data' ? { content: { textContent: JSON.stringify(debut) } } : null) }
 });
 vm.runInContext(extractDecl(html, 'function completedHistoryStats'), ctx);
 vm.runInContext(extractDecl(html, 'function milestoneDisplay'), ctx);
@@ -114,6 +119,7 @@ ok('김민석: 생년월일·만 나이, 2025–현재(헤더·카드 일치), �
   assert.ok(page.includes('<h2>수상 내역</h2><span>1건</span>'));
   assert.ok(page.includes('월간 캡스플레이 9~10월'));
   assert.equal(page.includes('<h2>달성 기록</h2>'), false, 'Repr 빈 휴식: 달성 기록 없음');
+  assert.ok(page.includes('<h2>데뷔 · 첫 기록</h2>'), '김민석 데뷔·첫 기록 섹션');
   // 개인기록 보기 버튼 → 개인기록의 선수 상세 시트로 이동
   assert.ok(html.includes("const archiveRecord=event.target.closest('[data-player-archive-records]');if(archiveRecord){event.preventDefault();event.stopPropagation();desktopOpenRecords(archiveRecord.dataset.playerArchiveRecords,archiveRecord.dataset.playerArchiveRole);return;}"));
 });
@@ -127,7 +133,10 @@ ok('양의지: 15건 수상, 통산 10항목, 다음 6항목, 생년월일 1987.
   assert.ok(page.includes('<h2>수상 내역</h2><span>15건</span>'));
   assert.ok(page.includes('포수 골든글러브') && page.includes('한국시리즈 MVP') && page.includes('<b>타격왕</b><span class="pa-val">0.337</span>'));
   assert.deepEqual(awardTitles('양의지').length, 15);
-  assert.ok(page.includes('<h2>달성 기록</h2><span>통산 10 · 다음 6</span>'));
+  assert.ok(page.includes('<h2>달성 기록</h2><span>특별 4 · 통산 10 · 다음 6</span>'));
+  assert.ok(page.includes('<h3 class="pa-subhead">역대 · 최초 · 최다 기록</h3>'));
+  assert.ok(page.includes('포수 최고령 통산 2000안타') && page.includes('포수 최고령 통산 300홈런'));
+  assert.ok(page.includes('<h2>데뷔 · 첫 기록</h2>') && page.includes('2007.07.21'));
   assert.ok(page.includes('<h3 class="pa-subhead">통산 달성 기록'));
   assert.ok(page.includes('1,400 안타') && page.includes('2,200 루타') && page.includes('600 4사구'));
   assert.equal(page.includes('<h3 class="pa-subhead">최연소 기록'), false, '양의지에게 최연소 기록 섹션 없음');
@@ -160,7 +169,9 @@ ok('박지훈(이적): 2020–2026, –현재 없음, 수상 1건·통산 100경
 ok('김택연: 최연소 10세이브·전구단 상대 세이브(KBO 1위), 통산 40세이브 등 4항목, 다음 50세이브 3개 남음, 수상 5건', () => {
   const page = pageFor('김택연');
   assert.ok(page.includes('<h1>김택연</h1>'));
-  assert.ok(page.includes('<h2>달성 기록</h2><span>최연소 2 · 통산 4 · 다음 1</span>'));
+  assert.ok(page.includes('<h2>달성 기록</h2><span>특별 2 · 최연소 2 · 통산 4 · 다음 1</span>'));
+  assert.ok(page.includes('고졸 신인 최다 세이브') && page.includes('KBO 신인상 최다 득표'));
+  assert.ok(page.includes('<h2>데뷔 · 첫 기록</h2><span>5건 · 기준 2026.10.12</span>'));
   assert.ok(page.includes('<h3 class="pa-subhead">최연소 기록'));
   assert.ok(page.includes('<span class="pa-tag">KBO 1위</span><b>최연소 10세이브</b><span class="pa-young-age">19세 1개월 20일</span>'));
   assert.ok(page.includes('<b>최연소 전구단 상대 세이브</b>'));
@@ -223,6 +234,8 @@ ok('천현재: 수상·달성 기록 모두 비어 두 섹션을 숨기고, –�
   assert.equal(page.includes('>현재<'), false);
   assert.equal(page.includes('<h2>수상 내역</h2>'), false);
   assert.equal(page.includes('<h2>달성 기록</h2>'), false);
+  assert.equal(page.includes('data-player-debut'), false, '천현재 데뷔·첫 기록 섹션 숨김');
+  assert.equal(page.includes('<h2>데뷔 · 첫 기록</h2>'), false);
   assert.equal(page.includes('data-player-profile'), true);
   assert.ok(page.includes('1999.07.05<small>만 27세</small>'));
 });
@@ -237,6 +250,10 @@ ok('개인기록 링크는 경력 기록이 있는 선수에게만, 다음 달�
   const hitter = pageFor('김동주|hitter|98218');
   assert.equal(hitter.includes('리얼글러브 퓨처스리그 우수선수상'), false, '김동주 투수 수상이 타자 페이지에 새지 않음');
   assert.equal(hitter.includes('No. 41'), false);
+  assert.ok(hitter.includes('구단 통산 최다 타점') && hitter.includes('구단 통산 최다 2루타'), '김동주 타자 특별 기록');
+  const pitcher = pageFor('김동주|pitcher|51230');
+  assert.equal(pitcher.includes('data-player-special'), false, '동명이인 투수 김동주에게 타자 특별 기록이 새지 않음');
+  assert.equal(pitcher.includes('구단 통산 최다 타점'), false);
 });
 
 console.log(`PLAYER ARCHIVE (선수 아카이브): ${checks} checks passed`);

@@ -249,8 +249,10 @@ ok('player archive reads 박철순 22연승 from the shared SPECIAL_RECORDS arra
   const ctx2 = vm.createContext({ S, esc, SPECIAL_RECORDS, jerseyMarkingName: name => name });
   vm.runInContext(html.slice(fnStart, fnEnd), ctx2);
   const rows = ctx2.playerArchiveSpecialRecords({ name: '박철순' });
-  assert.equal(rows.length, 1);
+  assert.equal(rows.length, 2);
   assert.equal(rows[0].record, 'KBO 최다 연승');
+  assert.equal(rows[1].id, 'sp-37');
+  assert.equal(rows[1].record, '구단 한 시즌 최다승');
   assert.deepEqual(Array.from(ctx2.playerArchiveSpecialRecords({ name: '김민석' })), []);
   const list = ctx2.playerArchiveSpecialHTML(rows);
   assert.match(list, /data-player-special/);
