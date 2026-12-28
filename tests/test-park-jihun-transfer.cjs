@@ -292,7 +292,10 @@ ok('동명이인 김동주는 기존 키 분리(타자 98218 #18 / 투수 51230)
 
 ok('이름 버튼 → 선수 페이지 → 뒤로 → 번호 모달 전환이 index.html에 배선돼 있다', () => {
   assert.ok(html.includes("let jerseyPlayerOpen='',jerseyPlayerFrom=null;"));
-  assert.ok(html.includes("if(jerseyPlayerOpen)return jerseyPlayerView()+jerseyModalHTML();"));
+  assert.ok(html.includes("if(jerseyPlayerOpen&&jerseyPersonHistory(jerseyPlayerOpen).length)return jerseyPlayerView()+jerseyModalHTML();"));
+  assert.ok(html.includes("const playerParam=routeParams.get('player'),numberParam=routeParams.get('number'),fromOtherTab=document.body.dataset.r!=='numbers';"));
+  assert.ok(html.includes("if(playerParam!==null&&playerParam!==''){jerseyPlayerOpen=playerParam;jerseyPlayerFrom=null;}"));
+  assert.ok(html.includes("if(numberParam!==null)jerseyOpen=numberParam;"));
   assert.ok(html.includes("jerseyPlayerFrom=jerseyOpen!==null?jerseyOpen:null;jerseyPlayerOpen=decodeURIComponent(person.dataset.jerseyPerson);jerseyOpen=null;route2();scrollTo(0,0);"));
   assert.ok(html.includes("function closeJerseyPlayer(){const from=jerseyPlayerFrom;jerseyPlayerOpen='';jerseyPlayerFrom=null;jerseyOpen=from||null;route2();"));
   assert.ok(html.includes("const playerBack=event.target.closest('[data-jersey-player-back]');if(playerBack){event.preventDefault();closeJerseyPlayer();return;}"));
