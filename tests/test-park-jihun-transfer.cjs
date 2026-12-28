@@ -157,12 +157,149 @@ ok('카탈로그: 박지훈은 두산 출전 기록(2020~2026)을 그대로 가�
   assert.equal(p.baseline.hr, 1);
 });
 
-ok('등번호 이력: 박지훈 기록 5건(2·4·10·37, 2020~)이 그대로 남아 있다', () => {
+ok('등번호 이력: 박지훈 기록 5건(2·4·10·37, 2020~2026)이 남아 있고 #37은 2025–2026으로 닫혔다', () => {
   const jersey = JSON.parse(html.match(/<template id="jersey_number_data">([\s\S]*?)<\/template>/)[1]);
   const rows = jersey.records.filter(r => r.name === '박지훈');
   assert.equal(rows.length, 5);
   assert.deepEqual(rows.map(r => r.start).sort(), ['2020', '2021', '2023', '2024', '2025']);
-  assert.ok(rows.some(r => r.number === '37' && r.start === '2025' && r.current === true));
+  const r37 = rows.find(r => r.number === '37');
+  assert.ok(r37, '#37 record exists');
+  assert.equal(r37.start, '2025');
+  assert.equal(r37.end, '2026');
+  assert.equal(r37.current, false);
+  assert.equal(r37.period, '2025~2026');
+  assert.equal(rows.some(r => r.current || r.end === null), false, '박지훈에게 –현재 기록이 없다');
+});
+
+ok('김기연 #22·천현재 #58도 2026으로 닫혔다(current false, end 2026)', () => {
+  const jersey = JSON.parse(html.match(/<template id="jersey_number_data">([\s\S]*?)<\/template>/)[1]);
+  for (const [name, number] of [['김기연', '22'], ['천현재', '58']]) {
+    const rows = jersey.records.filter(r => r.name === name);
+    const row = rows.find(r => r.number === number && r.start === '2026');
+    assert.ok(row, `${name} #${number} exists`);
+    assert.equal(row.end, '2026');
+    assert.equal(row.current, false);
+    assert.equal(row.period, '2026');
+    assert.equal(rows.some(r => r.current || r.end === null), false, `${name}에게 –현재 기록이 없다`);
+  }
+});
+
+// --- 5. 등번호 역사 모달과 선수 등번호 페이지 렌더 -------------------------------------------------
+
+const jerseyData = JSON.parse(html.match(/<template id="jersey_number_data">([\s\S]*?)<\/template>/)[1]);
+const escHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const jerseyCtx = vm.createContext({
+  jerseyData: () => jerseyData,
+  jerseySeason: String(jerseyData.maxYear), jerseyRange: 'all', jerseyQuery: '', jerseyOpen: null,
+  addedCareerPlayers: [], careerCatalog: () => catalog,
+  S: x => String(x ?? ''), esc: escHtml,
+  jerseySVG: (number, name) => `<svg class="jersey-icon" data-jersey-number="${number}" data-jersey-name="${name}"></svg>`
+});
+const jerseyScriptStart = html.indexOf('function jerseyAssignments(');
+const jerseyScriptEnd = html.indexOf('function jerseyModalHTML(');
+assert.ok(jerseyScriptStart > 0 && jerseyScriptEnd > jerseyScriptStart, 'jersey script block not found');
+vm.runInContext(html.slice(jerseyScriptStart, jerseyScriptEnd), jerseyCtx);
+const jerseyModalStart = html.indexOf('function jerseyModalHTML(');
+const jerseyModalEnd = html.indexOf('\nfunction jerseyView(');
+assert.ok(jerseyModalStart > 0 && jerseyModalEnd > jerseyModalStart, 'jersey modal not found');
+vm.runInContext(html.slice(jerseyModalStart, jerseyModalEnd), jerseyCtx);
+const setJerseyPlayer = key => vm.runInContext(`jerseyPlayerOpen=${JSON.stringify(key)}`, jerseyCtx);
+
+ok('37번의 역사 모달: 2026 시즌 사용자 박지훈이 2025–2026으로 보이고 2025~현재가 없다', () => {
+  jerseyCtx.jerseyOpen = '37'; jerseyCtx.jerseySeason = '2026';
+  const modal = jerseyCtx.jerseyModalHTML();
+  assert.ok(modal.includes('37번의 역사'));
+  assert.ok(modal.includes('2026 시즌 사용자'));
+  assert.ok(modal.includes(`data-jersey-person="${encodeURIComponent('박지훈')}"`));
+  assert.ok(modal.includes('>박지훈<span class="jersey-person-arrow"'), '이름 버튼에 이동 화살표가 붙는다');
+  assert.ok(modal.includes('<span>2025–2026</span>'));
+  assert.equal(modal.includes('2025~현재'), false);
+  assert.equal(/2025[–~]현재/.test(modal), false);
+  assert.ok(modal.includes('11명 · 11개 기간'));
+  jerseyCtx.jerseyOpen = null;
+});
+
+ok('22번·58번의 역사 모달: 김기연·천현재가 2026으로 닫혀 –현재가 없다', () => {
+  jerseyCtx.jerseySeason = '2026';
+  jerseyCtx.jerseyOpen = '22';
+  const m22 = jerseyCtx.jerseyModalHTML();
+  assert.ok(m22.includes('22번의 역사'));
+  assert.ok(m22.includes('>김기연<span class="jersey-person-arrow"'));
+  assert.ok(m22.includes('<span>2026</span>'));
+  assert.equal(/2026[–~]현재/.test(m22), false);
+  jerseyCtx.jerseyOpen = '58';
+  const m58 = jerseyCtx.jerseyModalHTML();
+  assert.ok(m58.includes('58번의 역사'));
+  assert.ok(m58.includes('>천현재<span class="jersey-person-arrow"'));
+  assert.ok(m58.includes('<span>2026</span>'));
+  assert.equal(/2026[–~]현재/.test(m58), false);
+  jerseyCtx.jerseyOpen = null;
+});
+
+ok('박지훈 선수 등번호 페이지: 4개 번호 · 2020–2026, #37 2025–2026과 모든 유니폼·연도', () => {
+  setJerseyPlayer('박지훈');
+  const page = jerseyCtx.jerseyPlayerView();
+  assert.ok(page.includes('data-jersey-player-back'), '뒤로 버튼');
+  assert.ok(page.includes('‹ 뒤로'));
+  assert.ok(page.includes('<p>NUMBER ARCHIVE</p>'));
+  assert.ok(page.includes('<h1>박지훈</h1>'));
+  assert.ok(page.includes('4개 번호 · 2020–2026'));
+  assert.ok(page.includes('5개 기간'));
+  assert.ok(page.includes('No. 37') && page.includes('2025–2026'));
+  assert.ok(page.includes('No. 2') && page.includes('2021 · 2024'));
+  assert.ok(page.includes('No. 10') && page.includes('2023'));
+  assert.ok(page.includes('No. 4') && page.includes('2020'));
+  assert.equal(page.includes('현재'), false);
+  assert.equal((page.match(/class="jersey-player-card"/g) || []).length, 4);
+  assert.equal((page.match(/data-jersey-open=/g) || []).length, 4);
+  assert.ok(page.includes('data-jersey-open="37"'));
+  assert.ok(page.includes('data-jersey-number="37" data-jersey-name="박지훈"'));
+  assert.equal(page.includes('data-jersey-open="22"'), false);
+});
+
+ok('김기연 선수 등번호 페이지: #22 2026 · #45 2024–2025', () => {
+  setJerseyPlayer('김기연');
+  const page = jerseyCtx.jerseyPlayerView();
+  assert.ok(page.includes('<h1>김기연</h1>'));
+  assert.ok(page.includes('2개 번호 · 2024–2026'));
+  assert.ok(page.includes('No. 22') && page.includes('<span>2026</span>'));
+  assert.ok(page.includes('No. 45') && page.includes('2024–2025'));
+  assert.equal(page.includes('현재'), false);
+});
+
+ok('천현재 선수 등번호 페이지: #58 2026 포함 –현재 없음', () => {
+  setJerseyPlayer('천현재');
+  const page = jerseyCtx.jerseyPlayerView();
+  assert.ok(page.includes('<h1>천현재</h1>'));
+  assert.ok(page.includes('5개 번호 · 2022–2026'));
+  assert.ok(page.includes('No. 58') && page.includes('<span>2026</span>'));
+  assert.equal(/[~–]현재/.test(page), false, '천현재 이름의 \'현재\'가 아니라 –현재 표시가 없다');
+  assert.equal(page.includes('>현재<'), false);
+});
+
+ok('동명이인 김동주는 기존 키 분리(타자 98218 #18 / 투수 51230)를 그대로 지킨다', () => {
+  const hitter = jerseyCtx.jerseyPersonHistory('김동주|hitter|98218');
+  const pitcher = jerseyCtx.jerseyPersonHistory('김동주|pitcher|51230');
+  assert.deepEqual(hitter.map(r => r.number), ['18']);
+  assert.ok(pitcher.some(r => r.number === '41'));
+  setJerseyPlayer('김동주|hitter|98218');
+  const page = jerseyCtx.jerseyPlayerView();
+  assert.ok(page.includes('<h1>김동주</h1>'));
+  assert.ok(page.includes('1개 번호 · 1998–2014'));
+  assert.ok(page.includes('No. 18') && page.includes('1998–2014'));
+  assert.equal(page.includes('No. 41'), false);
+});
+
+ok('이름 버튼 → 선수 페이지 → 뒤로 → 번호 모달 전환이 index.html에 배선돼 있다', () => {
+  assert.ok(html.includes("let jerseyPlayerOpen='',jerseyPlayerFrom=null;"));
+  assert.ok(html.includes("if(jerseyPlayerOpen)return jerseyPlayerView()+jerseyModalHTML();"));
+  assert.ok(html.includes("jerseyPlayerFrom=jerseyOpen!==null?jerseyOpen:null;jerseyPlayerOpen=decodeURIComponent(person.dataset.jerseyPerson);jerseyOpen=null;route2();scrollTo(0,0);"));
+  assert.ok(html.includes("function closeJerseyPlayer(){const from=jerseyPlayerFrom;jerseyPlayerOpen='';jerseyPlayerFrom=null;jerseyOpen=from||null;route2();"));
+  assert.ok(html.includes("const playerBack=event.target.closest('[data-jersey-player-back]');if(playerBack){event.preventDefault();closeJerseyPlayer();return;}"));
+  assert.ok(html.includes("if(jerseyOpen===null){if(jerseyPlayerOpen&&event.key==='Escape'){event.preventDefault();closeJerseyPlayer();}return;}"));
+  assert.ok(html.includes("if(!item.closest('.jersey-player-page')){jerseyPlayerOpen='';jerseyPlayerFrom=null;}"), '번호 카드 클릭은 선수 페이지를 닫지 않고 모달만 연다');
+  assert.equal(html.includes('jerseyPersonOpen'), false);
+  assert.equal(html.includes('jerseyPersonHistoryHTML'), false);
 });
 
 console.log(`박지훈 LG 보상선수 이적 반영: ${checks} checks passed`);
