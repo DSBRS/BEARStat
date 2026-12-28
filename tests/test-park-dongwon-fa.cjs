@@ -53,7 +53,8 @@ ok('2026-12-21 달력: 2027 FA 3호 박동원 영입 (4년 최대 50억 원) 합
   assert.equal(events.length, 1);
   assert.equal(events[0].type, 'contract');
   assert.equal(events[0].title, '박동원 선수의 합류를 환영합니다.');
-  assert.equal(events[0].desc, '2027 FA 3호 · 두산 베어스 영입 (4년 최대 50억 원)');
+  assert.equal(events[0].desc, '2027 FA 3호 · 두산 베어스 영입 (4년 최대 50억 원) · 보상선수 박지훈 이적 (현금 5억 원 포함)');
+  assert.ok(/보상선수/.test(events[0].desc) && /박지훈/.test(events[0].desc) && /현금 5억 원/.test(events[0].desc));
   assert.ok(!events[0].detailId, '박동원 일정에는 손편지·팝업 연결 detailId가 없다');
   assert.ok(!html.includes('박동원 선수의 FA 계약을 축하합니다.'), '옛 축하 문구는 남지 않는다');
 });

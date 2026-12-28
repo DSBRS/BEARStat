@@ -28,7 +28,7 @@ ok('index.html keeps first-line comment and LF endings', () => {
   assert.ok(!html.includes('\r\n'), 'index.html must keep LF endings');
 });
 
-// --- 1. 2026-12-27 달력 일정: 박지훈 LG 트윈스 보상선수 이적 ---------------------------
+// --- 1. 2026-12-21 달력: 박동원 합류 환영 일정에 박지훈 보상선수 이적을 합쳐 적는다 ---------------------------
 
 const newsStart = html.indexOf('const BEARS_CLUB_NEWS=[');
 const newsEnd = html.indexOf('\n];\n', newsStart) + 4;
@@ -39,18 +39,27 @@ const newsCtx = vm.createContext({});
 vm.runInContext(html.slice(newsStart, newsEnd) + '\n' + html.slice(newsFnStart, newsFnEnd), newsCtx);
 const clubNewsEvents = ds => newsCtx.bearsClubNewsEvents(ds);
 
-ok('2026-12-27 달력: 박지훈 LG 트윈스 보상선수 이적 1건 (근거: 박동원 FA 보상 · 현금 5억 원)', () => {
+ok('2026-12-27 달력: 박지훈 LG 트윈스 이적이 따로 있는 단독 일정은 없다', () => {
   const events = clubNewsEvents('2026-12-27');
-  assert.equal(events.length, 1);
-  const e = events[0];
-  assert.equal(e.id, 'club-news-2026-12-27-0');
+  assert.equal(events.length, 0);
+  assert.equal(html.includes('박지훈 선수가 LG 트윈스로 이적합니다.'), false);
+  assert.equal(html.includes("date:'2026-12-27'"), false);
+});
+
+ok('2026-12-21 박동원 합류 환영 일정에 보상선수 박지훈 이적(현금 5억 원 포함)이 함께 적힌다', () => {
+  const events = clubNewsEvents('2026-12-21');
+  assert.equal(events.length, 2);
+  const e = events.find(x => x.title === '박동원 선수의 합류를 환영합니다.');
+  assert.ok(e, '박동원 일정이 있다');
+  assert.equal(e.id, 'club-news-2026-12-21-0');
   assert.equal(e.time, '');
   assert.equal(e.type, 'contract');
-  assert.equal(e.title, '박지훈 선수가 LG 트윈스로 이적합니다.');
-  assert.equal(e.desc, 'FA 박동원 영입 보상선수 · 현금 5억 원 포함');
+  assert.equal(e.desc, '2027 FA 3호 · 두산 베어스 영입 (4년 최대 50억 원) · 보상선수 박지훈 이적 (현금 5억 원 포함)');
   assert.equal(e.place, '');
   assert.ok(!e.detailId, '팝업·손편지 연결 detailId가 없다');
+  assert.ok(/보상선수/.test(e.desc) && /박지훈/.test(e.desc) && /현금 5억 원/.test(e.desc));
   assert.ok(!/축하합니다|🎉/.test(e.title + e.desc), '이적은 축하 문구 없이 담담하게 적는다');
+  assert.equal(events.some(x => /박지훈 선수가 LG 트윈스로 이적합니다/.test(x.title)), false);
 });
 
 ok('2026-12-21 기존 합류 환영 일정 2건은 그대로 남는다', () => {
