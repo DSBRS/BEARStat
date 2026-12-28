@@ -1258,7 +1258,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='5c458870baba';
+const BEARSTAT_BUILD_VERSION='0652d82e8109';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -2641,6 +2641,8 @@ function bearsMilitaryEvents(ds){
 /* 구단 소식은 KBO 일정 자동 수집에 들어오지 않아 여기에 적는다.
  * 관리자 화면에서 고칠 수 없는 대신, 배포만으로 달력과 일정 카드에 함께 보인다. */
 const BEARS_CLUB_NEWS=[
+ {date:'2012-11-23',time:'',type:'contract',title:'홍성흔 선수의 합류를 환영합니다.',desc:'2013 FA · 두산 베어스 영입 (4년 31억 원) · 보상선수 김승회 이적 (현금 8억 원 포함)',place:''},
+ {date:'2014-12-03',time:'',type:'contract',title:'장원준 선수의 합류를 환영합니다.',desc:'2015 FA · 두산 베어스 영입 (4년 84억 원) · 보상선수 정재훈 이적 (현금 6억 4,000만 원 포함)',place:''},
  {date:'2018-01-17',time:'',type:'contract',title:'김승회 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 잔류 · KBO 공시일 기준',place:''},
  {date:'2020-01-23',time:'',type:'contract',title:'오재원 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 잔류 · KBO 공시일 기준',place:''},
  {date:'2020-12-23',time:'',type:'contract',title:'허경민 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 잔류 · KBO 공시일 기준',place:''},
@@ -2648,10 +2650,10 @@ const BEARS_CLUB_NEWS=[
  {date:'2021-01-14',time:'',type:'contract',title:'김재호 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 잔류 · KBO 공시일 기준',place:''},
  {date:'2021-02-19',time:'',type:'contract',title:'유희관 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 잔류 · KBO 공시일 기준',place:''},
  {date:'2021-12-22',time:'',type:'contract',title:'김재환 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 잔류 · KBO 공시일 기준',place:''},
- {date:'2022-11-24',time:'',type:'contract',title:'양의지 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 영입 (NC→두산) · KBO 공시일 기준',place:''},
+ {date:'2022-11-24',time:'',type:'contract',title:'양의지 선수의 합류를 환영합니다.',desc:'2023 FA · 두산 베어스 영입 (4+2년 최대 152억 원) · 보상선수 전루건 이적 (현금 10억 원 포함)',place:''},
  {date:'2024-01-31',time:'',type:'contract',title:'양석환 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 잔류 · KBO 공시일 기준',place:''},
  {date:'2024-01-31',time:'',type:'contract',title:'홍건희 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 잔류 · KBO 공시일 기준',place:''},
- {date:'2025-11-20',time:'',type:'contract',title:'박찬호 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 영입 (KIA→두산) · KBO 공시일 기준',place:''},
+ {date:'2025-11-20',time:'',type:'contract',title:'박찬호 선수의 합류를 환영합니다.',desc:'2026 FA · 두산 베어스 영입 (4년 최대 80억 원) · 보상선수 홍민규 이적 (현금 9억 원 포함)',place:''},
  {date:'2025-11-20',time:'',type:'contract',title:'조수행 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 잔류 · KBO 공시일 기준',place:''},
  {date:'2025-11-30',time:'',type:'contract',title:'이영하 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 잔류 · KBO 공시일 기준',place:''},
  {date:'2025-11-30',time:'',type:'contract',title:'최원준 선수의 FA 계약을 축하합니다. 🎉',desc:'두산 베어스 잔류 · KBO 공시일 기준',place:''},

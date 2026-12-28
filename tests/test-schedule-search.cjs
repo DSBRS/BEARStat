@@ -95,13 +95,34 @@ ok('search pool includes BEARS_CLUB_NEWS entries without duplicate ids', () => {
   assert.equal(pool.length, new Set(ids(pool)).size, 'no duplicate event ids in the search pool');
 });
 
-ok('보상선수 finds only the 2026-12-21 박동원 welcome card', () => {
+ok('보상선수 finds all 5 external FA welcome cards (박동원·박찬호·양의지·장원준·홍성흔), latest first', () => {
   const found = rows('보상선수');
-  assert.equal(found.length, 1);
-  assert.equal(found[0].date, '2026-12-21');
-  assert.equal(found[0].id, 'club-news-2026-12-21-0');
-  assert.equal(found[0].title, '박동원 선수의 합류를 환영합니다.');
-  assert.ok(found[0].desc.includes('보상선수 박지훈 이적'));
+  assert.equal(found.length, 5);
+  assert.deepEqual(Array.from(found, e => e.date), ['2026-12-21', '2025-11-20', '2022-11-24', '2014-12-03', '2012-11-23']);
+  assert.deepEqual(Array.from(found, e => e.title), [
+    '박동원 선수의 합류를 환영합니다.',
+    '박찬호 선수의 합류를 환영합니다.',
+    '양의지 선수의 합류를 환영합니다.',
+    '장원준 선수의 합류를 환영합니다.',
+    '홍성흔 선수의 합류를 환영합니다.'
+  ]);
+  assert.deepEqual(Array.from(found, e => e.desc), [
+    '2027 FA 3호 · 두산 베어스 영입 (4년 최대 50억 원) · 보상선수 박지훈 이적 (현금 5억 원 포함)',
+    '2026 FA · 두산 베어스 영입 (4년 최대 80억 원) · 보상선수 홍민규 이적 (현금 9억 원 포함)',
+    '2023 FA · 두산 베어스 영입 (4+2년 최대 152억 원) · 보상선수 전루건 이적 (현금 10억 원 포함)',
+    '2015 FA · 두산 베어스 영입 (4년 84억 원) · 보상선수 정재훈 이적 (현금 6억 4,000만 원 포함)',
+    '2013 FA · 두산 베어스 영입 (4년 31억 원) · 보상선수 김승회 이적 (현금 8억 원 포함)'
+  ]);
+  assert.equal(new Set(ids(found)).size, 5, 'no duplicate compensation cards');
+  assert.ok(found.every(e => e.type === 'contract' && !e.detailId), '계약 카드이고 팝업·손편지 detailId가 없다');
+});
+
+ok('compensation players find their own Doosan outgoing FA card', () => {
+  for (const [player, date] of [['박지훈', '2026-12-21'], ['홍민규', '2025-11-20'], ['전루건', '2022-11-24'], ['정재훈', '2014-12-03'], ['김승회', '2012-11-23']]) {
+    const found = rows(player).filter(e => e.date === date && e.type === 'contract');
+    assert.equal(found.length, 1, player + ' → ' + date);
+    assert.ok(found[0].desc.includes('보상선수 ' + player + ' 이적'), player + ' 보상선수 문구');
+  }
 });
 
 ok('사인 앤드 트레이드 · 김기연 · 천현재 find the 2026-12-21 배정대 welcome card', () => {
