@@ -1412,6 +1412,11 @@ html.fa-modal-open{overflow:hidden}
   .home-otd{padding:18px 22px 14px}
   .home-otd-row-title{font-size:14.5px}
 }
+/* 경기 상세 박스스코어 두산/상대팀 세그먼트 토글: 표 바로 위에서 팀을 바꾼다. */
+.game-boxscore{margin:0}
+.game-box-toggle.seg-toggle{margin:14px 0 0;max-width:100%}
+.game-box-toggle.seg-toggle button{min-width:64px}
+@media(min-width:1024px){.game-box-toggle.seg-toggle{margin:16px 0 0}}
 </style>
 </head>
 
@@ -1840,7 +1845,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='dde6db984b8f';
+const BEARSTAT_BUILD_VERSION='b845f17366d2';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -4119,17 +4124,71 @@ function detail(e){
   const videoLinks=(fin&&!isCancelled(e))?gameVideoLinks(e):[];
   let out=`<div class="dt">${opening}${fin?`<div class="big2">${bearsName} ${resultBearHTML(e)} ${+e.score.d} : ${+e.score.v} ${esc(teamDisplayName(opp))}</div>`:''}${videoLinks.length?`<div class="game-video-links">${videoLinks.map(l=>`<a class="game-video-link" href="${l.href}" target="_blank" rel="noopener noreferrer">${l.label} ↗</a>`).join('')}</div>`:''}<div class="regular-detail"><div class="meta">${h}</div></div></div>`;
   out+=gameLineupHTML(e);
+  if(fin && e.type==='kbo'){
+    const oppBox=gameOpponentBoxscore(e);
+    ensureOppBoxscores2026();
+    if(oppBox){
+      const boxKey=gameBoxscoreKey(e),side=gameBoxScoreSides[boxKey]==='opp'?'opp':'doosan';
+      out+=`<div class="game-boxscore" data-game-boxside="${side}">`;
+      out+=`<div class="seg-toggle game-box-toggle" role="group" aria-label="경기 박스스코어 팀 선택">${[['doosan','두산'],['opp',oppBox.name]].map(([key,label])=>`<button type="button" class="chip${side===key?' on':''}" data-gbs="${key}" data-gbe="${esc(boxKey)}" aria-pressed="${side===key}">${esc(label)}</button>`).join('')}</div>`;
+      if(side==='opp'){
+        out+=batterTable(oppBox.batting,false,e,{opponent:true});
+        out+=gamePitchingTable(e,oppBox);
+      }else{
+        if(e.batting?.length)out+=batterTable(e.batting,false,e);
+        if(e.pitching?.length)out+=gamePitchingTable(e);
+      }
+      out+='</div>';
+      return out;
+    }
+  }
   if(fin && e.batting?.length){
   out+=batterTable(e.batting,false,e)
 }
   if(e.pitching?.length)out+=gamePitchingTable(e);
   return out;
 }
-function gamePitchingTable(e){
- const columns=[['hits','피안타',['hits','hitsAllowed','h']],['homeRuns','피홈런',['homeRuns','homeRunsAllowed','hr']],['strikeouts','탈삼진',['strikeouts','strikeOuts','so','k']],['walks','볼넷',['walks','basesOnBalls','bb']],['hitByPitch','사구',['hitByPitch','hbp']],['runs','실점',['runs','runsAllowed','r']],['earnedRuns','자책',['earnedRuns','er']]];
- return `<div style="overflow-x:auto;margin-top:18px"><table class="rec pitch-sticky" style="min-width:620px;width:100%"><thead><tr><th>두산 투수</th><th>이닝</th><th>평균자책점</th>${columns.map(([,label])=>`<th>${label}</th>`).join('')}</tr></thead><tbody>${e.pitching.map(p=>{const outs=appearanceOuts(p),er=recordNumber(p,['earnedRuns','er']),ip=outs===null?'—':outs%3?`${Math.floor(outs/3)}.${outs%3}`:String(outs/3),era=outs===null||er===null?'—':outs>0?(er*27/outs).toFixed(2):er>0?'∞':'—';return `<tr><td style="white-space:nowrap">${gamePlayerLinkHTML(e,p.name,'pitcher')}</td><td>${ip}</td><td>${era}</td>${columns.map(([,label,keys])=>`<td>${recordNumber(p,keys)??'—'}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`;
+let OPP_BOXSCORES_2026=null,OPP_BOXSCORES_2026_PENDING=null;
+const gameBoxScoreSides={};
+function gameBoxscoreKey(e){return S(e&&(e.kboGameId||e.kbo?.gameId||e.id)).replace(/^kbo-/,'');}
+function gameOpponentBoxscore(e){
+  if(!e||e.type!=='kbo'||!hasScore(e)||isCancelled(e)||S(e.date).slice(0,4)!=='2026')return null;
+  const key=gameBoxscoreKey(e),saved=OPP_BOXSCORES_2026&&OPP_BOXSCORES_2026[key];
+  let batting=null,pitching=null,name='';
+  if(saved&&Array.isArray(saved.batting)&&Array.isArray(saved.pitching)&&saved.batting.length&&saved.pitching.length){
+    batting=saved.batting;pitching=saved.pitching;name=S(saved.opp);
+  }
+  if(!batting){
+    const kbo=e.kbo||{},hitters=Array.isArray(kbo.hitters)?kbo.hitters.flat():[],pitchers=Array.isArray(kbo.pitchers)?kbo.pitchers.flat():[];
+    if(hitters.some(p=>p&&S(p.teamId))&&pitchers.some(p=>p&&S(p.teamId))){
+      const oppH=hitters.filter(p=>p&&S(p.teamId)&&S(p.teamId)!=='OB'),oppP=pitchers.filter(p=>p&&S(p.teamId)&&S(p.teamId)!=='OB');
+      if(oppH.length&&oppP.length&&oppP.some(p=>Object.hasOwn(p,'innings'))){batting=oppH;pitching=oppP}
+    }
+  }
+  if(!batting||!batting.length||!pitching||!pitching.length||!pitching.some(p=>p&&Object.hasOwn(p,'innings')))return null;
+  return {batting,pitching,name:name||S(e.opp)||'상대팀'};
 }
-function batterTable(players,edit,game=null){
+function ensureOppBoxscores2026(){
+  if(OPP_BOXSCORES_2026)return Promise.resolve(OPP_BOXSCORES_2026);
+  if(OPP_BOXSCORES_2026_PENDING)return OPP_BOXSCORES_2026_PENDING;
+  if(typeof fetch!=='function'||typeof location==='undefined'||typeof URL!=='function')return Promise.resolve(null);
+  try{
+    OPP_BOXSCORES_2026_PENDING=fetch(new URL('data/opp-boxscores-2026.json',new URL('.',location.href)),{cache:'no-cache'}).then(response=>response.ok?response.json():null).then(data=>{
+      if(data&&data.schemaVersion===1&&data.season===2026&&data.games&&typeof data.games==='object')OPP_BOXSCORES_2026=data.games;
+      return OPP_BOXSCORES_2026;
+    }).catch(()=>null).finally(()=>{
+      OPP_BOXSCORES_2026_PENDING=null;
+      if(OPP_BOXSCORES_2026&&typeof openIds!=='undefined'&&openIds.size&&typeof rerender==='function')rerender();
+    });
+    return OPP_BOXSCORES_2026_PENDING;
+  }catch{return Promise.resolve(null)}
+}
+function gamePitchingTable(e){
+ const opponentBox=arguments[1]||null,opponent=!!opponentBox,players=opponent?opponentBox.pitching:e.pitching,title=opponent?`${esc(S(e.opp)||'상대팀')} 투수`:'두산 투수';
+ const columns=[['hits','피안타',['hits','hitsAllowed','h']],['homeRuns','피홈런',['homeRuns','homeRunsAllowed','hr']],['strikeouts','탈삼진',['strikeouts','strikeOuts','so','k']],['walks','볼넷',['walks','basesOnBalls','bb']],['hitByPitch','사구',['hitByPitch','hbp']],['runs','실점',['runs','runsAllowed','r']],['earnedRuns','자책',['earnedRuns','er']]];
+ return `<div style="overflow-x:auto;margin-top:18px"><table class="rec pitch-sticky" style="min-width:620px;width:100%"><thead><tr><th>${title}</th><th>이닝</th><th>평균자책점</th>${columns.map(([,label])=>`<th>${label}</th>`).join('')}</tr></thead><tbody>${players.map(p=>{const outs=appearanceOuts(p),er=recordNumber(p,['earnedRuns','er']),ip=outs===null?'—':outs%3?`${Math.floor(outs/3)}.${outs%3}`:String(outs/3),era=outs===null||er===null?'—':outs>0?(er*27/outs).toFixed(2):er>0?'∞':'—';return `<tr><td style="white-space:nowrap">${opponent?`<span class="gamename">${esc(p.name)}</span>`:gamePlayerLinkHTML(e,p.name,'pitcher')}</td><td>${ip}</td><td>${era}</td>${columns.map(([,label,keys])=>`<td>${recordNumber(p,keys)??'—'}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`;
+}
+function batterTable(players,edit,game=null,opts=null){
   const cols=[
     ['atBats','타수'],
     ['hits','안타'],
@@ -4138,6 +4197,7 @@ function batterTable(players,edit,game=null){
     ['homeRuns','홈런'],
     ['stolenBases','도루']
   ];
+  const opponent=!!(opts&&opts.opponent),teamTitle=opponent?`${esc(S(game&&game.opp)||'상대팀')} 타자`:'두산 타자';
 
   return `<div style="overflow-x:auto;margin-top:18px">
     <table class="rec" style="table-layout:fixed;width:96%">
@@ -4146,7 +4206,7 @@ function batterTable(players,edit,game=null){
         ${cols.map(()=>'<col style="width:11.6%">').join('')}
       </colgroup>
       <tr>
-  <th style="text-align:left;font-size:14px;padding-bottom:8px">두산 타자</th>
+  <th style="text-align:left;font-size:14px;padding-bottom:8px">${teamTitle}</th>
   ${cols.map(c=>`<th style="font-size:14px;padding:0 0 8px;text-align:center">${c[1]}</th>`).join('')}
 </tr>
       ${players.map((p,i)=>`
@@ -4154,7 +4214,7 @@ function batterTable(players,edit,game=null){
           <td style="text-align:left;white-space:nowrap">${
             edit
               ? esc(p.name)
-              : game ? `${gameBatterNameLinkHTML(game,p)}${gamePlayerSeasonLinkHTML(game,p.name,'hitter')}` : `<span class="gamename">${esc(p.name)}</span>`
+              : (game&&!opponent) ? `${gameBatterNameLinkHTML(game,p)}${gamePlayerSeasonLinkHTML(game,p.name,'hitter')}` : `<span class="gamename">${esc(p.name)}</span>`
           }</td>
           ${cols.map(([k])=>`
             <td style="text-align:center;padding-left:0;padding-right:0">
@@ -11746,7 +11806,7 @@ document.addEventListener('click',ev=>{
   if(recordLink){ev.preventDefault();ev.stopPropagation();openGamePlayerRecord(recordLink.dataset.playerRecord,recordLink.dataset.recordRole,{year:+recordLink.dataset.recordYear,league:recordLink.dataset.recordLeague,season:recordLink.dataset.recordSeason,postStage:recordLink.dataset.recordPoststage});return;}
   const matchupLink=ev.target.closest('[data-opp-matchup]');
   if(matchupLink){ev.preventDefault();ev.stopPropagation();openOpponentMatchup(matchupLink.dataset.oppMatchup,matchupLink.dataset.oppMatchupTeam,matchupLink.dataset.oppMatchupYear,matchupLink.dataset.oppMatchupKind);return;}
-  const t=ev.target.closest('[data-careerpitchdetail],[data-careerhistorymore],[data-careerpitchclose],[data-careerpitchback],[data-recordscope],[data-recordrange],[data-rangepanel],[data-rangepreset],[data-rangeapply],[data-rangereset],[data-pmilestone],[data-pmilestonescope],[data-pmilestoneclose],[data-pmilestoneback],[data-mileopen],[data-mileclose],#mile_save,#mile_save_top,#mile_import,#mile_copycareer,[data-milekind],[data-milescope],[data-milerole],[data-milemetric],[data-calfilter],[data-d],[data-m],[data-t],[data-x],[data-sort],[data-osort],[data-oppkind],[data-oppsort-pitch],[data-player],[data-sheetclose],[data-sheetback],[data-gamebatter],[data-gameclose],[data-gameback],[data-cmbatter],[data-cmbatterclose],[data-cmbatterback],[data-opphist],[data-oppdetail-stat],[data-opppitchstat],[data-oppclose],[data-oppback],[data-rkind],[data-rptab],[data-rbtab],[data-sdimension],[data-svalue],[data-rleague],[data-hstat],[data-phretry],[data-sstat],[data-pstat],[data-prole],[data-rseason],[data-rpoststage],[data-rperiod],[data-rmonth],[data-rweek],[data-orderhist],[data-ordergame],[data-defenseretry],[data-defensepos],[data-ryear],[data-syear],[data-aroster],[data-aeduroster],[data-ad],[data-am],[data-hrdel],[data-edit],[data-del],[data-hide-auto],[data-restore-auto],#admin_search_btn,#admin_search_clear,#admin_all,#admin_new,#admin_back,#addhr,#save,#saveroster,#saveeduroster,#cancel,#login,#logout,[data-specialfilter],[data-specialtoggle],[data-schedview]');if(!t)return;
+  const t=ev.target.closest('[data-careerpitchdetail],[data-careerhistorymore],[data-careerpitchclose],[data-careerpitchback],[data-recordscope],[data-recordrange],[data-rangepanel],[data-rangepreset],[data-rangeapply],[data-rangereset],[data-pmilestone],[data-pmilestonescope],[data-pmilestoneclose],[data-pmilestoneback],[data-mileopen],[data-mileclose],#mile_save,#mile_save_top,#mile_import,#mile_copycareer,[data-milekind],[data-milescope],[data-milerole],[data-milemetric],[data-calfilter],[data-d],[data-m],[data-t],[data-x],[data-sort],[data-osort],[data-oppkind],[data-oppsort-pitch],[data-player],[data-sheetclose],[data-sheetback],[data-gamebatter],[data-gameclose],[data-gameback],[data-cmbatter],[data-cmbatterclose],[data-cmbatterback],[data-opphist],[data-oppdetail-stat],[data-opppitchstat],[data-oppclose],[data-oppback],[data-rkind],[data-rptab],[data-rbtab],[data-sdimension],[data-svalue],[data-rleague],[data-hstat],[data-phretry],[data-sstat],[data-pstat],[data-prole],[data-rseason],[data-rpoststage],[data-rperiod],[data-rmonth],[data-rweek],[data-orderhist],[data-ordergame],[data-defenseretry],[data-defensepos],[data-ryear],[data-syear],[data-aroster],[data-aeduroster],[data-ad],[data-am],[data-hrdel],[data-edit],[data-del],[data-hide-auto],[data-restore-auto],#admin_search_btn,#admin_search_clear,#admin_all,#admin_new,#admin_back,#addhr,#save,#saveroster,#saveeduroster,#cancel,#login,#logout,[data-specialfilter],[data-specialtoggle],[data-schedview],[data-gbs]');if(!t)return;
   if(!isOwner&&(t.dataset.edit||t.dataset.del||['save','saveroster','saveeduroster','admin_new','addhr'].includes(t.id)))return;
   const keep=()=>{const historyTop=document.querySelector('.historybox')?.scrollTop;const y=scrollY,left=document.querySelector('.opp-scroll,.record-scroll')?.scrollLeft,listReset=schedView==='list'&&schedListResetTop&&schedListMonthReset;route2();const scroller=document.querySelector('.opp-scroll,.record-scroll');if(scroller&&left!==undefined)scroller.scrollLeft=left;const history=document.querySelector('.historybox');if(history&&historyTop!==undefined)history.scrollTop=historyTop;if(!listReset)scrollTo(0,y)};
   if(t.dataset.careerpitchdetail!==undefined){if(['g','w','l','s','h','cg','sho'].includes(t.dataset.careerpitchdetail)){careerPitchDetailStat=careerPitchDetailStat===t.dataset.careerpitchdetail?null:t.dataset.careerpitchdetail;careerHistoryLimit=CAREER_HISTORY_PAGE_SIZE;if(careerPitchDetailStat){playerHistoryStat=null;pitcherHistoryStat=null}keep()}}
@@ -11776,7 +11836,8 @@ document.addEventListener('click',ev=>{
   else if(t.dataset.schedview!==undefined){if(['list','cal'].includes(t.dataset.schedview)&&schedView!==t.dataset.schedview){schedView=t.dataset.schedview;openIds.clear();schedListResetTop=true;rememberSchedView(schedView);keep()}}
   else if(t.dataset.d){sel=t.dataset.d;const d=new Date(sel+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);keep()}
   else if(t.dataset.m!==undefined){const m=+t.dataset.m;if(m===0){sel=TS;view=new Date(TODAY.getFullYear(),TODAY.getMonth(),1)}else view=new Date(view.getFullYear(),view.getMonth()+m,1);schedListResetTop=true;schedListMonthReset=true;keep()}
-  else if(t.dataset.x){const id=t.dataset.x;openIds.has(id)?openIds.delete(id):openIds.add(id);keep()}
+  else if(t.dataset.gbs!==undefined){const side=t.dataset.gbs;if(['doosan','opp'].includes(side)){gameBoxScoreSides[S(t.dataset.gbe)]=side;keep()}}
+  else if(t.dataset.x){const id=t.dataset.x;openIds.has(id)?openIds.delete(id):openIds.add(id);if(openIds.has(id))ensureOppBoxscores2026();keep()}
   else if(t.dataset.gamebatter!==undefined){
     gameBatterSheet={
       name:t.dataset.gamebatter,
