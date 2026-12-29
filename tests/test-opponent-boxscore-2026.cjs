@@ -172,7 +172,7 @@ ok('switching the toggle to 상대팀 shows opponent batter and pitcher lines as
 ok('opponent archive file is used even when event.kbo boxscore is missing', () => {
   const ctx = makeCtx();
   ctx.__oppGames = oppData.games;
-  vm.runInContext('OPP_BOXSCORES_2026 = __oppGames', ctx);
+  vm.runInContext("OPP_BOXSCORES['2026']=__oppGames", ctx);
   const noKbo = { ...sampleGame, kbo: {} };
   const out = ctx.detail(noKbo);
   assert.ok(out.includes('game-box-toggle') && out.includes('>KT</button>'));
@@ -181,25 +181,34 @@ ok('opponent archive file is used even when event.kbo boxscore is missing', () =
   assert.ok(oppOut.includes('KT 타자') && oppOut.includes('장준원') && oppOut.includes('고영표'));
 });
 
-ok('scope stays on 2026 regular/postseason: no opponent toggle for 2025, exhibition, or cancelled games', () => {
+ok('scope stays on 2001~2026 KBO regular/postseason 2026: exhibition, cancelled and out-of-range games have no toggle', () => {
   const ctx = makeCtx();
-  const y2025 = { ...sampleGame, date: '2025-09-20', kboGameId: '20250920OBKT0', id: 'kbo-20250920OBKT0' };
-  assert.ok(!ctx.detail(y2025).includes('game-box-toggle'), '2025 game keeps existing view');
   const exhibition = { ...archiveByGame['20260312WOOB0'], id: 'kbo-20260312WOOB0' };
-  assert.ok(!ctx.detail(exhibition).includes('game-box-toggle'), 'exhibition has no complete pitching boxscore');
+  assert.equal(exhibition.stage, '시범경기');
+  assert.ok(!ctx.detail(exhibition).includes('game-box-toggle'), 'exhibition keeps existing view');
   const cancelled = { ...archiveByGame['20260409WOOB0'], id: 'kbo-20260409WOOB0' };
   assert.ok(!ctx.detail(cancelled).includes('game-box-toggle'), 'cancelled game has no boxscore toggle');
+  const y2000 = { ...sampleGame, date: '2000-09-20', kboGameId: '20000920OBKT0', id: 'kbo-20000920OBKT0' };
+  const y2027 = { ...sampleGame, date: '2027-09-20', kboGameId: '20270920OBKT0', id: 'kbo-20270920OBKT0' };
+  assert.ok(!ctx.detail(y2000).includes('game-box-toggle'), 'pre-2001 game keeps existing view');
+  assert.ok(!ctx.detail(y2027).includes('game-box-toggle'), 'post-2026 game keeps existing view');
+  const playoff = { ...sampleGame, id: 'kbo-20260920OBKT0', stage: '한국시리즈' };
+  assert.ok(ctx.detail(playoff).includes('game-box-toggle'), 'postseason games are included');
+  const y2025 = { ...sampleGame, date: '2025-09-20', kboGameId: '20250920OBKT0', id: 'kbo-20250920OBKT0', kbo: {} };
   ctx.__oppGames = oppData.games;
-  vm.runInContext('OPP_BOXSCORES_2026 = __oppGames', ctx);
-  assert.ok(!ctx.detail(y2025).includes('game-box-toggle'), 'archive file is limited to 2026');
+  vm.runInContext("OPP_BOXSCORES['2026']=__oppGames", ctx);
+  assert.ok(!ctx.detail(y2025).includes('game-box-toggle'), 'the 2026 archive does not apply to 2025');
   assert.ok(!ctx.detail(exhibition).includes('game-box-toggle'), 'exhibition still excluded even with file loaded');
 });
 
 ok('toggle click handler, lazy loader, and styling are wired', () => {
   assert.ok(html.includes('[data-schedview],[data-gbs]'));
   assert.ok(html.includes("else if(t.dataset.gbs!==undefined){const side=t.dataset.gbs;if(['doosan','opp'].includes(side)){gameBoxScoreSides[S(t.dataset.gbe)]=side;keep()}}"));
-  assert.ok(detailSrc.includes('ensureOppBoxscores2026();'));
-  assert.ok(html.includes("fetch(new URL('data/opp-boxscores-2026.json',new URL('.',location.href)),{cache:'no-cache'})"));
+  assert.ok(detailSrc.includes('ensureOppBoxscores(archive.key);'));
+  assert.ok(detailSrc.includes('function ensureOppBoxscores(key){'));
+  assert.ok(detailSrc.includes("file:'data/opp-boxscores-futures-2026.json',season:2026,league:'futures'"));
+  assert.ok(detailSrc.includes('file:`data/opp-boxscores-${key}.json`'));
+  assert.ok(detailSrc.includes("fetch(new URL(spec.file,new URL('.',location.href)),{cache:'no-cache'})"));
   assert.ok(html.includes('.game-box-toggle.seg-toggle{margin:14px 0 0;max-width:100%}'));
   assert.ok(html.includes('.game-box-toggle.seg-toggle button{min-width:64px}'));
   assert.ok(detailSrc.includes('data-gbe="${esc(boxKey)}"') && detailSrc.includes('data-gbs="${key}"'));

@@ -210,7 +210,8 @@ ok('calendar legend shows postseason, Futures and champion bears instead of lett
   }
   assert.ok(legend.includes('data-calfilter="futures"') && legend.includes('futures-legend-badge') && legend.includes('src="./assets/futures-bear/futures.png"'), 'Futures filter uses the baby bear');
   assert.ok(!legend.includes('calendar-letter-legend">F<'), 'F letter gone from legend');
-  assert.ok(legend.includes('calendar-letter-legend">K<'), 'KBO letter stays in legend');
+  assert.ok(!legend.includes('calendar-letter-legend">K<'), 'K letter replaced by the pitching bear');
+  assert.ok(legend.includes('data-calfilter="kbo"') && legend.includes('src="./assets/calendar-bears/kbo.png"'), 'KBO filter uses the new pitching bear');
   assert.ok(legend.includes('champion-legend-badge') && legend.includes('src="./assets/postseason-bears/regular-champion.png"'), 'regular champion legend icon');
   assert.ok(legend.includes('src="./assets/postseason-bears/ks-champion.png"'), 'KS champion legend icon');
   assert.ok(!legend.includes('championship-star') && !legend.includes('championship-v'), 'old star / V legend icons gone');
