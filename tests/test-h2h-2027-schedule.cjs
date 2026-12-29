@@ -406,7 +406,7 @@ function assignmentSource(target) {
   ok('Repo.all merges KBO_SCHEDULE_2027 even when KBO_AUTO is empty', () => {
     const repoCtx = vm.createContext({
       S, isCancelled: () => false, ticketSiteName: () => '', withHaruHistoricalDecision: e => e,
-      Repo: {}, CUSTOM: [], KBO_AUTO: [], KBO_SCHEDULE_2027: scheduleEvents.slice(), FUTURES_AUTO: [], HIDDEN_AUTO_IDS: [],
+      Repo: {}, CUSTOM: [], KBO_AUTO: [], KBO_SCHEDULE_2027: scheduleEvents.slice(), FUTURES_AUTO: [], FUTURES_STATIC_EVENTS: [], HIDDEN_AUTO_IDS: [],
       mergedEventCache: null, KBO_MERGE_WARNINGS: '', _manualAll: () => []
     });
     vm.runInContext(functionSource('mergeEvents') + '\n' + assignmentSource('Repo.all'), repoCtx);

@@ -1,5 +1,5 @@
-// 2001~2025 KBO + 2026 퓨처스 상대팀 타자·투수 박스스코어 아카이브 검증.
-// - 연도별 별도 파일(data/opp-boxscores-{2001..2026}.json, data/opp-boxscores-futures-2026.json)
+// 2001~2025 KBO + 2025~2026 퓨처스 상대팀 타자·투수 박스스코어 아카이브 검증.
+// - 연도별 별도 파일(data/opp-boxscores-{2001..2026}.json, data/opp-boxscores-futures-{2025,2026}.json)
 // - 원본 아카이브(kbo_game_records / futures_game_records)와 행 단위 일치
 // - 경기 상세 [두산 | 상대팀] 토글 렌더링, 연도별 지연 로딩(한 경기에 한 파일만 요청)
 const fs = require('node:fs');
@@ -231,12 +231,16 @@ const rowFutures = futuresRows.find(r => r.game_id === '20260320OBLG0');
 const evFutures = { ...rowFutures.body, id: 'futures-20260320OBLG0', type: 'futures' };
 const rowFuturesNull = futuresRows.find(r => r.game_id === '20260415OBKT0');
 const evFuturesNull = { ...rowFuturesNull.body, id: 'futures-20260415OBKT0', type: 'futures' };
+const futures2025Rows = sourceFile('futures_game_records', 2025);
+const rowFutures2025 = futures2025Rows.find(r => r.game_id === '20250314LGOB0');
+const evFutures2025 = { ...rowFutures2025.body, id: 'futures-20250314LGOB0', type: 'futures' };
 
 const payloads = {
   'opp-boxscores-2015.json': readOpp('opp-boxscores-2015.json'),
   'opp-boxscores-2019.json': readOpp('opp-boxscores-2019.json'),
   'opp-boxscores-2026.json': readOpp('opp-boxscores-2026.json'),
-  'opp-boxscores-futures-2026.json': readOpp('opp-boxscores-futures-2026.json')
+  'opp-boxscores-futures-2026.json': readOpp('opp-boxscores-futures-2026.json'),
+  'opp-boxscores-futures-2025.json': readOpp('opp-boxscores-futures-2025.json')
 };
 
 const asyncChecks = [];
@@ -353,7 +357,7 @@ ok('2019 game and 2026 Futures game render opponent batter/pitcher tables with p
   assert.equal(vm.runInContext("gameBoxscoreStateKey({type:'kbo',kboGameId:'X'})+'|'+gameBoxscoreStateKey({type:'futures',kboGameId:'X'})", ctx), 'X|futures-X');
 });
 
-ok('cancelled, exhibition, unstarted, out-of-range and Futures non-2026 games never show the toggle or fetch', () => {
+ok('cancelled, exhibition, unstarted and out-of-range games never show the toggle or fetch; Futures 2025 is included', () => {
   const ctx = makeCtx(payloads);
   const cancelled = { ...evFutures, status: 'cancelled', score: null, id: 'futures-20260404OBSM0', kboGameId: '20260404OBSM0' };
   assert.ok(!ctx.detail(cancelled).includes('game-box-toggle'));
@@ -365,13 +369,19 @@ ok('cancelled, exhibition, unstarted, out-of-range and Futures non-2026 games ne
   assert.ok(!ctx.detail(y2000).includes('game-box-toggle'), 'pre-2001 excluded');
   const y2027 = { ...ev2015, id: 'kbo-20270405OBLT0', kboGameId: '20270405OBLT0', date: '2027-04-05' };
   assert.ok(!ctx.detail(y2027).includes('game-box-toggle'), 'post-2026 excluded');
-  const futures2025 = { ...evFutures, id: 'futures-20250320OBLG0', kboGameId: '20250320OBLG0', date: '2025-03-20' };
-  assert.ok(!ctx.detail(futures2025).includes('game-box-toggle'), 'Futures scope is 2026 only');
   assert.deepEqual(ctx.__fetched, [], 'no archive fetch for excluded games');
+  // Futures 2025 opens its own season file and gets the [두산 | 상대팀] toggle.
+  const out25 = ctx.detail(evFutures2025);
+  assert.ok(out25.includes('game-box-toggle'), 'Futures 2025 included');
+  assert.ok(out25.includes('aria-pressed="true">두산</button>'));
+  assert.ok(out25.includes('aria-pressed="false">LG</button>'));
+  assert.deepEqual(ctx.__fetched, ['https://dsbrs.github.io/BEARStat/data/opp-boxscores-futures-2025.json']);
+  const futures2024 = { ...evFutures2025, id: 'futures-20240320OBLG0', kboGameId: '20240320OBLG0', date: '2024-03-20' };
+  assert.ok(!ctx.detail(futures2024).includes('game-box-toggle'), 'Futures scope is 2025~2026');
   const noInnings = { ...ev2015, id: 'kbo-20250928LTOB0', kboGameId: '20250928LTOB0', date: '2025-09-28', kbo: { hitters: [[{ name: 'A', teamId: 'OB' }], [{ name: 'B', teamId: 'LT' }]], pitchers: [[{ name: 'C', teamId: 'OB' }], [{ name: 'D', teamId: 'LT', result: '' }]] } };
   assert.ok(!ctx.detail(noInnings).includes('game-box-toggle'), 'incomplete pitching boxscore excluded');
   // In-range year still checks its season archive once, but the skipped game has no row.
-  assert.deepEqual(ctx.__fetched, ['https://dsbrs.github.io/BEARStat/data/opp-boxscores-2025.json']);
+  assert.deepEqual(ctx.__fetched.slice(1), ['https://dsbrs.github.io/BEARStat/data/opp-boxscores-2025.json']);
 });
 
 (async () => {

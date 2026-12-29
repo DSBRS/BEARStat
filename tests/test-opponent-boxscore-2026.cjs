@@ -206,7 +206,8 @@ ok('toggle click handler, lazy loader, and styling are wired', () => {
   assert.ok(html.includes("else if(t.dataset.gbs!==undefined){const side=t.dataset.gbs;if(['doosan','opp'].includes(side)){gameBoxScoreSides[S(t.dataset.gbe)]=side;keep()}}"));
   assert.ok(detailSrc.includes('ensureOppBoxscores(archive.key);'));
   assert.ok(detailSrc.includes('function ensureOppBoxscores(key){'));
-  assert.ok(detailSrc.includes("file:'data/opp-boxscores-futures-2026.json',season:2026,league:'futures'"));
+  assert.ok(detailSrc.includes("futuresKey=String(key).match(/^futures-(\\d{4})$/)"));
+  assert.ok(detailSrc.includes("file:`data/opp-boxscores-futures-${fyear}.json`,season:fyear,league:'futures'"));
   assert.ok(detailSrc.includes('file:`data/opp-boxscores-${key}.json`'));
   assert.ok(detailSrc.includes("fetch(new URL(spec.file,new URL('.',location.href)),{cache:'no-cache'})"));
   assert.ok(html.includes('.game-box-toggle.seg-toggle{margin:14px 0 0;max-width:100%}'));
