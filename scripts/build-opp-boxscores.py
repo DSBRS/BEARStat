@@ -5,7 +5,7 @@ Sources are the public static archives that already store both teams' official
 boxscores (`kbo.hitters`, `kbo.pitchers`):
 
   * `data/kbo_game_records-{2001..2026}-*.json` -> `data/opp-boxscores-{year}.json`
-  * `data/futures_game_records-{2025,2026}-*.json` -> `data/opp-boxscores-futures-{2025,2026}.json`
+  * `data/futures_game_records-{2024,2025,2026}-*.json` -> `data/opp-boxscores-futures-{2024,2025,2026}.json`
 
 One compact file per season keeps the page light: opening a 2015 game fetches
 only `opp-boxscores-2015.json`. The files are kept separate from
@@ -29,7 +29,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 GENERATED_AT = "2026-12-29"
 KBO_YEARS = range(2001, 2027)
-FUTURES_YEARS = (2025, 2026)
+FUTURES_YEARS = (2024, 2025, 2026)
 KBO_STAGES = ("", "와일드카드", "준플레이오프", "플레이오프", "한국시리즈")
 BATTING_FIELDS = (
     "name", "atBats", "hits", "doubles", "triples", "homeRuns", "stolenBases",

@@ -404,7 +404,9 @@ ok('더블헤더 차전 표기 정정: 오명진(2020-06-25 DH1 데뷔전·DH2 �
 
 // PLAYER ARCHIVE harness (same setup as test-player-archive.cjs).
 let archiveRepoEvents = [];
-const kv = JSON.parse(fs.readFileSync(path.join(root, 'data', 'kv-metadata-389dff228c35a7e1.json'), 'utf8'));
+const kvFile = fs.readdirSync(path.join(root, 'data')).find(n => /^kv-metadata-[0-9a-f]{16}\.json$/.test(n));
+assert.ok(kvFile, 'archive kv-metadata shard exists');
+const kv = JSON.parse(fs.readFileSync(path.join(root, 'data', kvFile), 'utf8'));
 const managedAwards = kv.find(row => row.key === 'bearstat_awards_v1').body;
 const archCtx = vm.createContext({ console });
 for (const name of ['BEARS_HARU_BIRTHDAYS', 'BEAR_AWARD_CATEGORIES', 'MILESTONE_METRICS', 'CAREER_STEPS', 'SEASON_STREAK_METRICS', 'BEARS_COMPLETED_SEASON_GAMES', 'BEAR_BUILTIN_AWARDS', 'BEARS_ALUMNI_HISTORY']) {

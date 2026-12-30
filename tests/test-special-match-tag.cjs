@@ -176,11 +176,14 @@ ok('notification-events.json: 12/4·12/5·12/6 일정이 special 타입·스페�
   assert.deepEqual(clubFeed.map(e => e.id), ['club-bearsmeeting-20261128-38']);
 });
 
-ok('schedules.json: 2026-12-06 제너레이션 매치가 special 타입이다', () => {
-  const e = archive.events.find(x => x.id === 'club-generationmatch-20261206-45');
-  assert.ok(e);
-  assert.equal(e.type, 'special');
-  assert.equal(e.notificationCategory, 'special');
+ok('schedules.json: 스페셜 매치가 남아 있으면 special 타입이고, 구단 행사(club)로 남은 일정이 없다', () => {
+  // schedules.json은 오늘 기준 앞뒤 일정만 내보내므로(12-06은 지난 일정) 남아 있을 때만 타입을 확인한다.
+  for (const id of specialIds) {
+    const e = archive.events.find(x => x.id === id);
+    if (!e) continue;
+    assert.equal(e.type, 'special');
+    assert.equal(e.notificationCategory, 'special');
+  }
   const clubArchive = archive.events.filter(x => x.type === 'club');
   assert.equal(clubArchive.length, 0, 'schedules.json에 구단 행사로 남은 일정이 없다');
 });

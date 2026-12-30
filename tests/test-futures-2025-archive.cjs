@@ -12,6 +12,9 @@ const dataFiles = fs.readdirSync(dataDir);
 const archiveName = dataFiles.find(n => /^futures_game_records-2025-[a-f0-9]{16}\.json$/.test(n));
 assert.ok(archiveName, '2025 futures archive exists');
 const rows = JSON.parse(fs.readFileSync(path.join(dataDir, archiveName), 'utf8'));
+const archiveName2024 = dataFiles.find(n => /^futures_game_records-2024-[a-f0-9]{16}\.json$/.test(n));
+assert.ok(archiveName2024, '2024 futures archive exists');
+const rows2024 = JSON.parse(fs.readFileSync(path.join(dataDir, archiveName2024), 'utf8'));
 const opp = JSON.parse(fs.readFileSync(path.join(dataDir, 'opp-boxscores-futures-2025.json'), 'utf8'));
 const manifest = JSON.parse(fs.readFileSync(path.join(dataDir, 'manifest.json'), 'utf8'));
 
@@ -232,23 +235,25 @@ function makeLoader(fetchImpl) {
 }
 
 (async () => {
-  await okAsync('static loader fetches the 2025 archive once, validates count/season, and exposes 121 events', async () => {
+  await okAsync('static loader fetches the 2024 and 2025 archives once, validates count/season, and exposes 248 events', async () => {
     const fetched = [];
     const ctx = makeLoader(url => {
       fetched.push(String(url));
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(rows) });
+      const u = String(url);
+      return Promise.resolve({ ok: true, json: () => Promise.resolve(u.endsWith(archiveName2024) ? rows2024 : rows) });
     });
     const events = await ctx.loadFuturesStaticArchive();
-    assert.equal(events.length, 121);
-    assert.deepEqual(fetched, ['https://dsbrs.github.io/BEARStat/data/' + archiveName]);
-    assert.equal(vm.runInContext('FUTURES_STATIC_EVENTS.length', ctx), 121);
+    assert.equal(events.length, 248);
+    assert.deepEqual(fetched, ['https://dsbrs.github.io/BEARStat/data/' + archiveName2024, 'https://dsbrs.github.io/BEARStat/data/' + archiveName]);
+    assert.equal(vm.runInContext('FUTURES_STATIC_EVENTS.length', ctx), 248);
     assert.equal(vm.runInContext('FUTURES_STATIC_DONE', ctx), true);
     assert.ok(ctx.__rerenders >= 1);
     await ctx.loadFuturesStaticArchive();
-    assert.equal(fetched.length, 1, 'second call reuses the loaded archive');
-    assert.equal(events.filter(e => e.status === 'final').length, 98);
-    assert.equal(events.filter(e => e.status === 'cancelled').length, 23);
-    assert.equal(events[0].id, 'futures-20250314LGOB0');
+    assert.equal(fetched.length, 2, 'second call reuses the loaded archive');
+    assert.equal(events.filter(e => e.status === 'final').length, 194);
+    assert.equal(events.filter(e => e.status === 'cancelled').length, 54);
+    assert.equal(events[0].id, 'futures-20240326OBLG0');
+    assert.equal(events.find(e => e.date === '2025-03-14').id, 'futures-20250314LGOB0');
   });
 
   await okAsync('static loader rejects a truncated or wrong-season payload without marking itself done', async () => {
@@ -260,7 +265,7 @@ function makeLoader(fetchImpl) {
     const events = await ctx.loadFuturesStaticArchive();
     assert.equal(events.length, 0);
     assert.equal(vm.runInContext('FUTURES_STATIC_DONE', ctx), false);
-    assert.equal(fetched, 1);
+    assert.equal(fetched, 2);
     const wrongSeason = rows.map(r => ({ ...r, date: r.date.replace('2025', '2024'), body: { ...r.body, date: r.body.date.replace('2025', '2024'), kbo: { ...r.body.kbo, seasonId: 2024 } } }));
     const ctx2 = makeLoader(() => Promise.resolve({ ok: true, json: () => Promise.resolve(wrongSeason) }));
     assert.equal((await ctx2.loadFuturesStaticArchive()).length, 0);
@@ -313,7 +318,7 @@ function makeLoader(fetchImpl) {
 
   const evHome = { ...finals[0].body, id: 'futures-' + finals[0].game_id, type: 'futures' }; // 20250314LGOB0 (home, vs LG)
   const evCancelled = { ...cancelled[0].body, id: 'futures-' + cancelled[0].game_id, type: 'futures' };
-  const ev2024 = { ...evHome, id: 'futures-20240314LGOB0', kboGameId: '20240314LGOB0', kbo: { ...evHome.kbo, gameId: '20240314LGOB0' }, date: '2024-03-14' };
+  const ev2023 = { ...evHome, id: 'futures-20230314LGOB0', kboGameId: '20230314LGOB0', kbo: { ...evHome.kbo, gameId: '20230314LGOB0' }, date: '2023-03-14' };
 
   await okAsync('2025 game detail defaults to 두산, then the [두산 | LG] toggle renders opponent tables as plain text', async () => {
     const ctx = makeCtx({ 'opp-boxscores-futures-2025.json': opp });
@@ -348,11 +353,11 @@ function makeLoader(fetchImpl) {
     assert.ok(!ctx.detail(evHome).includes('LG 타자'));
   });
 
-  await okAsync('cancelled 2025 games and pre-2025 futures games never show the toggle or fetch', async () => {
+  await okAsync('cancelled 2025 games and pre-2024 futures games never show the toggle or fetch', async () => {
     const ctx = makeCtx({ 'opp-boxscores-futures-2025.json': opp });
     assert.equal(evCancelled.status, 'cancelled');
     assert.ok(!ctx.detail(evCancelled).includes('game-box-toggle'));
-    assert.ok(!ctx.detail(ev2024).includes('game-box-toggle'));
+    assert.ok(!ctx.detail(ev2023).includes('game-box-toggle'));
     assert.deepEqual(ctx.__fetched, [], 'no archive fetch for excluded games');
   });
 
@@ -366,5 +371,5 @@ function makeLoader(fetchImpl) {
     assert.ok(oppOut.includes('LG 타자') && oppOut.includes('<span class="gamename">김현종</span>'));
   });
 
-  console.log(`futures 2025 archive tests passed: ${checks} checks (121 games: 98 finished, 23 cancelled; opp 98 games / 1300 batters / 510 pitchers)`);
+  console.log(`futures 2025 archive tests passed: ${checks} checks (121 games: 98 finished, 23 cancelled; opp 98 games / 1300 batters / 510 pitchers; static loader also loads 2024 127 games)`);
 })().catch(e => { console.error(e.stack || e); process.exit(1); });

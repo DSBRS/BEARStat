@@ -17,7 +17,9 @@ const debut = readTemplate('debut_records_data');
 assert.equal(debut.players.length, 32, 'debut_records_data players');
 assert.equal(debut.players.reduce((n, p) => n + p.records.length, 0), 256, 'debut_records_data records');
 
-const kv = JSON.parse(fs.readFileSync(path.join(root, 'data', 'kv-metadata-389dff228c35a7e1.json'), 'utf8'));
+const kvFile = fs.readdirSync(path.join(root, 'data')).find(n => /^kv-metadata-[0-9a-f]{16}\.json$/.test(n));
+assert.ok(kvFile, 'archive kv-metadata shard exists');
+const kv = JSON.parse(fs.readFileSync(path.join(root, 'data', kvFile), 'utf8'));
 const managedAwards = kv.find(row => row.key === 'bearstat_awards_v1').body;
 assert.equal(managedAwards.length, 306, 'public archive awards');
 

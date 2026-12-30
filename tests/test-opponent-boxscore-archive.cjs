@@ -1,5 +1,5 @@
-// 2001~2025 KBO + 2025~2026 퓨처스 상대팀 타자·투수 박스스코어 아카이브 검증.
-// - 연도별 별도 파일(data/opp-boxscores-{2001..2026}.json, data/opp-boxscores-futures-{2025,2026}.json)
+// 2001~2026 KBO + 2024~2026 퓨처스 상대팀 타자·투수 박스스코어 아카이브 검증.
+// - 연도별 별도 파일(data/opp-boxscores-{2001..2026}.json, data/opp-boxscores-futures-{2024,2025,2026}.json)
 // - 원본 아카이브(kbo_game_records / futures_game_records)와 행 단위 일치
 // - 경기 상세 [두산 | 상대팀] 토글 렌더링, 연도별 지연 로딩(한 경기에 한 파일만 요청)
 const fs = require('node:fs');
@@ -156,13 +156,50 @@ ok('2026 Futures archive covers all 104 finished games and excludes 23 cancelled
   assert.equal(nullGame.pitching.find(p => p.name === '이상우').hitByPitch, null);
 });
 
+ok('2024 Futures archive covers all 96 finished games and excludes 31 cancelled games', () => {
+  const payload = readOpp('opp-boxscores-futures-2024.json');
+  assert.equal(payload.schemaVersion, 1);
+  assert.equal(payload.season, 2024);
+  assert.equal(payload.league, 'futures');
+  const rowsF = sourceFile('futures_game_records', 2024);
+  const expectedF = rowsF.filter(r => isValidGame(r.body, 'futures'));
+  const cancelledF = rowsF.filter(r => r.body.status === 'cancelled');
+  assert.equal(rowsF.length, 127);
+  assert.equal(cancelledF.length, 31);
+  assert.equal(expectedF.length, 96);
+  assert.equal(payload.count, 96);
+  assert.deepEqual(Object.keys(payload.games).sort(), expectedF.map(r => r.game_id).sort());
+  for (const row of cancelledF) assert.ok(!payload.games[row.game_id], `cancelled game present: ${row.game_id}`);
+  let battersF = 0, pitchersF = 0;
+  for (const row of expectedF) {
+    const saved = payload.games[row.game_id];
+    const opp = expectedOpponentRows(row.body);
+    assert.equal(saved.opp, row.body.opp);
+    assert.equal(saved.date, row.body.date);
+    assert.equal(saved.batting.length, opp.hitters.length);
+    assert.equal(saved.pitching.length, opp.pitchers.length);
+    battersF += saved.batting.length; pitchersF += saved.pitching.length;
+  }
+  assert.equal(battersF, 1306);
+  assert.equal(pitchersF, 447);
+  const opening = payload.games['20240327OBLG1'];
+  assert.equal(opening.opp, 'LG');
+  assert.equal(opening.date, '2024-03-27');
+  assert.equal(opening.homeAway, 'away');
+  assert.equal(opening.batting[0].name, '안익훈');
+  assert.equal(opening.pitching[0].name, '김영준');
+  assert.equal(opening.pitching[0].innings, '5');
+});
+
 ok('each season file only contains its own season (one lazy file per year, no combined blob)', () => {
   for (const year of KBO_YEARS) {
     const payload = readOpp(`opp-boxscores-${year}.json`);
     for (const g of Object.values(payload.games)) assert.ok(S(g.date).startsWith(String(year)), `${year}: ${g.date}`);
   }
-  const futures = readOpp('opp-boxscores-futures-2026.json');
-  for (const g of Object.values(futures.games)) assert.ok(S(g.date).startsWith('2026'));
+  for (const year of [2024, 2025, 2026]) {
+    const futures = readOpp(`opp-boxscores-futures-${year}.json`);
+    for (const g of Object.values(futures.games)) assert.ok(S(g.date).startsWith(String(year)), `futures ${year}: ${g.date}`);
+  }
   assert.ok(!dataFiles.some(n => /^opp-boxscores-(all|history|kbo)/.test(n)), 'no combined archive file');
 });
 
@@ -234,13 +271,17 @@ const evFuturesNull = { ...rowFuturesNull.body, id: 'futures-20260415OBKT0', typ
 const futures2025Rows = sourceFile('futures_game_records', 2025);
 const rowFutures2025 = futures2025Rows.find(r => r.game_id === '20250314LGOB0');
 const evFutures2025 = { ...rowFutures2025.body, id: 'futures-20250314LGOB0', type: 'futures' };
+const futures2024Rows = sourceFile('futures_game_records', 2024);
+const rowFutures2024 = futures2024Rows.find(r => r.game_id === '20240327OBLG1');
+const evFutures2024 = { ...rowFutures2024.body, id: 'futures-20240327OBLG1', type: 'futures' };
 
 const payloads = {
   'opp-boxscores-2015.json': readOpp('opp-boxscores-2015.json'),
   'opp-boxscores-2019.json': readOpp('opp-boxscores-2019.json'),
   'opp-boxscores-2026.json': readOpp('opp-boxscores-2026.json'),
   'opp-boxscores-futures-2026.json': readOpp('opp-boxscores-futures-2026.json'),
-  'opp-boxscores-futures-2025.json': readOpp('opp-boxscores-futures-2025.json')
+  'opp-boxscores-futures-2025.json': readOpp('opp-boxscores-futures-2025.json'),
+  'opp-boxscores-futures-2024.json': readOpp('opp-boxscores-futures-2024.json')
 };
 
 const asyncChecks = [];
@@ -357,7 +398,7 @@ ok('2019 game and 2026 Futures game render opponent batter/pitcher tables with p
   assert.equal(vm.runInContext("gameBoxscoreStateKey({type:'kbo',kboGameId:'X'})+'|'+gameBoxscoreStateKey({type:'futures',kboGameId:'X'})", ctx), 'X|futures-X');
 });
 
-ok('cancelled, exhibition, unstarted and out-of-range games never show the toggle or fetch; Futures 2025 is included', () => {
+ok('cancelled, exhibition, unstarted and out-of-range games never show the toggle or fetch; Futures 2024~2025 are included', () => {
   const ctx = makeCtx(payloads);
   const cancelled = { ...evFutures, status: 'cancelled', score: null, id: 'futures-20260404OBSM0', kboGameId: '20260404OBSM0' };
   assert.ok(!ctx.detail(cancelled).includes('game-box-toggle'));
@@ -376,15 +417,20 @@ ok('cancelled, exhibition, unstarted and out-of-range games never show the toggl
   assert.ok(out25.includes('aria-pressed="true">두산</button>'));
   assert.ok(out25.includes('aria-pressed="false">LG</button>'));
   assert.deepEqual(ctx.__fetched, ['https://dsbrs.github.io/BEARStat/data/opp-boxscores-futures-2025.json']);
-  const futures2024 = { ...evFutures2025, id: 'futures-20240320OBLG0', kboGameId: '20240320OBLG0', date: '2024-03-20' };
-  assert.ok(!ctx.detail(futures2024).includes('game-box-toggle'), 'Futures scope is 2025~2026');
+  const out24 = ctx.detail(evFutures2024);
+  assert.ok(out24.includes('game-box-toggle'), 'Futures 2024 included');
+  assert.ok(out24.includes('aria-pressed="true">두산</button>'));
+  assert.ok(out24.includes('aria-pressed="false">LG</button>'));
+  assert.deepEqual(ctx.__fetched, ['https://dsbrs.github.io/BEARStat/data/opp-boxscores-futures-2025.json', 'https://dsbrs.github.io/BEARStat/data/opp-boxscores-futures-2024.json']);
+  const futures2023 = { ...evFutures2024, id: 'futures-20230320OBLG0', kboGameId: '20230320OBLG0', date: '2023-03-20' };
+  assert.ok(!ctx.detail(futures2023).includes('game-box-toggle'), 'Futures scope is 2024~2026');
   const noInnings = { ...ev2015, id: 'kbo-20250928LTOB0', kboGameId: '20250928LTOB0', date: '2025-09-28', kbo: { hitters: [[{ name: 'A', teamId: 'OB' }], [{ name: 'B', teamId: 'LT' }]], pitchers: [[{ name: 'C', teamId: 'OB' }], [{ name: 'D', teamId: 'LT', result: '' }]] } };
   assert.ok(!ctx.detail(noInnings).includes('game-box-toggle'), 'incomplete pitching boxscore excluded');
   // In-range year still checks its season archive once, but the skipped game has no row.
-  assert.deepEqual(ctx.__fetched.slice(1), ['https://dsbrs.github.io/BEARStat/data/opp-boxscores-2025.json']);
+  assert.deepEqual(ctx.__fetched.slice(2), ['https://dsbrs.github.io/BEARStat/data/opp-boxscores-2025.json']);
 });
 
 (async () => {
   for (const fn of asyncChecks) await fn();
-  console.log(`opponent boxscore archive tests passed: ${checks} checks (KBO 2001~2026 ${kboTotals.games} games, 2026 Futures 104 games)`);
+  console.log(`opponent boxscore archive tests passed: ${checks} checks (KBO 2001~2026 ${kboTotals.games} games, Futures 2024 96 / 2025 98 / 2026 104 games)`);
 })().catch(e => { console.error(e.stack || e); process.exit(1); });

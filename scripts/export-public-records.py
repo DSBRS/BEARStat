@@ -35,8 +35,12 @@ VOLATILE_KEYS = {'fetchedAt', 'updatedAt', 'generatedAt', 'syncedAt', 'lastSynce
 SHARD_NAME = re.compile(r'^(?:events|kbo_game_records|futures_game_records|kv)-[A-Za-z0-9]+-[0-9a-f]{16}\.json$')
 # Hand-built shards that look like archive shards but never come from Supabase (the manifest
 # does not list them; index.html loads them directly). The stale-shard pruner must leave
-# them alone: the 2025 Futures archive (121 games) is a static file, not a table export.
-STATIC_SHARDS = {'futures_game_records-2025-883d52eee6dca076.json'}
+# them alone: the 2024 and 2025 Futures archives (127 + 121 games) are static files, not a
+# table export.
+STATIC_SHARDS = {
+    'futures_game_records-2024-2a70893bc677d218.json',
+    'futures_game_records-2025-883d52eee6dca076.json',
+}
 SAFE_ID = re.compile(r'[A-Za-z0-9_.:-]+')
 DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
 PAGE = 500
