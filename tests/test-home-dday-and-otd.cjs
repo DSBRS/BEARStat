@@ -1,6 +1,6 @@
 // 홈 상단 ‘2027 개막 D-day · 스프링캠프’ 배너와 ‘오늘의 베어스’(On This Day) 카드.
 // - 2027 개막 D-day 계산(KST): 2026-12-28 → D-82, 2027-03-20 → D-DAY, 2027-03-21 → 숨김
-// - 스프링캠프 사실: 1차 호주 시드니 → 2차 일본 미야자키 · 출국일 미정 · 1월 말 예정 (구체 출국일을 만들지 않는다)
+// - 스프링캠프 사실: 1차 호주 시드니 → 2차 일본 미야자키 · 1차 시드니 1/25~2/15 (확정된 1차 스캠 일정만 쓰고 2차 일정은 만들지 않는다)
 // - 오늘의 베어스: debut_records_data → SPECIAL_RECORDS → BEARS_CLUB_NEWS/YOUNGEST_RECORDS/생일 → 다가오는 이날 fallback
 // - 12-28(오늘)은 정규시즌 기록이 없어 ‘다가오는 오늘의 베어스 · 1월 10일’ fallback과 오늘 생일(정진철)을 함께,
 //   실제 날짜(연도 포함)를 분명히 표시한다.
@@ -108,19 +108,24 @@ ok('KST date key uses Asia/Seoul regardless of UTC instant', () => {
   assert.equal(run(`homeKstDateKey(new Date('2027-03-19T15:00:00Z'))`), '2027-03-20');
 });
 
-ok('spring camp facts are accurate and never invent a departure date', () => {
+ok('spring camp facts show the confirmed 1차 Sydney 1/25~2/15 schedule and never invent a 2차 date', () => {
   const banner = run(`homeDdayBannerHTML('2026-12-28')`);
   assert.ok(banner.includes('1차 호주 시드니 → 2차 일본 미야자키'));
-  assert.ok(banner.includes('출국일 미정 · 1월 말 예정'));
+  assert.ok(banner.includes('1차 시드니 1/25~2/15'));
+  assert.equal(banner.includes('출국일 미정'), false, 'old undecided departure note removed');
+  assert.equal(banner.includes('1월 말 예정'), false, 'old late-January estimate removed');
   assert.ok(banner.includes('올스타전 2027.07.03 (토)'));
   assert.ok(banner.includes('역대 가장 이른 개막'));
-  // No fabricated specific departure date (e.g. 1월 20일 결론, 1월 25일 출국, 2027.01.20).
-  for (const bad of ['1월 20일', '1월 25일', '2027.01.20', '2027-01-20', '2027.01.25', '2027-01-25']) {
-    assert.equal(banner.includes(bad), false, `must not fabricate departure date: ${bad}`);
+  // The confirmed 1차 camp runs 2027-01-25..2027-02-15 (CLUB_EVENTS camp days); no 2차 date is stated.
+  const campDates = Array.from(vm.runInNewContext(extractDecl(html, 'const CLUB_EVENTS=') + '; CLUB_EVENTS').filter(e => e.type === 'camp'), e => e.date);
+  assert.equal(campDates[0], '2027-01-25');
+  assert.equal(campDates[campDates.length - 1], '2027-02-15');
+  for (const bad of ['1월 20일', '2027.01.20', '2027-01-20', '2월 20일', '2027.02.20', '2027-02-20']) {
+    assert.equal(banner.includes(bad), false, `must not fabricate unconfirmed date: ${bad}`);
   }
   const facts = json('HOME_OPENING_FACTS');
   assert.equal(facts.camp, '1차 호주 시드니 → 2차 일본 미야자키');
-  assert.equal(facts.campNote, '출국일 미정 · 1월 말 예정');
+  assert.equal(facts.campNote, '1차 시드니 1/25~2/15');
   assert.equal(facts.allStarDate, '2027-07-03');
   assert.equal(facts.weekday, '토');
 });
