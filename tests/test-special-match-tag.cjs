@@ -198,8 +198,8 @@ ok('사이트 PUSH_CATEGORY_GROUPS와 워커 NOTIFICATION_KEYS·LABELS에 specia
   assert.ok(worker.includes("special:'스페셜 매치'"));
 });
 
-ok('관리자 종류 선택에도 스페셜 매치가 있다', () => {
-  assert.ok(html.includes("['kbo','futures','national','club','special','fan','broadcast','radio','ticket','edu','etc']"));
+ok('관리자 종류 선택에도 스페셜 매치·스프링캠프가 있다', () => {
+  assert.ok(html.includes("['kbo','futures','national','club','special','camp','fan','broadcast','radio','ticket','edu','etc']"));
 });
 
 console.log(`스페셜 매치 태그 적용: ${checks} checks passed`);
