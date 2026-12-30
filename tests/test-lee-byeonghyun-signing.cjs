@@ -134,9 +134,13 @@ ok('발행 피드는 index.html의 생일 명단에서 재생성한 것과 같�
 
 // --- 4. 축하 팝업·상단 배너·계약 일정 없음 ---------------------------------------------
 
-ok('index.html에서 이병현은 생일 명단 한 곳에만 나온다(팝업·배너·계약 일정 없음)', () => {
+ok('index.html에서 이병현은 생일 명단과 PLAYER ARCHIVE(등번호 미정)에만 나온다(팝업·배너·계약 일정 없음)', () => {
   const hits = html.split('이병현').length - 1;
-  assert.equal(hits, 1);
+  const birthdayRow = html.split('\n').find(line => line.startsWith('const BEARS_HARU_BIRTHDAYS=')) || '';
+  const jerseyTpl = (html.match(/<template id="jersey_number_data">([\s\S]*?)<\/template>/) || ['', ''])[1];
+  assert.equal(birthdayRow.split('이병현').length - 1, 1, '생일 명단 1곳');
+  assert.equal(jerseyTpl.split('이병현').length - 1, 1, 'PLAYER ARCHIVE 등번호 미정 1곳');
+  assert.equal(hits, 2, '이병현은 생일 명단과 PLAYER ARCHIVE 외에는 나오지 않는다');
   const clubStart = html.indexOf('const BEARS_CLUB_NEWS=[');
   const clubEnd = html.indexOf('\n];', clubStart);
   assert.ok(clubStart > 0 && clubEnd > clubStart);
