@@ -33,6 +33,10 @@ COLUMNS = {table: idkey + ',date,body' for table, idkey in TABLES.items()}
 PUBLIC_KEYS = ['bears_career_%', 'bears_franchise_%', 'bears_roster%', 'edu_roster_%', 'standings_others%', 'standings_auto_%', 'standings_official_%', 'kbo_situational_%', 'kbo_pinch_hit_%', 'naver_advanced_%', 'futures_sync_%', 'bearstat_player_visibility_v1', 'hidden_auto_events', 'kbo_history_sync', 'bearstat_awards_v1']
 VOLATILE_KEYS = {'fetchedAt', 'updatedAt', 'generatedAt', 'syncedAt', 'lastSyncedAt', 'lastFetchedAt', 'lastCheckedAt', 'checkedAt', 'collectedAt', 'parserVersion'}
 SHARD_NAME = re.compile(r'^(?:events|kbo_game_records|futures_game_records|kv)-[A-Za-z0-9]+-[0-9a-f]{16}\.json$')
+# Hand-built shards that look like archive shards but never come from Supabase (the manifest
+# does not list them; index.html loads them directly). The stale-shard pruner must leave
+# them alone: the 2025 Futures archive (121 games) is a static file, not a table export.
+STATIC_SHARDS = {'futures_game_records-2025-883d52eee6dca076.json'}
 SAFE_ID = re.compile(r'[A-Za-z0-9_.:-]+')
 DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
 PAGE = 500
@@ -317,7 +321,7 @@ def prune_stale(root, keep):
     """Remove shards this exporter wrote earlier that the new manifest no longer lists."""
     removed, freed = [], 0
     for path in sorted(root.iterdir()):
-        if path.is_file() and SHARD_NAME.fullmatch(path.name) and path.name not in keep:
+        if path.is_file() and SHARD_NAME.fullmatch(path.name) and path.name not in keep and path.name not in STATIC_SHARDS:
             freed += path.stat().st_size
             path.unlink()
             removed.append(path.name)
