@@ -38,7 +38,7 @@ class NotificationExportTests(unittest.TestCase):
   html=ROOT.joinpath('index.html').read_text()
   source=module.array_literal(html,'CLUB_EVENTS')
   expected={e['id']:e for e in source if e.get('time')}
-  actual={e['id']:e for e in module.notification_events(html)['events'] if e['type'] in ('club','special','fan','ticket','broadcast','radio','etc')}
+  actual={e['id']:e for e in module.notification_events(html)['events'] if e['type'] in ('club','special','camp','fan','ticket','broadcast','radio','etc')}
   self.assertTrue(expected)
   self.assertEqual(actual,expected)
   bears={e['date']:e for e in source}

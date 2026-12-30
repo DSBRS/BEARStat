@@ -116,8 +116,8 @@ ok('spring camp facts show the confirmed 1차 Sydney 1/25~2/15 schedule and neve
   assert.equal(banner.includes('1월 말 예정'), false, 'old late-January estimate removed');
   assert.ok(banner.includes('올스타전 2027.07.03 (토)'));
   assert.ok(banner.includes('역대 가장 이른 개막'));
-  // The confirmed 1차 camp runs 2027-01-25..2027-02-15 (CLUB_EVENTS camp days); no 2차 date is stated.
-  const campDates = Array.from(vm.runInNewContext(extractDecl(html, 'const CLUB_EVENTS=') + '; CLUB_EVENTS').filter(e => e.type === 'camp'), e => e.date);
+  // The confirmed 1차 camp runs 2027-01-25..2027-02-15 (CLUB_EVENTS camp days); 2차 Miyazaki games are separate entries.
+  const campDates = Array.from(vm.runInNewContext(extractDecl(html, 'const CLUB_EVENTS=') + '; CLUB_EVENTS').filter(e => e.type === 'camp' && e.campStage !== 'miyazaki'), e => e.date);
   assert.equal(campDates[0], '2027-01-25');
   assert.equal(campDates[campDates.length - 1], '2027-02-15');
   for (const bad of ['1월 20일', '2027.01.20', '2027-01-20', '2월 20일', '2027.02.20', '2027-02-20']) {

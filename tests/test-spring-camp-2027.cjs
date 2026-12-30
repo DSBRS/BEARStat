@@ -28,7 +28,8 @@ ok('index.html keeps first-line comment and LF endings', () => {
 // --- 1. CLUB_EVENTS: 22 camp days ------------------------------------------------------
 const clubSource = html.slice(html.indexOf('const CLUB_EVENTS=['), html.indexOf('const NATIONAL_TEAM_GAMES='));
 const club = vm.runInNewContext(clubSource.replace(/^const CLUB_EVENTS=/, '').trim().replace(/;$/, ''));
-const camp = club.filter(e => e.type === 'camp');
+// 2차 미야자키 구춘대회 games (campStage:'miyazaki') are verified in test-miyazaki-guchun-2027.cjs.
+const camp = club.filter(e => e.type === 'camp' && e.campStage !== 'miyazaki');
 
 ok('CLUB_EVENTS has exactly 22 camp events, one per day 2027-01-25..2027-02-15', () => {
   assert.equal(camp.length, 22, 'camp event count');
@@ -165,11 +166,11 @@ ok('list card: 스프링캠프 tag, no invented start time, description collapse
   openIds.clear();
 });
 
-// --- 4. Push feed: camp has no start time, so it never becomes a push reminder -------
-ok('notification-events.json carries no camp reminders', () => {
+// --- 4. Push feed: Sydney camp has no start time, so it never becomes a push reminder --
+ok('notification-events.json carries no Sydney camp reminders (only the timed Miyazaki games)', () => {
   const feed = JSON.parse(fs.readFileSync(path.join(root, 'data', 'notification-events.json'), 'utf8'));
-  assert.equal(feed.events.filter(e => e.type === 'camp').length, 0);
-  assert.ok(!feed.events.some(e => String(e.id).startsWith('club-springcamp-')), 'no camp push events');
+  assert.deepEqual(feed.events.filter(e => e.type === 'camp').map(e => e.date), ['2027-02-20', '2027-02-24', '2027-02-26']);
+  assert.ok(!feed.events.some(e => String(e.id).startsWith('club-springcamp-')), 'no Sydney camp push events');
 });
 
 // --- 5. Asset: camp.png is a 192x192 RGBA bear with only the outer white removed -----
