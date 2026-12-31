@@ -137,31 +137,37 @@ ok('futures base PNGs are transparent and outlined PNGs keep a thin 7-8px silhou
 
 const fgame = (extra) => ({ type: 'futures', date: '2026-05-16', opp: 'NC', homeAway: 'home', stage: '', ...extra });
 
-// 4. Futures games draw the outlined baby mascot (red home / navy away) instead of the F letter.
-ok('futures home/away games draw the baby mascot with red/navy outline instead of the F letter', () => {
+// 4. Futures games draw the clean baby mascot with a corner H/A badge instead of the F letter.
+ok('futures home/away games draw the clean baby mascot with a corner H/A badge instead of the F letter', () => {
   const home = ctx.calendarMarks([fgame({ opp: 'NC', homeAway: 'home' })]);
-  assert.ok(home.includes('cal-mark mascot-badge home'), 'home badge class');
+  assert.ok(home.includes('cal-mark mascot-badge club-side home'), 'home badge class with corner H badge');
   assert.ok(home.includes('data-mascot-league="futures"'), 'futures league marker');
-  assert.ok(home.includes('<img class="mascot-img" src="./assets/team-mascots/futures/nc-home.png"'), 'red home outline baby PNG');
+  assert.ok(home.includes('<img class="mascot-img" src="./assets/team-mascots/futures/nc.png"'), 'clean home baby PNG (no outline)');
+  assert.ok(!/-home\.png|-away\.png/.test(home), 'no outlined variant on the baby mascot');
   assert.ok(home.includes('data-mascot="NC 다이노스"'));
   assert.ok(home.includes('title="퓨처스리그 홈 · NC 다이노스"'));
   assert.ok(!home.includes('calendar-letter-mark'), 'no F letter for matched futures game');
 
   const away = ctx.calendarMarks([fgame({ opp: '고양', homeAway: 'away' })]);
-  assert.ok(away.includes('cal-mark mascot-badge away'), 'away badge class');
-  assert.ok(away.includes('src="./assets/team-mascots/futures/kiwoom-away.png"'), 'navy away outline baby PNG');
+  assert.ok(away.includes('cal-mark mascot-badge club-side away'), 'away badge class with corner A badge');
+  assert.ok(away.includes('src="./assets/team-mascots/futures/kiwoom.png"'), 'clean away baby PNG (no outline)');
   assert.ok(away.includes('title="퓨처스리그 원정 · 고양 히어로즈"'));
 
   const neutral = ctx.calendarMarks([fgame({ opp: '울산 웨일즈', homeAway: '' })]);
   assert.ok(neutral.includes('mascot-badge neutral'));
-  assert.ok(neutral.includes('src="./assets/team-mascots/futures/ulsan.png"'), 'no outline when home/away is unknown');
+  assert.ok(neutral.includes('src="./assets/team-mascots/futures/ulsan.png"'), 'base PNG without badge when home/away is unknown');
+  assert.ok(!neutral.includes('club-side'), 'no H/A badge when home/away is unknown');
   assert.ok(neutral.includes('title="퓨처스리그 경기 · 울산 웨일즈"'));
 
   for (const [opp, slug, label] of [['상무', 'sangmu', '상무 피닉스'], ['상무 피닉스', 'sangmu', '상무 피닉스'], ['KT', 'kt', 'KT 위즈'], ['LG', 'lg', 'LG 트윈스'], ['NC 다이노스 C팀', 'nc', 'NC 다이노스']]) {
     const m = ctx.calendarMarks([fgame({ opp, homeAway: 'home' })]);
-    assert.ok(m.includes(`src="./assets/team-mascots/futures/${slug}-home.png"`), opp + ' baby PNG');
+    assert.ok(m.includes(`src="./assets/team-mascots/futures/${slug}.png"`), opp + ' clean baby PNG');
+    assert.ok(m.includes('club-side home'), opp + ' corner H badge');
     assert.ok(m.includes(`data-mascot="${label}"`), opp + ' label');
   }
+  // Known club slugs always render the clean PNG; an unknown slug falls back to the outlined PNG.
+  assert.ok(vm.runInContext('futuresMascotImg("kt","home")', ctx).includes('src="./assets/team-mascots/futures/kt.png"'), 'known futures club renders clean PNG');
+  assert.ok(vm.runInContext('futuresMascotImg("legacy","away")', ctx).includes('src="./assets/team-mascots/futures/legacy-away.png"'), 'missing clean PNG falls back to outlined PNG');
 });
 
 // 5. Unknown futures fall back to the baseball baby bear; cancelled futures and other event types keep their marks.
@@ -171,30 +177,32 @@ ok('unknown futures use the baby bear fallback; cancelled, edu, postseason and K
   assert.ok(unknown.includes('src="./assets/futures-bear/futures-home.png"'), 'fallback uses the baseball baby bear');
   assert.ok(unknown.includes('data-mascot="퓨처스리그 아기곰"') && unknown.includes('title="퓨처스리그 홈 · 아기곰"'));
   assert.ok(!unknown.includes('calendar-letter-mark'), 'no F letter for the futures fallback bear');
+  assert.ok(!unknown.includes('club-side'), 'the fallback bear is not a club mascot, so no H/A corner badge');
   const cancelled = ctx.calendarMarks([fgame({ opp: 'NC', status: 'cancelled', cancelReason: '우천' })]);
   assert.ok(cancelled.includes('cancellation') && !cancelled.includes('mascot-badge'), 'cancelled keeps cancellation icon');
   assert.ok(cancelled.includes('data-icon="☂"'));
   const edu = ctx.calendarMarks([{ type: 'edu', date: '2026-05-16', opp: 'NC', homeAway: 'home', stage: '' }]);
   assert.ok(edu.includes('edu-mascot-badge') && edu.includes('src="./assets/edu-mascot/study-home.png"') && !edu.includes('calendar-letter-mark'), 'edu shows the studying bear instead of M');
   const kbo = ctx.calendarMarks([{ type: 'kbo', date: '2026-05-16', opp: 'NC', homeAway: 'home', stage: '' }]);
-  assert.ok(kbo.includes('src="./assets/team-mascots/nc-home.png"') && kbo.includes('data-mascot-league="kbo"'), 'KBO still uses the 1군 mascot');
+  assert.ok(kbo.includes('src="./assets/team-mascots/nc.png"') && kbo.includes('data-mascot-league="kbo"'), 'KBO still uses the clean 1군 mascot');
   for (const [stage, symbol] of [['와일드카드', 'WC'], ['준플레이오프', '준PO'], ['플레이오프', 'PO'], ['한국시리즈', 'KS']]) {
     const post = ctx.calendarMarks([{ type: 'kbo', date: '2026-05-16', opp: 'NC', homeAway: 'home', stage }]);
     assert.ok(post.includes('mascot-badge postseason-mascot-badge home') && post.includes(`data-postseason="${symbol}"`), stage + ' shows the postseason bear ' + symbol);
     assert.ok(!post.includes('calendar-letter-mark'), stage + ' letter replaced by the bear');
   }
   const national = ctx.calendarMarks([{ type: 'national', date: '2026-05-16' }, fgame({ opp: 'LG', homeAway: 'home' })]);
-  assert.ok(national.includes('cal-mark national-flag') && national.includes('futures/lg-home.png'), 'national flag and futures mascot coexist');
+  assert.ok(national.includes('cal-mark national-flag') && national.includes('futures/lg.png'), 'national flag and futures mascot coexist');
 });
 
 // 6. Two futures games on one day keep two separate baby mascots; 3 marks keep spacing classes.
 ok('two futures opponents on one day keep two separate baby badges and birthday icon coexists', () => {
   const marks = ctx.calendarMarks([fgame({ opp: '울산', homeAway: 'home' }), fgame({ opp: '상무', homeAway: 'home' })]);
-  assert.ok(marks.includes('futures/ulsan-home.png') && marks.includes('futures/sangmu-home.png'));
+  assert.ok(marks.includes('futures/ulsan.png') && marks.includes('futures/sangmu.png'));
   assert.equal((marks.match(/data-mascot-league="futures"/g) || []).length, 2);
+  assert.equal((marks.match(/club-side home/g) || []).length, 2, 'both baby mascots keep their own corner H badge');
   const three = ctx.calendarMarks([{ type: 'kbo', date: '2026-05-16', opp: 'LG', homeAway: 'home', stage: '' }, fgame({ opp: 'NC', homeAway: 'home' }), { type: 'birthday', date: '2026-05-16' }]);
   assert.equal((three.match(/class="cal-mark /g) || []).length, 3, 'three marks in the cell');
-  assert.ok(three.includes('mascot-badge home') && three.includes('futures/nc-home.png') && three.includes('cal-mark birthday-ball'));
+  assert.ok(three.includes('mascot-badge club-side home') && three.includes('futures/nc.png') && three.includes('cal-mark birthday-ball'));
 });
 
 // 7. Legend lists the 11 Futures baby mascots without changing the 9 KBO legend items.

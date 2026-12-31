@@ -174,7 +174,7 @@ ok('unmatched or past Futures opponents draw the Futures baby bear instead of th
     }
   }
   const matched = ctx.calendarMarks([{ type: 'futures', date: '2026-05-16', opp: 'NC', homeAway: 'home', stage: '' }]);
-  assert.ok(matched.includes('src="./assets/team-mascots/futures/nc-home.png"') && !matched.includes('futures-bear/'), 'matched club keeps its own baby mascot');
+  assert.ok(matched.includes('src="./assets/team-mascots/futures/nc.png"') && matched.includes('club-side home') && !matched.includes('futures-bear/'), 'matched club keeps its own clean baby mascot with a corner H badge');
   const cancelled = ctx.calendarMarks([{ type: 'futures', date: '2026-05-16', opp: '경찰청', homeAway: 'home', stage: '', status: 'cancelled', cancelReason: '우천' }]);
   assert.ok(cancelled.includes('cancellation-badge') && !cancelled.includes('futures-bear/'), 'cancelled futures keeps the cancellation bear');
 });

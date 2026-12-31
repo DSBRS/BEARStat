@@ -222,6 +222,7 @@ ok('opening badge styling uses theme CSS variables', () => {
   const style = html.slice(html.indexOf('<style id="bearstat-opening-day-mark">'), html.indexOf('</style>', html.indexOf('<style id="bearstat-opening-day-mark">')));
   assert.ok(style.includes('.opening-badge{') && style.includes('.d .cal-opening-mark{'));
   assert.ok(style.includes('var(--acc)') && style.includes('var(--card)'), 'uses theme variables');
+  assert.ok(style.includes('.d.has-opening .cal-marks{bottom:3px}'), 'opening cell lowers the mascot row 1px so the corner H/A badge clears the 개막전 pill');
   assert.ok(style.includes('prefers-color-scheme:dark') && style.includes(':root[data-theme="dark"]'), 'has dark-mode rules');
 });
 
