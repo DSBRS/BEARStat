@@ -1432,6 +1432,74 @@ html.fa-modal-open{overflow:hidden}
 .game-box-toggle.seg-toggle button{min-width:64px}
 @media(min-width:1024px){.game-box-toggle.seg-toggle{margin:16px 0 0}}
 </style>
+<style id="bearstat-bears-tv-calendar">
+/* 베어스티비 달력 모드: [ 경기 일정 | 베어스티비 ] 세그먼트 토글과 유튜브 업로드 아카이브 달력. 라이트·다크 모두 공용 변수로 맞춘다. */
+.btv-mode-bar{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.btv-mode-bar .btv-mode-toggle{margin:0}
+.btv-mode-bar+.calendar-header-row{margin-top:0}
+.btv-search{position:relative;display:block;max-width:520px;margin:0 0 10px}
+.btv-search input{display:block;box-sizing:border-box;width:100%;height:42px;margin:0;padding:10px 38px 10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;line-height:20px;-webkit-appearance:none;appearance:none}
+.btv-search input::placeholder{color:var(--sub);font-weight:500}
+.btv-search input:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 2px color-mix(in srgb,var(--navy) 22%,transparent)}
+.btv-search input::-webkit-search-cancel-button,.btv-search input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.btv-search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--chip);color:var(--sub);font-family:inherit;font-size:16px;font-weight:700;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.btv-search input:placeholder-shown+.btv-search-clear{display:none}
+.btv-chips{display:flex;align-items:center;gap:6px;margin:0 0 10px;padding:1px 1px 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.btv-chips::-webkit-scrollbar{display:none}
+.btv-chip{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;height:36px;margin:0;padding:4px 12px 4px 6px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--sub);font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.2px;line-height:1;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.btv-chip:not(:has(.btv-cat-ico)){padding-left:13px}
+.btv-chip.on{background:var(--navy);border-color:var(--navy);color:var(--bg)}
+.btv-chip:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+.btv-cat-ico{display:block;flex:0 0 auto;width:24px;height:24px;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.btv-chip .btv-cat-ico{background:#fff;border-radius:50%;padding:1px;box-sizing:border-box}
+.btv-cal{padding-top:12px}
+.btv-cal .btv-summary{margin:0 0 8px;text-align:center;font-size:12px;font-weight:700;letter-spacing:-.1px;line-height:1.4;color:var(--sub)}
+.btv-cal .btv-summary b{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+.btv-cal .d.sel{background:var(--chip);color:var(--navy)}
+.btv-cal .ib[disabled],.btv-cal .d[disabled]{opacity:.35;cursor:default}
+.btv-cal .btv-cell{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:2px 1px 3px;line-height:18px;box-sizing:border-box}
+.btv-cell-top{display:flex;align-items:center;justify-content:space-between;gap:2px;height:18px;padding:0 3px;box-sizing:border-box}
+.btv-date{font-size:13.5px;font-weight:inherit;line-height:18px;font-variant-numeric:tabular-nums}
+.btv-day-total{display:inline-flex;align-items:center;justify-content:center;min-width:14px;height:14px;padding:0 3.5px;border-radius:999px;background:var(--navy);color:var(--bg);font-family:inherit;font-size:8.5px;font-weight:800;line-height:1;letter-spacing:-.1px;font-variant-numeric:tabular-nums;pointer-events:none;box-sizing:border-box}
+.btv-cal .d.sel .btv-day-total{background:var(--acc);color:#fff}
+.btv-day-icos{display:flex;align-items:center;justify-content:center;gap:1px;height:24px;margin-top:1px;pointer-events:none}
+.btv-day-icos .btv-cat-ico{width:20px;height:20px}
+@media(max-width:1023px){.btv-day-icos .btv-cat-ico:nth-child(3){display:none}}
+@media(min-width:1024px){.btv-cal .btv-cell{padding-top:3px}.btv-date{font-size:14px}.btv-day-icos{height:26px}.btv-day-icos .btv-cat-ico{width:24px;height:24px}}
+.btv-state{display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 10px 34px;text-align:center;color:var(--sub);font-size:13px;line-height:1.6}
+.btv-state b{font-size:15px;font-weight:800;letter-spacing:-.2px;color:var(--ink)}
+.btv-state .btn{width:auto;margin-top:8px;padding:10px 18px;border-radius:999px;font-size:13px}
+.btv-day-card{padding:14px 16px 6px;margin-top:10px}
+.btv-day-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.btv-day-head b{min-width:0;font-size:15px;font-weight:800;letter-spacing:-.3px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+.btv-dow{font-weight:700;color:var(--sub)}
+.btv-dow.sun{color:var(--acc)}
+.btv-day-count{flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.btv-videos{display:flex;flex-direction:column}
+.btv-video{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.btv-videos .btv-video:first-child{border-top:0}
+.btv-video:focus-visible{outline:2px solid var(--navy);outline-offset:2px;border-radius:10px}
+.btv-thumb{position:relative;flex:0 0 118px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--chip)}
+.btv-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.btv-thumb.is-broken::after{content:'BEARS TV';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:10px;font-weight:800;letter-spacing:.04em}
+.btv-info{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.btv-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.btv-cat{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:2px 9px 2px 3px;border-radius:999px;background:var(--chip);color:var(--navy);font-size:11px;font-weight:800;letter-spacing:-.2px;line-height:1.3;white-space:nowrap}
+.btv-cat .btv-cat-ico{width:18px;height:18px;background:#fff;border-radius:50%;padding:1px;box-sizing:border-box}
+.btv-title{font-size:13.5px;font-weight:700;line-height:1.45;letter-spacing:-.2px;color:var(--ink);overflow-wrap:anywhere;word-break:keep-all}
+@media(hover:hover){.btv-video:hover .btv-title{text-decoration:underline;text-decoration-color:var(--divider);text-underline-offset:3px}}
+.btv-time{font-size:11.5px;font-weight:600;color:var(--sub);line-height:1.3;font-variant-numeric:tabular-nums}
+.btv-empty{padding:26px 8px 28px;text-align:center;color:var(--sub);font-size:13px;line-height:1.6}
+.btv-empty b{display:block;margin-bottom:4px;font-size:14.5px;font-weight:800;letter-spacing:-.2px;color:var(--ink)}
+.btv-more{margin:4px 0 8px}
+@media(max-width:360px){.btv-thumb{flex-basis:102px}.btv-video{gap:9px}}
+@media(min-width:1024px){
+  .btv-thumb{flex-basis:150px}
+  .btv-title{font-size:14.5px}
+  .btv-day-head b{font-size:16px}
+  .desktop-home-grid:has(.btv-cal){grid-template-columns:minmax(0,1fr)}
+}
+</style>
 </head>
 
 <body>
@@ -1859,7 +1927,7 @@ html.fa-modal-open{overflow:hidden}
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='645914de5a82';
+const BEARSTAT_BUILD_VERSION='b89f739bf5cb';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -4899,6 +4967,209 @@ function calendar(){
   }
   return `<div class="card">${calhead}<div class="grid">${'일월화수목금토'.split('').map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div></div>`;
 }
+/* ===== 베어스티비 달력 모드: 홈 달력을 [ 경기 일정 | 베어스티비 ]로 전환한다. 기본값은 경기 일정이며 기존 달력·목록 동작은 그대로 둔다. ===== */
+const BEARS_TV_BASE='./data/bears-tv/',BEARS_TV_MIN_MONTH='2014-08';
+/* 9개 분류: [코드, 칩 라벨, 카드 라벨] — icons는 assets/bears-tv-icons/{코드}.png */
+const BEARS_TV_CATS=[['fancam','잠실직캠','잠실직캠'],['aftergame','애프터게임','애프터게임'],['hustle','허슬플레이','허슬플레이 시상식'],['doreon','두런두런','두런두런'],['highlight','하이라이트','경기 하이라이트'],['pitch','시구','시구'],['live','라이브','라이브'],['shorts','숏츠','숏츠'],['other','기타','기타']];
+const BEARS_TV_CAT_ORDER=BEARS_TV_CATS.map(c=>c[0]),BEARS_TV_CAT={};BEARS_TV_CATS.forEach(([key,chip,name])=>{BEARS_TV_CAT[key]={key,chip,name,icon:`./assets/bears-tv-icons/${key}.png`}});
+let bearsTvMode=false,bearsTvIndex=null,bearsTvIndexLoading=false,bearsTvIndexError=false,bearsTvView=null,bearsTvSel='',bearsTvQuery='',bearsTvSearchLimit=30,bearsTvCat='all';
+const bearsTvYearCache=new Map(),bearsTvDayCache=new Map(),bearsTvYearPending=new Set(),bearsTvYearErrors=new Set();
+function bearsTvMonths(){return bearsTvIndex&&bearsTvIndex.months?Object.keys(bearsTvIndex.months).sort():[]}
+function bearsTvLatestMonth(){const ms=bearsTvMonths();return ms.length?ms[ms.length-1]:TS.slice(0,7)}
+function bearsTvMinDate(){return new Date(+BEARS_TV_MIN_MONTH.slice(0,4),+BEARS_TV_MIN_MONTH.slice(5,7)-1,1)}
+function bearsTvMaxDate(){const parts=bearsTvLatestMonth().split('-');return new Date(+parts[0],+parts[1]-1,1)}
+function bearsTvClampMonth(d){const min=bearsTvMinDate(),max=bearsTvMaxDate(),v=new Date(d.getFullYear(),d.getMonth(),1);return v<min?min:v>max?max:v}
+function bearsTvMonthKey(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}`}
+function bearsTvCatInfo(key){return BEARS_TV_CAT[key]||BEARS_TV_CAT.other}
+function bearsTvCatIconHTML(key,cls=''){const c=bearsTvCatInfo(key);return `<img class="btv-cat-ico${cls?' '+cls:''}" src="${c.icon}" alt="" aria-hidden="true" draggable="false">`}
+function bearsTvRowsFor(rows){return bearsTvCat==='all'?rows:rows.filter(r=>r[4]===bearsTvCat)}
+function bearsTvDayMap(year){
+  if(!bearsTvDayCache.has(year)){
+    const map=new Map();
+    for(const row of (bearsTvYearCache.get(year)||[])){const ds=row[1];if(!map.has(ds))map.set(ds,[]);map.get(ds).push(row)}
+    bearsTvDayCache.set(year,map);
+  }
+  return bearsTvDayCache.get(year);
+}
+function bearsTvEnsureYear(year){
+  if(bearsTvYearCache.has(year))return true;
+  /* 아카이브가 시작되기 전 연도(2014 등 index.years에 없는 해)는 파일이 없으니 요청 없이 빈 달력으로 둔다. */
+  if(bearsTvIndex&&bearsTvIndex.years&&!Object.hasOwn(bearsTvIndex.years,String(year))){bearsTvYearCache.set(year,[]);bearsTvDayCache.delete(year);return true}
+  if(bearsTvYearPending.has(year)||bearsTvYearErrors.has(year))return false;
+  bearsTvYearPending.add(year);
+  fetch(BEARS_TV_BASE+year+'.json',{cache:'no-store'}).then(res=>{if(!res.ok)throw new Error('HTTP '+res.status);return res.json()}).then(rows=>{
+    bearsTvYearCache.set(year,Array.isArray(rows)?rows:[]);bearsTvDayCache.delete(year);
+  }).catch(()=>{
+    /* 아카이브가 시작되기 전 연도(2014 등 index.years에 없는 해)는 오류가 아니라 빈 달력으로 보여 준다. */
+    if(bearsTvIndex&&bearsTvIndex.years&&!Object.hasOwn(bearsTvIndex.years,String(year))){bearsTvYearCache.set(year,[]);bearsTvDayCache.delete(year)}else bearsTvYearErrors.add(year);
+  }).finally(()=>{
+    bearsTvYearPending.delete(year);
+    if(bearsTvMode&&bearsTvView&&bearsTvView.getFullYear()===year){bearsTvEnsureSelected();route2()}
+  });
+  return false;
+}
+function bearsTvLoadIndex(){
+  if(bearsTvIndex||bearsTvIndexLoading)return;
+  bearsTvIndexLoading=true;bearsTvIndexError=false;
+  fetch(BEARS_TV_BASE+'index.json',{cache:'no-store'}).then(res=>{if(!res.ok)throw new Error('HTTP '+res.status);return res.json()}).then(data=>{
+    if(!data||typeof data.total!=='number'||!data.months||!data.years)throw new Error('bad index');
+    bearsTvIndex=data;bearsTvIndexLoading=false;bearsTvIndexError=false;
+    if(bearsTvMode){bearsTvView=bearsTvClampMonth(bearsTvView||new Date(TODAY.getFullYear(),TODAY.getMonth(),1));bearsTvAutoSelect();route2()}
+  }).catch(()=>{bearsTvIndexLoading=false;bearsTvIndexError=true;if(bearsTvMode)route2()});
+}
+function bearsTvAutoSelect(){
+  bearsTvSel='';
+  if(!bearsTvView||!bearsTvIndex)return;
+  const y=bearsTvView.getFullYear();
+  if(!bearsTvEnsureYear(y))return;
+  const prefix=`${y}-${pad(bearsTvView.getMonth()+1)}-`,dayMap=bearsTvDayMap(y);
+  let latest='';
+  for(const [ds,rows] of dayMap)if(ds.startsWith(prefix)&&ds>latest&&bearsTvRowsFor(rows).length)latest=ds;
+  bearsTvSel=latest;
+}
+function bearsTvEnsureSelected(){
+  if(!bearsTvView||!bearsTvIndex)return;
+  const y=bearsTvView.getFullYear(),monthKey=bearsTvMonthKey(bearsTvView);
+  if(bearsTvSel&&bearsTvSel.slice(0,7)===monthKey&&bearsTvYearCache.has(y)&&bearsTvRowsFor(bearsTvDayMap(y).get(bearsTvSel)||[]).length)return;
+  bearsTvAutoSelect();
+}
+function bearsTvSetMode(on){
+  if(bearsTvMode===on)return;
+  bearsTvMode=on;bearsTvQuery='';bearsTvCat='all';
+  if(on){
+    if(!bearsTvView)bearsTvView=bearsTvIndex?bearsTvClampMonth(new Date(TODAY.getFullYear(),TODAY.getMonth(),1)):new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
+    if(!bearsTvIndex)bearsTvLoadIndex();else{bearsTvView=bearsTvClampMonth(bearsTvView);bearsTvEnsureSelected()}
+  }
+}
+function bearsTvSelectDate(ds){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))return;
+  const monthKey=ds.slice(0,7);
+  if(monthKey<BEARS_TV_MIN_MONTH||monthKey>bearsTvLatestMonth())return;
+  bearsTvSel=ds;bearsTvQuery='';
+  const d=new Date(ds+'T00:00:00');bearsTvView=new Date(d.getFullYear(),d.getMonth(),1);
+  bearsTvEnsureYear(bearsTvView.getFullYear());route2();
+}
+function bearsTvMoveMonth(step){
+  if(!bearsTvView)return;
+  if(step===0)bearsTvView=bearsTvClampMonth(new Date(TODAY.getFullYear(),TODAY.getMonth(),1));
+  else bearsTvView=bearsTvClampMonth(new Date(bearsTvView.getFullYear(),bearsTvView.getMonth()+step,1));
+  bearsTvQuery='';bearsTvAutoSelect();route2();
+}
+function bearsTvJump(y,m){
+  if(!bearsTvIndex)return;
+  let key=`${y}-${pad(m)}`;const min=BEARS_TV_MIN_MONTH,max=bearsTvLatestMonth();
+  if(key<min)key=min;if(key>max)key=max;
+  bearsTvView=new Date(+key.slice(0,4),+key.slice(5,7)-1,1);
+  bearsTvQuery='';bearsTvAutoSelect();route2();
+}
+function bearsTvModeToggleHTML(){
+  const item=(key,label,on)=>`<button type="button" data-btv-mode="${key}" class="${on?'on':''}" aria-pressed="${on?'true':'false'}">${label}</button>`;
+  return `<div class="btv-mode-bar"><div class="seg-toggle btv-mode-toggle" role="group" aria-label="달력 모드">${item('sched','경기 일정',!bearsTvMode)}${item('tv','베어스티비',bearsTvMode)}</div></div>`;
+}
+function bearsTvCatChipsHTML(){
+  const counts=bearsTvIndex&&bearsTvIndex.categories||{},chip=(key,label,withIcon)=>`<button type="button" class="btv-chip${bearsTvCat===key?' on':''}" data-btv-cat="${key}" aria-pressed="${bearsTvCat===key?'true':'false'}" title="${esc(label)} ${(counts[key]||0).toLocaleString('ko-KR')}개">${withIcon?bearsTvCatIconHTML(key):''}<span>${label}</span></button>`;
+  return `<div class="btv-chips" role="group" aria-label="베어스티비 영상 분류">${chip('all','전체',false)}${BEARS_TV_CATS.map(([key,label])=>chip(key,label,true)).join('')}</div>`;
+}
+function bearsTvSearchBoxHTML(){
+  const year=bearsTvView?bearsTvView.getFullYear():TODAY.getFullYear();
+  return `<div class="btv-search"><input id="btv_search_query" type="search" placeholder="${year}년 영상 제목 검색" value="${esc(bearsTvQuery)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="베어스티비 영상 제목 검색"><button type="button" class="btv-search-clear" data-btv-search-clear aria-label="검색어 지우기">×</button></div>`;
+}
+function bearsTvVideoHTML(row){
+  const id=row[0],date=row[1],time=row[2],title=row[3],cat=bearsTvCatInfo(row[4]);
+  return `<a class="btv-video" href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener"><span class="btv-thumb"><img src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg" alt="" loading="lazy" decoding="async" data-btv-thumb="${esc(id)}"></span><span class="btv-info"><span class="btv-title">${esc(title)}</span><span class="btv-meta"><span class="btv-time">${esc(date)} ${esc(time)}</span><span class="btv-cat">${bearsTvCatIconHTML(cat.key)}<span>${esc(cat.name)}</span></span></span></span></a>`;
+}
+function bearsTvDayResultsHTML(){
+  const y=bearsTvView.getFullYear(),m=bearsTvView.getMonth(),catInfo=bearsTvCat==='all'?null:bearsTvCatInfo(bearsTvCat);
+  if(!bearsTvYearCache.has(y))return '';
+  if(!bearsTvSel)return catInfo?`<div class="card btv-day-card"><div class="btv-empty"><b>${m+1}월에는 ${catInfo.chip} 영상이 없어요.</b>다른 분류를 고르거나 다른 달을 선택해 보세요.</div></div>`:`<div class="card btv-day-card"><div class="btv-empty"><b>${m+1}월에는 업로드된 영상이 없어요.</b>다른 달을 선택하거나 아이콘이 있는 날짜를 눌러 보세요.</div></div>`;
+  const d=new Date(bearsTvSel+'T00:00:00'),dow=d.getDay(),weekday='일월화수목금토'[dow],vids=bearsTvRowsFor(bearsTvDayMap(y).get(bearsTvSel)||[]);
+  const head=`<div class="btv-day-head"><b>${d.getMonth()+1}월 ${d.getDate()}일 <span class="btv-dow${dow===0?' sun':''}">(${weekday})</span></b><span class="btv-day-count">${catInfo?`${esc(catInfo.chip)} ${vids.length}개`:`업로드 ${vids.length}개`}</span></div>`;
+  if(!vids.length)return `<div class="card btv-day-card">${head}<div class="btv-empty"><b>${catInfo?`이 날은 ${esc(catInfo.chip)} 영상이 없어요.`:'이 날은 업로드된 영상이 없어요.'}</b>${catInfo?'다른 날짜를 누르거나 ‘전체’를 선택해 보세요.':'아이콘이 표시된 날짜를 눌러 보세요.'}</div></div>`;
+  return `<div class="card btv-day-card">${head}<div class="btv-videos">${vids.map(bearsTvVideoHTML).join('')}</div></div>`;
+}
+function bearsTvSearchResultsHTML(q){
+  const year=bearsTvView.getFullYear();
+  if(!bearsTvYearCache.has(year)){bearsTvEnsureYear(year);return ''}
+  const terms=q.toLowerCase().split(/\s+/).filter(Boolean),matches=[];
+  for(const row of bearsTvRowsFor(bearsTvYearCache.get(year))){const title=String(row[3]).toLowerCase();if(terms.every(t=>title.includes(t)))matches.push(row)}
+  const total=matches.length,shown=matches.slice(0,bearsTvSearchLimit),catInfo=bearsTvCat==='all'?null:bearsTvCatInfo(bearsTvCat);
+  const head=`<div class="btv-day-head"><b>‘${esc(bearsTvQuery.trim())}’ 검색 결과</b><span class="btv-day-count">${catInfo?esc(catInfo.chip)+' · ':''}${year}년 · ${total}개</span></div>`;
+  if(!total)return `<div class="card btv-day-card">${head}<div class="btv-empty"><b>${year}년에는 일치하는 영상이 없어요.</b>다른 검색어를 입력하거나 다른 연도를 골라 보세요.</div></div>`;
+  const more=total>shown?`<button type="button" class="btn g btv-more" data-btv-more>더 보기 (${shown} / ${total})</button>`:'';
+  return `<div class="card btv-day-card">${head}<div class="btv-videos">${shown.map(bearsTvVideoHTML).join('')}</div>${more}</div>`;
+}
+function bearsTvResultsHTML(){
+  if(!bearsTvIndex||!bearsTvView)return '';
+  const q=bearsTvQuery.trim();
+  return q?bearsTvSearchResultsHTML(q):bearsTvDayResultsHTML();
+}
+function bearsTvRefreshResults(){
+  const host=document.getElementById('btv_results');if(!host)return;
+  host.innerHTML=bearsTvResultsHTML();
+}
+function bearsTvCalendarHTML(){
+  const y=bearsTvView.getFullYear(),m=bearsTvView.getMonth(),cur=new Date(y,m,1);
+  if(bearsTvYearErrors.has(y))return `<div class="card btv-card"><div class="btv-state"><b>${y}년 베어스티비 영상을 불러오지 못했어요.</b><span>네트워크 상태를 확인한 뒤 다시 시도해 주세요.</span><button type="button" class="btn g" data-btv-retry-year="${y}">다시 불러오기</button></div></div>`;
+  if(!bearsTvEnsureYear(y))return `<div class="card btv-card"><div class="btv-state"><b>${y}년 베어스티비 영상을 불러오는 중…</b></div></div>`;
+  const dayMap=bearsTvDayMap(y),total=bearsTvIndex.total,min=bearsTvMinDate(),max=bearsTvMaxDate(),years=[],monthKey=`${y}-${pad(m+1)}`,catInfo=bearsTvCat==='all'?null:bearsTvCatInfo(bearsTvCat);
+  let monthCount=0;for(const [ds,rows] of dayMap)if(ds.startsWith(monthKey+'-'))monthCount+=bearsTvRowsFor(rows).length;
+  const catTotal=catInfo?((bearsTvIndex.categories||{})[bearsTvCat]||0):total;
+  for(let v=max.getFullYear();v>=+BEARS_TV_MIN_MONTH.slice(0,4);v--)years.push(v);
+  const calhead=`<div class="calhead"><button type="button" class="ib" data-btv-m="-1" aria-label="이전 달"${cur<=min?' disabled':''}>‹</button><div class="calendar-period"><label class="calendar-period-select"><select id="calendar_jump_year" aria-label="베어스티비 연도">${years.map(v=>`<option value="${v}"${v===y?' selected':''}>${v}년</option>`).join('')}</select><span aria-hidden="true">⌄</span></label><span class="calendar-period-divider" aria-hidden="true"></span><label class="calendar-period-select"><select id="calendar_jump_month" aria-label="베어스티비 월">${Array.from({length:12},(_,i)=>`<option value="${i+1}"${i===m?' selected':''}>${i+1}월</option>`).join('')}</select><span aria-hidden="true">⌄</span></label></div><span><button type="button" class="ib" data-btv-m="0">오늘</button> <button type="button" class="ib" data-btv-m="1" aria-label="다음 달"${cur>=max?' disabled':''}>›</button></span></div>`;
+  const first=new Date(y,m,1),start=addDays(first,-first.getDay());
+  let cells='';
+  for(let i=0;i<42;i++){
+    const d=addDays(start,i),ds=ymd(d),rows=bearsTvRowsFor(dayMap.get(ds)||[]),n=rows.length,cellMonth=ds.slice(0,7),inRange=cellMonth>=BEARS_TV_MIN_MONTH&&cellMonth<=bearsTvLatestMonth();
+    let marks='',label='';
+    if(n){
+      const counts=new Map();for(const r of rows)counts.set(r[4],(counts.get(r[4])||0)+1);
+      const order=[...counts.keys()].sort((a,b)=>counts.get(b)-counts.get(a)||BEARS_TV_CAT_ORDER.indexOf(a)-BEARS_TV_CAT_ORDER.indexOf(b));
+      marks=`<span class="btv-day-icos">${order.slice(0,3).map(k=>bearsTvCatIconHTML(k)).join('')}</span>`;
+      label=`업로드 ${n}개 · `+order.map(k=>`${bearsTvCatInfo(k).chip} ${counts.get(k)}`).join(', ');
+    }
+    cells+=`<button type="button" class="d btv-cell${d.getMonth()!==m?' o':''}${d.getDay()===0?' sun':''}${ds===TS?' today':''}${ds===bearsTvSel?' sel':''}" data-btv-d="${ds}"${inRange?'':' disabled'}${label?` title="${esc(label)}" aria-label="${esc(ds+' '+label)}"`:''}><span class="btv-cell-top"><span class="btv-date">${d.getDate()}</span>${n>1?`<span class="btv-day-total">${n}</span>`:''}</span>${marks}</button>`;
+  }
+  const summary=catInfo?`<b>${esc(catInfo.chip)}</b> · 이달 <b>${monthCount}</b>개 · 전체 <b>${catTotal.toLocaleString('ko-KR')}</b>개`:`이달 업로드 <b>${monthCount}</b>개 · 전체 <b>${total.toLocaleString('ko-KR')}</b>개`;
+  return `<div class="card btv-cal">${calhead}<div class="btv-summary">${summary}</div><div class="grid">${'일월화수목금토'.split('').map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div></div>`;
+}
+function bearsTvSectionHTML(){
+  if(!bearsTvIndex){
+    if(bearsTvIndexError)return `<div class="card btv-card"><div class="btv-state"><b>베어스티비 영상 목록을 불러오지 못했어요.</b><span>네트워크 상태를 확인한 뒤 다시 시도해 주세요.</span><button type="button" class="btn g" data-btv-retry>다시 불러오기</button></div></div>`;
+    return `<div class="card btv-card"><div class="btv-state"><b>베어스티비 영상을 불러오는 중…</b><span>역대 전체 업로드 아카이브를 준비하고 있어요.</span></div></div>`;
+  }
+  bearsTvEnsureYear(bearsTvView.getFullYear());
+  return `${bearsTvCatChipsHTML()}${bearsTvSearchBoxHTML()}${bearsTvCalendarHTML()}<div id="btv_results">${bearsTvResultsHTML()}</div>`;
+}
+/* 썸네일이 깨지면 hqdefault로 한 번 더 시도하고, 그래도 없으면 자리 표시로 바꾼다. */
+document.addEventListener('error',ev=>{
+  const img=ev.target;
+  if(!img||img.tagName!=='IMG'||!img.hasAttribute('data-btv-thumb'))return;
+  if(!img.dataset.btvStep){img.dataset.btvStep='1';img.src=`https://i.ytimg.com/vi/${encodeURIComponent(img.dataset.btvThumb)}/hqdefault.jpg`;return}
+  if(img.dataset.btvStep==='1'){img.dataset.btvStep='2';img.style.display='none';if(img.parentElement)img.parentElement.classList.add('is-broken')}
+},true);
+document.addEventListener('input',ev=>{
+  if(ev.target.id!=='btv_search_query')return;
+  bearsTvQuery=ev.target.value;bearsTvSearchLimit=30;
+  if(bearsTvMode)bearsTvRefreshResults();
+});
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('[data-btv-mode],[data-btv-cat],[data-btv-d],[data-btv-m],[data-btv-retry],[data-btv-retry-year],[data-btv-more],[data-btv-search-clear]');
+  if(!t)return;
+  if(t.dataset.btvMode!==undefined){const on=t.dataset.btvMode==='tv';if(on===bearsTvMode)return;bearsTvSetMode(on);route2();return}
+  if(t.dataset.btvCat!==undefined){const key=t.dataset.btvCat;if(key!=='all'&&!BEARS_TV_CAT[key])return;if(bearsTvCat!==key){bearsTvCat=key;bearsTvSearchLimit=30;bearsTvEnsureSelected();route2();bearsTvChipIntoView(key)}return}
+  if(t.dataset.btvD!==undefined){bearsTvSelectDate(t.dataset.btvD);return}
+  if(t.dataset.btvM!==undefined){bearsTvMoveMonth(+t.dataset.btvM);return}
+  if(t.dataset.btvRetry!==undefined){bearsTvIndexError=false;bearsTvLoadIndex();route2();return}
+  if(t.dataset.btvRetryYear!==undefined){bearsTvYearErrors.delete(+t.dataset.btvRetryYear);route2();return}
+  if(t.dataset.btvMore!==undefined){bearsTvSearchLimit+=30;bearsTvRefreshResults();return}
+  if(t.dataset.btvSearchClear!==undefined){bearsTvQuery='';const input=document.getElementById('btv_search_query');if(input){input.value='';input.focus()}bearsTvRefreshResults();return}
+});
+function bearsTvChipIntoView(key){
+  const box=document.querySelector('.btv-chips'),chip=box&&box.querySelector(`[data-btv-cat="${key}"]`);
+  if(!box||!chip)return;
+  const left=chip.offsetLeft-box.clientWidth/2+chip.offsetWidth/2;
+  box.scrollLeft=Math.max(0,left);
+}
 let adminSecretTaps=0,adminSecretLastTap=0;
 document.addEventListener('input',ev=>{if(ev.target.matches('[data-careerinput]'))updateCareerRates()});
 document.addEventListener('click',ev=>{
@@ -5631,11 +5902,11 @@ function home(){
   ${desktopMedia.matches?'':faYangBannerHTML()}${desktopMedia.matches?'':faSoobinBannerHTML()}
   ${desktopMedia.matches?'':homeSpotlightHTML()}
   <div class="mobile-today-schedule">${desktopMedia.matches?'':homeTodayScheduleHTML()}</div>
-  <div class="desktop-home-grid"><section class="desktop-calendar"><h2 class="desktop-section-title">베어스 일정</h2>${scheduleSearchHTML()}<div class="calendar-header-row">${calendarLegendHTML()}${schedViewToggleHTML()}</div>
-  ${calendar()}</section><section class="desktop-day">${desktopMedia.matches?homeTodayScheduleHTML():''}
-  ${schedView==='list'?'':`<h2>${sd.getMonth()+1}월 ${sd.getDate()}일 (${'일월화수목금토'[sd.getDay()]}) 일정</h2>
-  ${rescheduleArrivalsHTML(sel)}<div class="card">${evs.length?evs.map(evRow).join(''):'<div class="empty">일정이 없습니다.</div>'}</div>`}
-  ${homeNearMilestonesHTML()}</section></div>
+  <div class="desktop-home-grid"><section class="desktop-calendar"><h2 class="desktop-section-title">베어스 일정</h2>${bearsTvMode?'':scheduleSearchHTML()}${bearsTvModeToggleHTML()}${bearsTvMode?bearsTvSectionHTML():`<div class="calendar-header-row">${calendarLegendHTML()}${schedViewToggleHTML()}</div>
+  ${calendar()}`}</section><section class="desktop-day">${desktopMedia.matches?homeTodayScheduleHTML():''}
+  ${bearsTvMode?'':`${schedView==='list'?'':`<h2>${sd.getMonth()+1}월 ${sd.getDate()}일 (${'일월화수목금토'[sd.getDay()]}) 일정</h2>
+  ${rescheduleArrivalsHTML(sel)}<div class="card">${evs.length?evs.map(evRow).join(''):'<div class="empty">일정이 없습니다.</div>'}</div>`}`}
+  </section></div>
   <div class="foot">${isOwner?'<a href="#/admin">관리자</a> · <a href="#/players">선수 관리</a>':''}</div>${gameBatterSheetHTML()}${cmBatterSheetHTML()}`;
 }
 
@@ -8973,6 +9244,7 @@ document.addEventListener('change',ev=>{
  if(!['calendar_jump_year','calendar_jump_month'].includes(ev.target.id))return;
  const y=Number(document.getElementById('calendar_jump_year')?.value),m=Number(document.getElementById('calendar_jump_month')?.value);
  if(!Number.isInteger(y)||!Number.isInteger(m)||m<1||m>12)return;
+ if(bearsTvMode){ev.target.blur();bearsTvJump(y,m);return;}
  view=new Date(y,m-1,1);sel=ymd(view);ev.target.blur();schedListResetTop=true;schedListMonthReset=true;route2();
 });
 function admin(){
@@ -9575,7 +9847,7 @@ function homeNearMilestones(){if(doosanRegularSeasonComplete())return [];return 
  try{for(const scope of ['career','season','bears'].filter(scope=>scope!=='season'||!doosanRegularSeasonComplete()))for(const role of ['hitter','pitcher','team']){milestoneScope=scope;milestoneRole=role;milestoneMetric='all';const data=milestoneRows();for(const r of data.rows){if(r.leading||role!=='team'&&!homeEntryIncludes(r.n,role))continue;const unit=r.metric.key==='ipOuts'?3:1;if(r.remaining>0&&r.remaining<=(role==='team'?10:2*unit))rows.push({...r,scope,role})}}}finally{[milestoneScope,milestoneRole,milestoneMetric]=prior}
  const unique=new Map();for(const r of rows){const key=[r.n,r.role==='team'&&r.scope!=='season'?'team':r.scope==='season'?'season':r.scope,r.metric.key,r.target].join('|');if(!unique.has(key))unique.set(key,r)}const all=[...unique.values()];return [...rotateHomeMilestones(all.filter(r=>r.role!=='team')).slice(0,5),...rotateHomeMilestones(all.filter(r=>r.role==='team')).slice(0,2)];
 })}
-function homeNearMilestonesHTML(){const rows=homeNearMilestones();if(!rows.length)return '';return `<h2>달성 임박</h2><div class="card" style="padding:16px">${rows.map((r,i)=>`${r.role==='team'&&(i===0||rows[i-1].role!=='team')?'<div class="sb" style="padding-top:14px;margin-bottom:4px">팀 기록</div>':''}<button type="button" class="playerlink" style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;padding:10px 0;border:0;border-bottom:1px solid var(--line);text-align:left" data-home-near="${r.scope}" data-home-near-role="${r.role}" data-home-near-metric="${r.metric.key}"><span><b>${esc(r.n)}</b><span class="sb home-near-caption" style="margin-left:8px;font-size:11px;font-weight:400">${r.role==='team'?'팀 ':''}${r.scope==='career'?'통산':r.scope==='bears'?'베어스':'시즌'}</span><br><b>${milestoneDisplay(r.target,r.metric)} ${milestoneRecordUnit(r.metric)}</b><span class="home-near-caption" style="font-size:11px;font-weight:400">까지</span></span><b style="white-space:nowrap;font-size:13px">${milestoneDisplay(r.remaining,r.metric,true)} ${milestoneRecordUnit(r.metric)} 남음</b></button>`).join('')}</div>`}
+function homeNearMilestonesHTML(){return ''}/* 홈의 '달성 임박' 카드는 제거(2027-01-02 요청). 달성 기록 페이지와 팀 밀스톤 계산(homeNearMilestones)은 그대로 둔다. */
 if(typeof document!=='undefined')document.addEventListener('click',ev=>{const target=ev.target.closest('[data-home-near]');if(!target)return;milestoneKind=target.dataset.homeNearRole==='team'?'team':'personal';milestoneScope=target.dataset.homeNear;milestoneRole=target.dataset.homeNearRole;milestoneMetric=target.dataset.homeNearMetric;milestoneListMode='upcoming';location.hash='#/milestones'});
 
 const POST_SEASON_DATA={"baseDate":"2026-10-14","targets":[{"name":"정수빈","team":"OB","stage":"all","role":"hitter","key":"runs","label":"득점","current":50,"previous":52,"holders":"박한이","kind":"tie"},{"name":"곽빈","team":"OB","stage":"wc","role":"pitcher","key":"homeRuns","label":"피홈런","current":2,"previous":2,"holders":"곽빈(두산) · 브리검 · 켈리(LG) · 켈리(SK)","kind":"new"},{"name":"곽빈","team":"OB","stage":"wc","role":"pitcher","key":"earnedRuns","label":"자책점","current":10,"previous":10,"holders":"곽빈(두산) · 켈리(SK)","kind":"new"},{"name":"곽빈","team":"OB","stage":"wc","role":"pitcher","key":"hits","label":"피안타","current":11,"previous":13,"holders":"한현희","kind":"tie"},{"name":"곽빈","team":"OB","stage":"wc","role":"pitcher","key":"strikeouts","label":"탈삼진","current":9,"previous":13,"holders":"켈리(LG)","kind":"tie"},{"name":"벤자민","team":"OB","stage":"wc","role":"pitcher","key":"strikeouts","label":"탈삼진","current":9,"previous":13,"holders":"켈리(LG)","kind":"tie"},{"name":"벤자민","team":"OB","stage":"wc","role":"pitcher","key":"w","label":"승리","current":1,"previous":1,"holders":"구창모 외 14명","kind":"new"},{"name":"이영하","team":"OB","stage":"wc","role":"pitcher","key":"w","label":"승리","current":1,"previous":1,"holders":"구창모 외 14명","kind":"new"},{"name":"벤자민","team":"OB","stage":"wc","role":"pitcher","key":"h","label":"홀드","current":1,"previous":1,"holders":"고영표 외 11명","kind":"new"},{"name":"이병헌","team":"OB","stage":"wc","role":"pitcher","key":"hbp","label":"사구 허용","current":1,"previous":3,"holders":"류제국 · 브리검","kind":"tie"},{"name":"이영하","team":"OB","stage":"wc","role":"pitcher","key":"wp","label":"폭투","current":1,"previous":1,"holders":"고효준 외 10명","kind":"new"},{"name":"이용찬","team":"OB","stage":"wc","role":"pitcher","key":"s","label":"세이브","current":1,"previous":1,"holders":"가라비토 외 5명","kind":"new"},{"name":"최승용","team":"OB","stage":"wc","role":"pitcher","key":"g","label":"경기 출장","current":4,"previous":5,"holders":"이영하(두산)","kind":"tie"},{"name":"강승호","team":"OB","stage":"wc","role":"hitter","key":"runs","label":"득점","current":4,"previous":6,"holders":"김재환","kind":"tie"},{"name":"강승호","team":"OB","stage":"wc","role":"hitter","key":"hit","label":"안타","current":5,"previous":8,"holders":"이정후","kind":"tie"},{"name":"양석환","team":"OB","stage":"wc","role":"hitter","key":"hit","label":"안타","current":5,"previous":8,"holders":"이정후","kind":"tie"},{"name":"강승호","team":"OB","stage":"wc","role":"hitter","key":"d2","label":"2루타","current":2,"previous":3,"holders":"김하성","kind":"tie"},{"name":"강승호","team":"OB","stage":"wc","role":"hitter","key":"tb","label":"루타","current":7,"previous":12,"holders":"김형준","kind":"tie"},{"name":"강승호","team":"OB","stage":"wc","role":"hitter","key":"errors","label":"실책","current":1,"previous":2,"holders":"김민식 · 김선빈 · 오지환","kind":"tie"},{"name":"박찬호","team":"OB","stage":"wc","role":"hitter","key":"sb","label":"도루","current":1,"previous":2,"holders":"조수행(두산)","kind":"tie"},{"name":"양석환","team":"OB","stage":"wc","role":"hitter","key":"sb","label":"도루","current":1,"previous":2,"holders":"조수행(두산)","kind":"tie"},{"name":"양석환","team":"OB","stage":"wc","role":"hitter","key":"so","label":"삼진","current":7,"previous":8,"holders":"박병호","kind":"tie"},{"name":"정수빈","team":"OB","stage":"wc","role":"hitter","key":"d3","label":"3루타","current":1,"previous":1,"holders":"고종욱 외 4명","kind":"new"},{"name":"정수빈","team":"OB","stage":"wc","role":"hitter","key":"runs","label":"득점","current":3,"previous":6,"holders":"김재환","kind":"tie"},{"name":"정수빈","team":"OB","stage":"wc","role":"hitter","key":"tb","label":"루타","current":9,"previous":12,"holders":"김형준","kind":"tie"},{"name":"정수빈","team":"OB","stage":"wc","role":"hitter","key":"reach","label":"출루","current":9,"previous":10,"holders":"김형준","kind":"tie"},{"name":"정수빈","team":"OB","stage":"wc","role":"hitter","key":"hit","label":"안타","current":7,"previous":8,"holders":"이정후","kind":"tie"},{"name":"곽빈","team":"OB","stage":"wc","role":"pitcher","key":"runs","label":"실점","current":10,"previous":10,"holders":"곽빈(두산) · 켈리(SK)","kind":"new"},{"name":"이영하","team":"OB","stage":"wc","role":"pitcher","key":"g","label":"경기 출장","current":5,"previous":5,"holders":"이영하(두산)","kind":"new"},{"name":"조수행","team":"OB","stage":"wc","role":"hitter","key":"sb","label":"도루","current":2,"previous":2,"holders":"조수행(두산)","kind":"new"}],"streaks":[{"name":"곽빈","team":"OB","stage":"all","role":"pitcher","key":"l","label":"연패","current":3,"start":"2021-11-05","site":"all"},{"name":"곽빈","team":"OB","stage":"all","role":"pitcher","key":"l","label":"연패","current":2,"start":"2021-11-05","site":"home"},{"name":"박치국","team":"OB","stage":"all","role":"pitcher","key":"w","label":"연승","current":2,"start":"2020-11-10","site":"all"},{"name":"이영하","team":"OB","stage":"all","role":"pitcher","key":"l","label":"연패","current":2,"start":"2021-11-14","site":"all"},{"name":"이영하","team":"OB","stage":"all","role":"pitcher","key":"l","label":"연패","current":3,"start":"2021-11-02","site":"home"},{"name":"이영하","team":"OB","stage":"all","role":"pitcher","key":"l","label":"연패","current":2,"start":"2021-11-14","site":"away"},{"name":"이용찬","team":"OB","stage":"all","role":"pitcher","key":"w","label":"연승","current":2,"start":"2019-10-22","site":"all"},{"name":"박찬호","team":"OB","stage":"all","role":"hitter","key":"hit","label":"연속 안타","current":3,"start":"2024-10-25","site":"all"},{"name":"박찬호","team":"OB","stage":"all","role":"hitter","key":"runs","label":"연속 득점","current":6,"start":"2022-10-13","site":"all"},{"name":"박찬호","team":"OB","stage":"all","role":"hitter","key":"d2","label":"연속 2루타","current":2,"start":"2024-10-26","site":"all"},{"name":"박찬호","team":"OB","stage":"all","role":"hitter","key":"reach","label":"연속 출루","current":6,"start":"2022-10-13","site":"all"},{"name":"손아섭","team":"OB","stage":"all","role":"hitter","key":"hit","label":"연속 안타","current":6,"start":"2025-10-24","site":"all"},{"name":"손아섭","team":"OB","stage":"all","role":"hitter","key":"reach","label":"연속 출루","current":6,"start":"2025-10-24","site":"all"},{"name":"양의지","team":"OB","stage":"all","role":"hitter","key":"hit","label":"연속 안타","current":2,"start":"2019-10-03","site":"all"}],"benchmarks":[{"stage":"all","scope":"kbo","period":"career","role":"hitter","key":"hit","label":"안타","value":105,"holders":"김현수","page":516},{"stage":"jpo","scope":"kbo","period":"career","role":"hitter","key":"hit","label":"안타","value":32,"holders":"김현수","page":472},{"stage":"po","scope":"kbo","period":"career","role":"hitter","key":"hit","label":"안타","value":47,"holders":"홍성흔","page":498},{"stage":"ks","scope":"kbo","period":"career","role":"hitter","key":"hit","label":"안타","value":57,"holders":"박한이","page":524},{"stage":"wc","scope":"kbo","period":"series","role":"hitter","key":"hit","label":"안타","value":5,"holders":"이정후","page":451},{"stage":"jpo","scope":"kbo","period":"series","role":"hitter","key":"hit","label":"안타","value":11,"holders":"이종욱(두산)","page":472},{"stage":"po","scope":"kbo","period":"series","role":"hitter","key":"hit","label":"안타","value":15,"holders":"이종욱(두산)","page":498},{"stage":"ks","scope":"kbo","period":"series","role":"hitter","key":"hit","label":"안타","value":14,"holders":"김한수","page":524},{"stage":"wc","scope":"bears","period":"career","role":"hitter","key":"hit","label":"안타","value":7,"holders":"정수빈","page":451},{"stage":"wc","scope":"bears","period":"career","role":"hitter","key":"runs","label":"득점","value":6,"holders":"김재환","page":451},{"stage":"wc","scope":"bears","period":"career","role":"hitter","key":"d2","label":"2루타","value":2,"holders":"강승호 · 김인태","page":452},{"stage":"wc","scope":"bears","period":"career","role":"hitter","key":"d3","label":"3루타","value":1,"holders":"정수빈","page":452},{"stage":"wc","scope":"bears","period":"career","role":"hitter","key":"tb","label":"루타","value":10,"holders":"김재환","page":453},{"stage":"wc","scope":"bears","period":"career","role":"hitter","key":"sb","label":"도루","value":2,"holders":"조수행","page":453},{"stage":"wc","scope":"bears","period":"series","role":"hitter","key":"hit","label":"안타","value":4,"holders":"박세혁 · 정수빈 · 페르난데스","page":451},{"stage":"jpo","scope":"bears","period":"series","role":"hitter","key":"hit","label":"안타","value":11,"holders":"이종욱","page":472},{"stage":"po","scope":"bears","period":"series","role":"hitter","key":"hit","label":"안타","value":15,"holders":"이종욱","page":498},{"stage":"ks","scope":"bears","period":"series","role":"hitter","key":"hit","label":"안타","value":12,"holders":"김민호(OB)","page":524}]};
@@ -12427,8 +12699,7 @@ try{
 <style id="bearstat-addon-ui">
 .record-scroll,.opp-scroll{background:linear-gradient(to right,var(--card) 30%,transparent),linear-gradient(to left,var(--card) 30%,transparent) 100% 0,radial-gradient(farthest-side at 0 50%,rgba(20,20,60,.18),transparent),radial-gradient(farthest-side at 100% 50%,rgba(20,20,60,.18),transparent) 100% 0;background-repeat:no-repeat;background-size:40px 100%,40px 100%,14px 100%,14px 100%;background-attachment:local,local,scroll,scroll}
 .bs-gb{white-space:nowrap}
-.bs-asof{margin:18px 2px 0;font-size:11px;color:var(--sub);text-align:center}
-.bs-credit{margin:4px 2px 0;font-size:10.5px;color:var(--sub);text-align:center;opacity:.75;letter-spacing:.02em}
+.bs-credit{margin:12px 2px 0;font-size:10.5px;color:var(--sub);text-align:center;opacity:.75;letter-spacing:.02em}
 </style>
 <script id="bearstat-addon">
 (function(){
@@ -12466,13 +12737,7 @@ try{
  function addAsOf(){
   if(document.body.dataset.r!=='home')return;
   var app=document.getElementById('app');
-  if(!app||app.querySelector('.bs-asof'))return;
-  var tpl=document.getElementById('career_catalog_data');
-  var m=tpl&&tpl.innerHTML.slice(0,800).match(/"updatedAt":"([^"]+)"/);
-  if(!m)return;
-  var p=document.createElement('p');p.className='bs-asof';
-  p.textContent='선수 기록 데이터 기준 '+m[1]+' · 누적은 2026시즌 말 기준';
-  app.appendChild(p);
+  if(!app||app.querySelector('.bs-credit'))return;
   var c=document.createElement('div');c.className='bs-credit';
   c.textContent='© 15oiro';
   app.appendChild(c);
