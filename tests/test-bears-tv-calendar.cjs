@@ -65,16 +65,17 @@ ok('index.json describes the BEARS TV channel, totals, and 9 category counts', (
   assert.equal(index.categories.shorts, 1418, 'official Shorts playlist (UUSH…) count');
   assert.equal(index.categories.live, 568, 'official Live playlist (UULV…) count');
   assert.ok(index.categories.highlight > 0 && index.categories.fancam > 0 && index.categories.other > 0);
+  assert.ok(Number.isInteger(index.playerTaggedCount) && index.playerTaggedCount > 3000 && index.playerTaggedCount < index.total, 'playerTaggedCount counts videos with matched Doosan players');
 });
 
-ok('year files are compact [videoId, YYYY-MM-DD, HH:MM, title, category] tuples sorted newest-first', () => {
+ok('year files are compact [videoId, YYYY-MM-DD, HH:MM, title, category(, players)] tuples sorted newest-first', () => {
   for (const y of yearNums) {
     const rows = JSON.parse(fs.readFileSync(path.join(dataDir, `${y}.json`), 'utf8'));
     assert.ok(Array.isArray(rows));
     assert.equal(rows.length, index.years[String(y)], `${y} count matches index.years`);
     let prev = null;
     for (const row of rows) {
-      assert.ok(Array.isArray(row) && row.length === 5, 'tuple of five');
+      assert.ok(Array.isArray(row) && (row.length === 5 || row.length === 6), 'tuple of five (or six with players)');
       const [id, date, time, title, cat] = row;
       assert.match(id, /^[A-Za-z0-9_-]{11}$/, 'videoId ' + id);
       assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
@@ -83,12 +84,42 @@ ok('year files are compact [videoId, YYYY-MM-DD, HH:MM, title, category] tuples 
       assert.ok(typeof title === 'string' && title.length > 0, 'title present');
       assert.ok(title !== 'Deleted video' && title !== 'Private video', 'no private/deleted placeholder');
       assert.ok(CAT_ORDER.includes(cat), 'known category code: ' + cat);
+      if (row.length === 6) {
+        const players = row[5];
+        assert.ok(Array.isArray(players) && players.length > 0, 'sixth element is a non-empty player list');
+        for (const p of players) {
+          assert.ok(typeof p === 'string' && p.length >= 2 && p === p.trim(), 'player name: ' + p);
+          assert.ok(!/\s{2,}/.test(p), 'player name spacing: ' + p);
+          assert.notEqual(p, '라이트', 'no 라이트 from 하이라이트');
+          assert.notEqual(p, '레이어', 'no 레이어 from 플레이어');
+        }
+        assert.equal(new Set(players).size, players.length, 'players unique per row: ' + id);
+        assert.ok(players.length <= 40, 'reasonable player count: ' + id);
+      }
       const key = date + ' ' + time;
       if (prev !== null) assert.ok(key <= prev, `newest-first order breaks at ${id} (${key})`);
       prev = key;
       archiveRows.push(row);
     }
   }
+  const tagged = archiveRows.filter(r => r.length === 6);
+  assert.ok(tagged.length > 3000, 'player-tagged rows exist');
+  assert.equal(tagged.length, index.playerTaggedCount, 'playerTaggedCount matches rows with a sixth element');
+});
+
+ok('player chips: no 하이라이트→라이트 or 플레이어→레이어 leak, and clean examples exist', () => {
+  // A 하이라이트 video without any player names keeps the 5-element tuple.
+  assert.ok(archiveRows.some(r => r[4] === 'highlight' && r.length === 5), 'untagged highlight rows keep five elements');
+  const allPlayers = new Set();
+  for (const r of archiveRows) if (r.length === 6) for (const p of r[5]) allPlayers.add(p);
+  assert.ok(!allPlayers.has('라이트') && !allPlayers.has('레이어'), 'substring collisions never became players');
+  assert.ok(allPlayers.has('김택연') && allPlayers.has('양의지'), 'star players are tagged');
+  assert.ok(allPlayers.size > 250, 'wide Doosan player coverage: ' + allPlayers.size);
+  // Nobody outside the Doosan PLAYER ARCHIVE number data can be a chip.
+  const jersey = JSON.parse(html.match(/<template id="jersey_number_data">([\s\S]*?)<\/template>/)[1]);
+  const archiveNames = new Set(jersey.records.map(r => String(r.name).normalize('NFC')));
+  const plain = [...allPlayers].filter(p => !archiveNames.has(p));
+  assert.ok(plain.length <= 5, 'at most a few catalogue-only names without a number-archive profile: ' + plain.join(','));
 });
 
 ok('counts match, ids are unique across every year, and month + category totals add up', () => {
@@ -259,8 +290,30 @@ ok('video cards: mqdefault thumbnail (lazy), escaped title, timestamp, category 
   assert.ok(card.includes('target="_blank" rel="noopener"'));
   assert.ok(card.includes('${esc(title)}') && card.includes('${esc(date)} ${esc(time)}'));
   assert.ok(card.includes('<span class="btv-cat">${bearsTvCatIconHTML(cat.key)}<span>${esc(cat.name)}</span></span>'), 'category icon + label pill next to the time');
+  assert.ok(card.includes('<div class="btv-video">') && card.includes('<a class="btv-title" href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(title)}</a>'), 'card is a div with a stretched title link (chips are siblings, not nested in <a>)');
+  assert.ok(card.includes('${players}') && functionSource('bearsTvPlayersHTML').includes('data-btv-player="${esc(name)}"'), 'player chips are rendered under the meta row');
+  assert.ok(html.includes('.btv-title::after{content:\'\';position:absolute;inset:0;border-radius:10px}'), 'stretched link covers the whole card');
+  assert.ok(html.includes('.btv-players{display:flex;flex-wrap:wrap;gap:4px;position:relative;z-index:1}'), 'chips sit above the stretched link');
   assert.ok(html.includes("img.dataset.btvStep='1';img.src=`https://i.ytimg.com/vi/${encodeURIComponent(img.dataset.btvThumb)}/hqdefault.jpg`"), 'broken thumbnail falls back to hqdefault');
   assert.ok(html.includes("img.parentElement.classList.add('is-broken')"), 'then to a placeholder');
+});
+
+ok('vm: player chips render as buttons linked to PLAYER ARCHIVE, plain text without profile, +N beyond 8', () => {
+  const ctx = vm.createContext({
+    esc, S, BEARS_TV_PLAYER_LIMIT: 8,
+    jerseyData: () => ({ records: [] }),
+    jerseyPersonHistory: name => (['김택연', '양의지', '정수빈'].includes(name) ? [{ name }] : [])
+  });
+  vm.runInContext([functionSource('bearsTvPlayerProfile'), functionSource('bearsTvPlayersHTML')].join('\n'), ctx);
+  assert.equal(ctx.bearsTvPlayersHTML(['id', '2026-12-21', '18:30', 'title', 'other']), '', 'five-element row has no chips');
+  const two = ctx.bearsTvPlayersHTML(['id', '2026-12-21', '18:30', 'title', 'other', ['박동원', '양의지']]);
+  assert.ok(two.startsWith('<span class="btv-players">'), 'chip row wrapper');
+  assert.ok(two.includes('<button type="button" class="btv-player" data-btv-player="양의지" aria-label="양의지 선수 프로필 보기">양의지</button>'), 'profile-backed chip is a button');
+  assert.ok(two.includes('<span class="btv-player is-plain">박동원</span>'), 'chip without a number-archive profile stays plain text');
+  assert.ok(!two.includes('data-btv-player="박동원"'), 'no link for a player without a profile');
+  const many = ctx.bearsTvPlayersHTML(['id', '2026-12-21', '18:30', 'title', 'other', ['김택연', '김민석', '양의지', '박찬호', '정수빈', '안재석', '박준순', '조수행', '곽빈', '최승용', '김재환']]);
+  assert.equal((many.match(/class="btv-player"/g) || []).length + (many.match(/is-plain/g) || []).length, 8, 'only the first 8 chips show');
+  assert.ok(many.includes('<span class="btv-player is-more" title="곽빈, 최승용, 김재환" aria-label="선수 3명 더">+3</span>'), 'remaining players collapse into a +N pill');
 });
 
 ok('vm: archive month bounds and auto-select of the latest upload date (respecting the category filter)', () => {
@@ -300,14 +353,15 @@ ok('vm: selected-day card list, category filter, empty day message, and title se
     ['0WTuUro9ruc', '2027-01-01', '00:00', '두산베어스 선수단의 2027 <새해> 인사 & "도착"', 'shorts']
   ];
   const ctx = vm.createContext({
-    S, esc, pad,
+    S, esc, pad, BEARS_TV_PLAYER_LIMIT: 8,
+    jerseyData: () => ({ records: [] }), jerseyPersonHistory: () => [],
     bearsTvView: new Date(2027, 0, 1), bearsTvSel: '2027-01-01', bearsTvQuery: '', bearsTvSearchLimit: 30, bearsTvCat: 'all',
     bearsTvIndex: { total: 2, categories: { other: 1, shorts: 1 } },
     bearsTvYearCache: new Map([[2027, rows2027]]),
     bearsTvDayCache: new Map(), bearsTvEnsureYear: () => true,
     BEARS_TV_CAT: Object.fromEntries(CAT_ORDER.map(k => [k, { key: k, chip: CAT_LABELS[k], name: { ...CAT_LABELS, hustle: '허슬플레이 시상식', highlight: '경기 하이라이트' }[k], icon: `./assets/bears-tv-icons/${k}.png` }]))
   });
-  vm.runInContext([functionSource('bearsTvCatInfo'), functionSource('bearsTvCatIconHTML'), functionSource('bearsTvDayMap'), functionSource('bearsTvRowsFor'), functionSource('bearsTvVideoHTML'), functionSource('bearsTvDayResultsHTML'), functionSource('bearsTvSearchResultsHTML')].join('\n'), ctx);
+  vm.runInContext([functionSource('bearsTvCatInfo'), functionSource('bearsTvCatIconHTML'), functionSource('bearsTvDayMap'), functionSource('bearsTvRowsFor'), functionSource('bearsTvPlayerProfile'), functionSource('bearsTvPlayersHTML'), functionSource('bearsTvVideoHTML'), functionSource('bearsTvDayResultsHTML'), functionSource('bearsTvSearchHaystack'), functionSource('bearsTvSearchResultsHTML')].join('\n'), ctx);
   const day = ctx.bearsTvDayResultsHTML();
   assert.ok(day.includes('<b>1월 1일 <span class="btv-dow">(금)</span></b>'), 'date header');
   assert.ok(day.includes('업로드 2개'));
@@ -348,9 +402,47 @@ ok('vm: selected-day card list, category filter, empty day message, and title se
   assert.ok(html.includes("if(ev.target.id!=='btv_search_query')return;") && html.includes('if(bearsTvMode)bearsTvRefreshResults();'), 'typing filters instantly without losing focus');
 });
 
+ok('vm: a six-element row shows player chips on the day list and is found by player-name search', () => {
+  const rows2026 = [
+    ['cGx6PnS75No', '2026-12-30', '18:00', '하얀 진돗개만 보면 캐치캐치를 추는 야구선수가 있다..? | 2026 사랑의 연탄 나눔', 'other', ['이영하', '양의지']],
+    ['fSFg8SSNBhI', '2026-12-21', '18:30', '새로운 안방마님 합류! #박동원 FA 계약 인터뷰🎤', 'other', ['박동원']],
+    ['XXXXYYYYZZZ', '2026-12-20', '10:00', '평범한 영상 제목', 'other']
+  ];
+  const ctx = vm.createContext({
+    S, esc, pad, BEARS_TV_PLAYER_LIMIT: 8,
+    jerseyData: () => ({ records: [] }), jerseyPersonHistory: name => (['이영하', '양의지', '박동원'].includes(name) ? [{ name }] : []),
+    bearsTvView: new Date(2026, 11, 1), bearsTvSel: '2026-12-30', bearsTvQuery: '', bearsTvSearchLimit: 30, bearsTvCat: 'all',
+    bearsTvIndex: { total: 3, categories: { other: 3 } },
+    bearsTvYearCache: new Map([[2026, rows2026]]), bearsTvDayCache: new Map(), bearsTvEnsureYear: () => true,
+    BEARS_TV_CAT: Object.fromEntries(CAT_ORDER.map(k => [k, { key: k, chip: CAT_LABELS[k], name: { ...CAT_LABELS, hustle: '허슬플레이 시상식', highlight: '경기 하이라이트' }[k], icon: `./assets/bears-tv-icons/${k}.png` }]))
+  });
+  vm.runInContext([functionSource('bearsTvCatInfo'), functionSource('bearsTvCatIconHTML'), functionSource('bearsTvDayMap'), functionSource('bearsTvRowsFor'), functionSource('bearsTvPlayerProfile'), functionSource('bearsTvPlayersHTML'), functionSource('bearsTvVideoHTML'), functionSource('bearsTvDayResultsHTML'), functionSource('bearsTvSearchHaystack'), functionSource('bearsTvSearchResultsHTML')].join('\n'), ctx);
+  const day = ctx.bearsTvDayResultsHTML();
+  assert.equal((day.match(/class="btv-video"/g) || []).length, 1, 'one video on the selected day');
+  assert.ok(day.includes('data-btv-player="이영하"') && day.includes('data-btv-player="양의지"'), 'player chips sit on the card');
+  assert.ok(day.indexOf('data-btv-player="이영하"') > day.indexOf('class="btv-video"'), 'chips render inside the card');
+  // Player-name search finds the title-less hit, matches nfc/nfd text, and still respects category.
+  ctx.bearsTvQuery = '양의지';
+  const byPlayer = ctx.bearsTvSearchResultsHTML('양의지');
+  assert.ok(byPlayer.includes('2026년 · 1개') && byPlayer.includes('cGx6PnS75No'), 'search matches a player chip name that is absent from the title');
+  assert.ok(ctx.bearsTvSearchResultsHTML('박동원').includes('fSFg8SSNBhI'), 'title name still matches');
+  assert.ok(ctx.bearsTvSearchResultsHTML('박동원').includes('1개'), 'the two-element row is not double counted');
+  assert.ok(ctx.bearsTvSearchResultsHTML('안재석').includes('2026년에는 일치하는 영상이 없어요.'), 'unknown name matches nothing');
+  assert.ok(ctx.bearsTvSearchResultsHTML('양의지 연탄').includes('cGx6PnS75No'), 'all terms must match across title + players');
+  ctx.bearsTvCat = 'shorts';
+  assert.ok(ctx.bearsTvSearchResultsHTML('양의지').includes('숏츠 · 2026년 · 0개'), 'player search respects the category filter');
+  // Card markup is a plain div + stretched title link; the chip is a sibling button.
+  ctx.bearsTvCat = 'all';
+  const card = day;
+  assert.ok(card.includes('<div class="btv-video">') && card.includes('<a class="btv-title" href="https://www.youtube.com/watch?v=cGx6PnS75No" target="_blank" rel="noopener">'), 'stretched title link');
+  assert.ok(!card.includes('<button type="button" class="btv-player" data-btv-player="이영하" aria-label="이영하 선수 프로필 보기">이영하</button></a>'), 'chips are not nested inside the anchor');
+});
+
 ok('TV controls are handled by a dedicated click listener', () => {
-  assert.ok(html.includes("const t=ev.target.closest('[data-btv-mode],[data-btv-cat],[data-btv-d],[data-btv-m],[data-btv-retry],[data-btv-retry-year],[data-btv-more],[data-btv-search-clear]');"));
+  assert.ok(html.includes("const t=ev.target.closest('[data-btv-mode],[data-btv-cat],[data-btv-d],[data-btv-m],[data-btv-retry],[data-btv-retry-year],[data-btv-more],[data-btv-search-clear],[data-btv-player]');"));
   assert.ok(html.includes("if(t.dataset.btvMode!==undefined){const on=t.dataset.btvMode==='tv';if(on===bearsTvMode)return;bearsTvSetMode(on);route2();return}"));
+  assert.ok(html.includes("if(t.dataset.btvPlayer!==undefined){const name=t.dataset.btvPlayer;if(bearsTvPlayerProfile(name)){ev.preventDefault();ev.stopPropagation();location.hash='#/numbers?player='+encodeURIComponent(name)}return}"), 'chip click opens the PLAYER ARCHIVE profile route');
+  assert.ok(functionSource('bearsTvSearchBoxHTML').includes('placeholder="${year}년 제목·선수 검색"'), 'search placeholder mentions players');
 });
 
 console.log(`bears tv calendar: ${checks} checks passed (archive ${index.total} videos, ${yearNums[0]}~${yearNums[yearNums.length - 1]}; categories ${JSON.stringify(index.categories)})`);

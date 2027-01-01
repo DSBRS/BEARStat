@@ -1,0 +1,88 @@
+import importlib.util
+import json
+import unittest
+from pathlib import Path
+from urllib.parse import quote
+
+REPO = Path(__file__).parents[1]
+spec = importlib.util.spec_from_file_location('bears_tv_players', REPO / 'scripts' / 'tag-bears-tv-players.py')
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+PLAYERS, STAFF_ONLY = module.load_dictionary(str(REPO))
+RULES = module.compile_rules(PLAYERS)
+SPELLINGS = {sp for info in PLAYERS.values() for sp in info['names']}
+
+
+class BearsTvPlayerMatcher(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = (REPO / 'index.html').read_text(encoding='utf-8')
+        jersey = module.template_json(cls.html, 'jersey_number_data')
+        cls.jersey_names = {module.norm_name(r['name']) for r in jersey['records']}
+
+    def test_dictionary_is_doosan_only(self):
+        for opponent in ['최형우', '나성범', '오지환', '김도영', '원태인', '문동주', '이정후', '양현종', '이대호']:
+            self.assertNotIn(opponent, SPELLINGS, opponent)
+        for excluded in module.EXCLUDED_NAMES:
+            self.assertNotIn(excluded, SPELLINGS, excluded)
+        self.assertIn('김택연', SPELLINGS)
+        self.assertIn('양의지', SPELLINGS)
+        self.assertGreater(len(PLAYERS), 700)
+
+    def test_archive_profile_names_for_foreign_players_merge(self):
+        self.assertEqual(PLAYERS['더스틴 니퍼트']['profile'], '더스틴 니퍼트')
+        self.assertIn('니퍼트', PLAYERS['더스틴 니퍼트']['names'])
+        self.assertNotIn('니퍼트', PLAYERS)
+        self.assertEqual(PLAYERS['제이크 케이브']['profile'], '제이크 케이브')
+        self.assertIn('케이브', PLAYERS['제이크 케이브']['names'])
+        self.assertEqual(PLAYERS['라울 알칸타라']['profile'], '라울 알칸타라')
+
+    def test_highlight_light_and_player_layer_do_not_match(self):
+        self.assertEqual(module.match_players('경기 하이라이트 모음', RULES), {})
+        self.assertEqual(module.match_players('하이라이트와 허슬 플레이어', RULES), {})
+        self.assertNotIn('라이트', SPELLINGS)
+        self.assertIn('저스틴 레이어', SPELLINGS)  # the guard keeps 플레이어 from matching him
+        self.assertNotIn('공유선', module.match_players('중대공유선배 정진호', RULES))
+        self.assertNotIn('다니엘 리오스', module.match_players('볼티모어 올리오스', RULES))
+        self.assertIn('다니엘 리오스', module.match_players('다니엘 리오스 입국', RULES))
+
+    def test_two_character_names_need_a_boundary(self):
+        self.assertEqual(module.match_players('곽빈이 왔다', RULES), {})
+        self.assertIn('곽빈', module.match_players('#곽빈 등장', RULES))
+        self.assertIn('곽빈', module.match_players('곽빈 선수', RULES))
+        self.assertNotIn('김강', module.match_players('#김강률', RULES))
+
+    def test_default_channel_tag_does_not_tag_every_video(self):
+        rows = [{'tags': ['두산베어스', '이승엽']} for _ in range(5)] + [{'tags': ['김택연']}]
+        default = module.default_channel_tags(rows, 3)
+        self.assertEqual(default, {'두산베어스', '이승엽'})
+        title = '새 시즌 영상'
+        text = module.build_text(title, rows[0], default)
+        self.assertEqual(module.match_players(text, RULES), {})
+        # 이승엽 in a title is still a real mention
+        self.assertIn('이승엽', module.match_players(module.build_text('이승엽 감독 인터뷰', rows[0], default), RULES))
+
+    def test_archive_data_uses_archive_profile_names(self):
+        index = json.loads((REPO / 'data' / 'bears-tv' / 'index.json').read_text(encoding='utf-8'))
+        tagged = 0
+        names = set()
+        for year in index['years']:
+            rows = json.loads((REPO / 'data' / 'bears-tv' / f'{year}.json').read_text(encoding='utf-8'))
+            for row in rows:
+                self.assertIn(len(row), (5, 6))
+                if len(row) == 6:
+                    tagged += 1
+                    self.assertEqual(len(row[5]), len(set(row[5])))
+                    names.update(row[5])
+        self.assertEqual(tagged, index['playerTaggedCount'])
+        self.assertNotIn('라이트', names)
+        self.assertNotIn('레이어', names)
+        # every chip opens #/numbers?player=<name>, so the name must exist in the number archive
+        no_profile = sorted(n for n in names if n not in self.jersey_names)
+        self.assertLessEqual(len(no_profile), 5, no_profile)
+        self.assertEqual(quote('양의지'), '%EC%96%91%EC%9D%98%EC%A7%80')
+
+
+if __name__ == '__main__':
+    unittest.main()
