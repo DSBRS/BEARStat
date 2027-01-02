@@ -57,13 +57,18 @@ SUBSTRING_GUARDS = {
 STAFF_ROLES = ("코치", "감독")
 
 # Hand-curated player chips for videos whose title/description/tags don't name the players
-# (e.g. shorts, awards or 체조 clips that only show them). Merged after the automatic
-# matches, so a re-run keeps them.
+# (e.g. shorts, awards or 체조 clips that only show them), or where the channel's hashtags
+# list the right players in a different order. Used verbatim instead of the automatic
+# matches, so a re-run keeps the exact list and order.
 MANUAL_OVERRIDES = {
     "niTdBx0nMdc": ["김택연", "이병헌"],
     "enTAGgw8lGU": ["이병헌", "김택연", "이영하", "최민석", "최승용", "윤태호"],
     "ElCf2xbG1Io": ["이병헌", "김택연", "이영하", "최민석", "최승용", "윤태호"],
     "MyV4yIj2nVk": ["이영하", "김택연", "이병헌"],
+    "7IkbFFBj2jI": ["김택연", "윤태호", "이병헌", "최민석", "이영하", "최승용"],
+    "w9qMNqRvcVY": ["김동주", "김영현", "류승민"],
+    "mJtrCkapGSY": ["김동주", "김영현", "류승민"],
+    "umEpAX0ZCs8": ["이병헌", "김택연"],
 }
 
 
@@ -330,9 +335,9 @@ def main():
             ordered, title_found = rank_players(title_text, build_text(title, m, default_tags) if m else title_text, rules)
             title_hits = profile([n for n in ordered if n in title_found])
             all_hits = profile(ordered)
-            for name in MANUAL_OVERRIDES.get(vid, []):
-                if name not in all_hits:
-                    all_hits.append(name)
+            manual_override = MANUAL_OVERRIDES.get(vid)
+            if manual_override is not None:
+                all_hits = profile(manual_override)
             if title_hits:
                 stats["titleOnly"] += 1
                 stats["titleByCat"][cat] += 1
