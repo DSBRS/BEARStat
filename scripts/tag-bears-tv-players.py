@@ -56,6 +56,16 @@ SUBSTRING_GUARDS = {
 
 STAFF_ROLES = ("코치", "감독")
 
+# Hand-curated player chips for videos whose title/description/tags don't name the players
+# (e.g. shorts, awards or 체조 clips that only show them). Merged after the automatic
+# matches, so a re-run keeps them.
+MANUAL_OVERRIDES = {
+    "niTdBx0nMdc": ["김택연", "이병헌"],
+    "enTAGgw8lGU": ["이병헌", "김택연", "이영하", "최민석", "최승용", "윤태호"],
+    "ElCf2xbG1Io": ["이병헌", "김택연", "이영하", "최민석", "최승용", "윤태호"],
+    "MyV4yIj2nVk": ["이영하", "김택연", "이병헌"],
+}
+
 
 def nfc(text):
     return unicodedata.normalize("NFC", text or "")
@@ -320,6 +330,9 @@ def main():
             ordered, title_found = rank_players(title_text, build_text(title, m, default_tags) if m else title_text, rules)
             title_hits = profile([n for n in ordered if n in title_found])
             all_hits = profile(ordered)
+            for name in MANUAL_OVERRIDES.get(vid, []):
+                if name not in all_hits:
+                    all_hits.append(name)
             if title_hits:
                 stats["titleOnly"] += 1
                 stats["titleByCat"][cat] += 1
