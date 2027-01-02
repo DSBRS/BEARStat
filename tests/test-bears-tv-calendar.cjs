@@ -62,7 +62,7 @@ ok('index.json describes the BEARS TV channel, totals, and 9 category counts', (
   assert.deepEqual(yearFiles, yearNums.map(String), 'one {YYYY}.json per year in index.json and no stale year files');
   assert.deepEqual(Object.keys(index.categories), CAT_ORDER, 'nine categories in display order');
   assert.equal(Object.values(index.categories).reduce((a, b) => a + b, 0), index.total, 'category counts add up to total');
-  assert.equal(index.categories.shorts, 1418, 'official Shorts playlist (UUSH…) count');
+  assert.equal(index.categories.shorts, 1420, 'official Shorts playlist (UUSH…) count');
   assert.equal(index.categories.live, 568, 'official Live playlist (UULV…) count');
   assert.ok(index.categories.highlight > 0 && index.categories.fancam > 0 && index.categories.other > 0);
   assert.ok(Number.isInteger(index.playerTaggedCount) && index.playerTaggedCount > 3000 && index.playerTaggedCount < index.total, 'playerTaggedCount counts videos with matched Doosan players');
@@ -143,7 +143,7 @@ ok('counts match, ids are unique across every year, and month + category totals 
 
 ok('classification follows the priority: official shorts/live first, then title keywords (spacing ignored)', () => {
   // Every shorts / live row in the year files is tagged from the official playlists (no title guessing needed).
-  assert.equal(archiveRows.filter(r => r[4] === 'shorts').length, 1418);
+  assert.equal(archiveRows.filter(r => r[4] === 'shorts').length, 1420);
   assert.equal(archiveRows.filter(r => r[4] === 'live').length, 568);
   // Title-rule categories always satisfy their keywords.
   const has = (title, words) => { const t = title.replace(/\s+/g, '').toLowerCase(); return words.some(w => t.includes(w)); };
@@ -160,9 +160,10 @@ ok('classification follows the priority: official shorts/live first, then title 
 
 ok('KST conversion: 2027 New Year uploads land on 2027-01-01 and the archive starts 2015-02-26', () => {
   const rows2027 = JSON.parse(fs.readFileSync(path.join(dataDir, '2027.json'), 'utf8'));
-  assert.deepEqual(rows2027.map(r => r[1]), ['2027-01-01', '2027-01-01']);
-  assert.equal(rows2027[0][0], 'ElCf2xbG1Io');
-  assert.equal(rows2027[0][2], '08:00');
+  assert.deepEqual(rows2027.map(r => r[1]), ['2027-01-02', '2027-01-02', '2027-01-01', '2027-01-01']);
+  const newYear = rows2027.filter(r => r[1] === '2027-01-01');
+  assert.equal(newYear[0][0], 'ElCf2xbG1Io');
+  assert.equal(newYear[0][2], '08:00');
   const rows2015 = JSON.parse(fs.readFileSync(path.join(dataDir, '2015.json'), 'utf8'));
   assert.equal(rows2015[rows2015.length - 1][1], '2015-02-26');
 });
