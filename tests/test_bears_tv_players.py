@@ -97,6 +97,11 @@ class BearsTvPlayerMatcher(unittest.TestCase):
         self.assertEqual(module.MANUAL_OVERRIDES['UqwwdWU4WXY'], ['김대한', '전다민'])
         self.assertEqual(module.MANUAL_OVERRIDES['lSa4ku_h7Aw'], ['임종성'])
         self.assertEqual(module.MANUAL_OVERRIDES['Am_smTHK2H0'], ['김동준'])
+        new_year = ['박준순', '이병헌', '김동주', '김영현', '김주오', '김대한', '최종인', '김택연', '김정우', '강태완', '곽빈', '김민석', '윤준호', '김인태']
+        self.assertEqual(module.MANUAL_OVERRIDES['0WTuUro9ruc'], new_year)
+        rows2027 = json.loads((REPO / 'data' / 'bears-tv' / '2027.json').read_text(encoding='utf-8'))
+        self.assertEqual({row[0]: row for row in rows2027}['0WTuUro9ruc'][5], new_year)
+        self.assertEqual(module.nfc({row[0]: row for row in rows2027}['0WTuUro9ruc'][3]), '두산베어스 선수단의 2027 새해 인사 도착❤️')
         rows = json.loads((REPO / 'data' / 'bears-tv' / '2026.json').read_text(encoding='utf-8'))
         by_id = {row[0]: row for row in rows}
         for vid, names in (('Wb_FNlbAkBo', ['호세 수아레즈']), ('d_4_OyekjDw', ['곽빈']),
