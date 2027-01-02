@@ -161,7 +161,7 @@ ok('classification follows the priority: official shorts/live first, then title 
 
 ok('KST conversion: 2027 New Year uploads land on 2027-01-01 and the archive starts 2015-02-26', () => {
   const rows2027 = JSON.parse(fs.readFileSync(path.join(dataDir, '2027.json'), 'utf8'));
-  assert.deepEqual(rows2027.map(r => r[1]), ['2027-01-02', '2027-01-02', '2027-01-01', '2027-01-01']);
+  assert.deepEqual(rows2027.map(r => r[1]), ['2027-01-02', '2027-01-02', '2027-01-02', '2027-01-01', '2027-01-01']);
   const newYear = rows2027.filter(r => r[1] === '2027-01-01');
   assert.equal(newYear[0][0], 'ElCf2xbG1Io');
   assert.equal(newYear[0][2], '08:00');

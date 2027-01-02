@@ -115,6 +115,15 @@ class BearsTvPlayerMatcher(unittest.TestCase):
                     self.assertIn(name, row[5], row[0])
                 self.assertLessEqual(len(row[5]), 40, row[0])
 
+    def test_gongpo_chejo_2027_override(self):
+        expected = ['이병헌', '김택연', '이영하', '최민석', '최승용', '윤태호']
+        self.assertEqual(module.MANUAL_OVERRIDES['p1sgiLtWygw'], expected)
+        rows2027 = json.loads((REPO / 'data' / 'bears-tv' / '2027.json').read_text(encoding='utf-8'))
+        self.assertEqual(rows2027[0][0], 'p1sgiLtWygw')
+        self.assertEqual(rows2027[0][1:5], ['2027-01-02', '18:00', '🔥웃지 않으면 끝나지 않는 공포의 체조🔥 [베어스티비]', 'other'])
+        self.assertEqual(rows2027[0][5], expected)
+        self.assertEqual(rows2027[0][5], module.MANUAL_OVERRIDES['ElCf2xbG1Io'])
+
     def test_archive_data_uses_archive_profile_names(self):
         index = json.loads((REPO / 'data' / 'bears-tv' / 'index.json').read_text(encoding='utf-8'))
         tagged = 0
