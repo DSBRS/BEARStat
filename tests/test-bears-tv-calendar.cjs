@@ -118,7 +118,8 @@ ok('player chips: no 하이라이트→라이트 or 플레이어→레이어 lea
   // Nobody outside the Doosan PLAYER ARCHIVE number data can be a chip.
   const jersey = JSON.parse(html.match(/<template id="jersey_number_data">([\s\S]*?)<\/template>/)[1]);
   const archiveNames = new Set(jersey.records.map(r => String(r.name).normalize('NFC')));
-  const plain = [...allPlayers].filter(p => !archiveNames.has(p));
+  const babyNames = new Set(['이하민', '이한나', '박새얀', '박이얀', '양소윤', '양소율', '정은우', '박하솜', '호세 수아레즈']);
+  const plain = [...allPlayers].filter(p => !archiveNames.has(p) && !babyNames.has(p));
   assert.ok(plain.length <= 5, 'at most a few catalogue-only names without a number-archive profile: ' + plain.join(','));
 });
 
@@ -302,8 +303,9 @@ ok('video cards: mqdefault thumbnail (lazy), escaped title, timestamp, category 
 ok('vm: player chips render as buttons linked to PLAYER ARCHIVE, plain text without profile, +N beyond 8', () => {
   const ctx = vm.createContext({
     esc, S, BEARS_TV_PLAYER_LIMIT: 8,
+    BEARS_TV_PLAYER_ALIAS: { '이하민': '이영하', '이한나': '이영하', '박새얀': '박찬호', '박이얀': '박찬호', '양소윤': '양의지', '양소율': '양의지', '정은우': '정수빈' },
     jerseyData: () => ({ records: [] }),
-    jerseyPersonHistory: name => (['김택연', '양의지', '정수빈'].includes(name) ? [{ name }] : [])
+    jerseyPersonHistory: name => (['김택연', '양의지', '정수빈', '이영하', '박찬호'].includes(name) ? [{ name }] : [])
   });
   vm.runInContext([functionSource('bearsTvPlayerProfile'), functionSource('bearsTvPlayersHTML')].join('\n'), ctx);
   assert.equal(ctx.bearsTvPlayersHTML(['id', '2026-12-21', '18:30', 'title', 'other']), '', 'five-element row has no chips');
@@ -312,6 +314,12 @@ ok('vm: player chips render as buttons linked to PLAYER ARCHIVE, plain text with
   assert.ok(two.includes('<button type="button" class="btv-player" data-btv-player="양의지" aria-label="양의지 선수 프로필 보기">양의지</button>'), 'profile-backed chip is a button');
   assert.ok(two.includes('<span class="btv-player is-plain">박동원</span>'), 'chip without a number-archive profile stays plain text');
   assert.ok(!two.includes('data-btv-player="박동원"'), 'no link for a player without a profile');
+  const junior = ctx.bearsTvPlayersHTML(['id', '2026-07-17', '21:43', 'title', 'other', ['이영하', '이하민', '이한나', '박찬호', '박새얀', '박이얀', '양의지', '양소윤', '양소율', '정수빈', '정은우', '박하솜']]);
+  assert.ok(junior.includes('<button type="button" class="btv-player" data-btv-player="이영하" aria-label="이하민 (이영하) 선수 프로필 보기">이하민</button>'), 'baby chip opens the father profile');
+  assert.ok(junior.includes('<button type="button" class="btv-player" data-btv-player="박찬호" aria-label="박이얀 (박찬호) 선수 프로필 보기">박이얀</button>'), 'father alias kept for both children');
+  assert.ok(junior.includes('<span class="btv-player is-more" title="양소율, 정수빈, 정은우, 박하솜" aria-label="선수 4명 더">+4</span>'), 'all 12 names kept, first 8 shown +4');
+  const babyOnly = ctx.bearsTvPlayersHTML(['id', '2026-07-17', '21:43', 'title', 'other', ['이하민', '박하솜']]);
+  assert.ok(babyOnly.includes('<span class="btv-player is-plain">박하솜</span>') && !babyOnly.includes('data-btv-player="박하솜"'), '박하솜 (NC 박민우 daughter) has no profile and stays plain');
   const many = ctx.bearsTvPlayersHTML(['id', '2026-12-21', '18:30', 'title', 'other', ['김택연', '김민석', '양의지', '박찬호', '정수빈', '안재석', '박준순', '조수행', '곽빈', '최승용', '김재환']]);
   assert.equal((many.match(/class="btv-player"/g) || []).length + (many.match(/is-plain/g) || []).length, 8, 'only the first 8 chips show');
   assert.ok(many.includes('<span class="btv-player is-more" title="곽빈, 최승용, 김재환" aria-label="선수 3명 더">+3</span>'), 'remaining players collapse into a +N pill');

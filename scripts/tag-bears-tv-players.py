@@ -54,6 +54,26 @@ SUBSTRING_GUARDS = {
     "리오스": r"(?<!올)리오스",       # 올리오스 (Orioles)
 }
 
+# Channel nicknames that point at a Doosan player without his full name. Applied only to
+# videos from `since` onward: `순이` = 박준순 (2025 신인). Guards skip 인순이(가수),
+# 콩순이(캐릭터), 럽순이(2016) and 순이익.
+NICKNAME_RULES = [
+    ("박준순", "2025-01-01", re.compile(r"(?<!인)(?<!콩)(?<!럽)순이(?!익)")),
+]
+
+# 2026 KBO All-Star Game: every main 올스타 video carries the six Doosan all-stars.
+# (주니어 올스타·퓨처스 올스타 use their own exact MANUAL_OVERRIDES lists.)
+ALLSTAR_2026_DEFAULT = ["양의지", "정수빈", "박찬호", "이영하", "곽빈", "박준순"]
+
+# 2026 곰들의 모임 두파민 매치(2026-11-28) 출전 엔트리 — index.html CLUB_MATCH_RECORDS의
+# 양 팀 라인업·스페셜 엔트리·실제 등판 투수 36명. 두파민 제목 영상에 모두 붙인다.
+DOOPAMINE_MATCH_2026_ROSTER = [
+    "김대한", "오재일", "곽빈", "김정우", "최민석", "이영하", "유희관", "이용찬", "이병헌", "김동주", "최준호",
+    "박찬호", "민병헌", "서준오", "최주형", "김택연", "더스틴 니퍼트", "윤태호", "박정수", "김영현", "이현승", "김한중",
+    "박성재", "전다민", "강승호", "박지훈", "홍성호", "김민석", "오명진", "이유찬", "안재석", "양의지", "김재호", "양석환",
+    "류승민", "조수행",
+]
+
 STAFF_ROLES = ("코치", "감독")
 
 # Hand-curated player chips for videos whose title/description/tags don't name the players
@@ -71,6 +91,13 @@ MANUAL_OVERRIDES = {
     "umEpAX0ZCs8": ["이병헌", "김택연"],
     "15iVW8uVQZo": ["류승민", "서준오", "김동주", "김정우", "윤태호", "김민석", "박찬호", "박치국", "전다민", "최승용", "이영하", "윤준호", "오명진", "김택연", "정수빈", "조수행", "박신지", "양석환", "김영현", "강승호", "임종성", "김대한", "이병헌", "박지훈"],
     "Nlb1TeoqzXw": ["김지우", "설재민"],
+    "AdCw7EFYpbk": ["이영하", "이하민", "이한나", "박찬호", "박새얀", "박이얀", "양의지", "양소윤", "양소율", "정수빈", "정은우", "박하솜"],
+    "a-mBomxCTHo": ["박민준", "최주형", "심건보", "김주오", "김재호", "정수빈"],
+    "Wb_FNlbAkBo": ["호세 수아레즈"],
+    "d_4_OyekjDw": ["곽빈"],
+    "UqwwdWU4WXY": ["김대한", "전다민"],
+    "lSa4ku_h7Aw": ["임종성"],
+    "Am_smTHK2H0": ["김동준"],
 }
 
 
@@ -257,11 +284,35 @@ def match_players(text, rules):
     return hits
 
 
-def rank_players(title_text, full_text, rules):
+def nickname_hits(text, date):
+    """Return {canonical: [first_pos, count]} for NICKNAME_RULES active on `date`."""
+    hits = {}
+    for name, since, rx in NICKNAME_RULES:
+        if not date or date < since:
+            continue
+        pos = None
+        count = 0
+        for m in rx.finditer(text):
+            count += 1
+            if pos is None:
+                pos = m.start()
+        if count:
+            hits[name] = [pos, count]
+    return hits
+
+
+def rank_players(title_text, full_text, rules, date=None):
     """Order matched players: title mentions first (title order), then most-mentioned,
     then first appearance in description/tags."""
     title_hits = match_players(title_text, rules)
     full_hits = match_players(full_text, rules)
+    for src, dst in ((nickname_hits(title_text, date), title_hits), (nickname_hits(full_text, date), full_hits)):
+        for name, (pos, count) in src.items():
+            if name in dst:
+                dst[name][0] = min(dst[name][0], pos)
+                dst[name][1] += count
+            else:
+                dst[name] = [pos, count]
     names = set(title_hits) | set(full_hits)
 
     def key(name):
@@ -328,18 +379,22 @@ def main():
             def profile(names):
                 seen, out = set(), []
                 for n in names:
-                    p = players[n]["profile"]
+                    p = players[n]["profile"] if n in players else n
                     if p not in seen:
                         seen.add(p)
                         out.append(p)
                 return out
 
-            ordered, title_found = rank_players(title_text, build_text(title, m, default_tags) if m else title_text, rules)
+            ordered, title_found = rank_players(title_text, build_text(title, m, default_tags) if m else title_text, rules, base[1])
             title_hits = profile([n for n in ordered if n in title_found])
             all_hits = profile(ordered)
             manual_override = MANUAL_OVERRIDES.get(vid)
             if manual_override is not None:
                 all_hits = profile(manual_override)
+            if year == "2026" and "올스타" in nfc(title) and "주니어" not in nfc(title) and "퓨처스" not in nfc(title):
+                all_hits = profile(all_hits + [n for n in ALLSTAR_2026_DEFAULT if n not in all_hits])
+            if year == "2026" and "두파민" in nfc(title):
+                all_hits = profile(all_hits + [n for n in DOOPAMINE_MATCH_2026_ROSTER if n not in all_hits])
             if title_hits:
                 stats["titleOnly"] += 1
                 stats["titleByCat"][cat] += 1

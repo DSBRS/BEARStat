@@ -1936,7 +1936,7 @@ button.btv-player:focus-visible{outline:2px solid var(--navy);outline-offset:1px
 /* ▼▼ Supabase 설정 (README 참고). 비워두면 DEMO 조회 전용으로 동작 ▼▼ */
 const SUPABASE_URL="https://maxtwmgfobrnpxbjdzjl.supabase.co",SUPABASE_KEY="sb_publishable_6ZxZjyKxvsUspmmG6K8RPg_xq_sL6Qu";
 // Deploy stamp: assets/version.json carries the same value (scripts/stamp-build-version.py).
-const BEARSTAT_BUILD_VERSION='be91f1d382dd';
+const BEARSTAT_BUILD_VERSION='f462b2ba84e5';
 /* ============ 1. 데이터 계층 (웹/iOS 위젯 공유 스키마) ============
  * Event = {id,date,type,title,time,opp,venue,starter,score:{d,o},stage,gameNo,series,
  *          broadcast,players[],program,channel,place,desc,demo}
@@ -4983,6 +4983,8 @@ const BEARS_TV_CATS=[['fancam','잠실직캠','잠실직캠'],['aftergame','애�
 const BEARS_TV_CAT_ORDER=BEARS_TV_CATS.map(c=>c[0]),BEARS_TV_CAT={};BEARS_TV_CATS.forEach(([key,chip,name])=>{BEARS_TV_CAT[key]={key,chip,name,icon:`./assets/bears-tv-icons/${key}.png`}});
 let bearsTvMode=false,bearsTvIndex=null,bearsTvIndexLoading=false,bearsTvIndexError=false,bearsTvView=null,bearsTvSel='',bearsTvQuery='',bearsTvSearchLimit=30,bearsTvCat='all';
 const BEARS_TV_PLAYER_LIMIT=8;
+/* 주니어(아이) 이름 칩은 아빠 선수 프로필로 연결한다. (PLAYER ARCHIVE에 없는 이름은 회색 plain 칩) */
+const BEARS_TV_PLAYER_ALIAS={'이하민':'이영하','이한나':'이영하','박새얀':'박찬호','박이얀':'박찬호','양소윤':'양의지','양소율':'양의지','정은우':'정수빈'};
 const bearsTvYearCache=new Map(),bearsTvDayCache=new Map(),bearsTvYearPending=new Set(),bearsTvYearErrors=new Set();
 function bearsTvMonths(){return bearsTvIndex&&bearsTvIndex.months?Object.keys(bearsTvIndex.months).sort():[]}
 function bearsTvLatestMonth(){const ms=bearsTvMonths();return ms.length?ms[ms.length-1]:TS.slice(0,7)}
@@ -5088,7 +5090,7 @@ function bearsTvPlayerProfile(name){try{return typeof jerseyData==='function'&&t
 function bearsTvPlayersHTML(row){
   const list=Array.isArray(row[5])?row[5]:[];if(!list.length)return '';
   const shown=list.slice(0,BEARS_TV_PLAYER_LIMIT),rest=list.slice(BEARS_TV_PLAYER_LIMIT);
-  const chip=p=>{const name=S(p);if(!name)return '';return bearsTvPlayerProfile(name)?`<button type="button" class="btv-player" data-btv-player="${esc(name)}" aria-label="${esc(name)} 선수 프로필 보기">${esc(name)}</button>`:`<span class="btv-player is-plain">${esc(name)}</span>`};
+  const chip=p=>{const label=S(p);if(!label)return '';const name=(typeof BEARS_TV_PLAYER_ALIAS==='object'&&BEARS_TV_PLAYER_ALIAS&&BEARS_TV_PLAYER_ALIAS[label])||label;return bearsTvPlayerProfile(name)?`<button type="button" class="btv-player" data-btv-player="${esc(name)}" aria-label="${esc(label)}${name!==label?` (${esc(name)})`:''} 선수 프로필 보기">${esc(label)}</button>`:`<span class="btv-player is-plain">${esc(label)}</span>`};
   const more=rest.length?`<span class="btv-player is-more" title="${esc(rest.join(', '))}" aria-label="선수 ${rest.length}명 더">+${rest.length}</span>`:'';
   return `<span class="btv-players">${shown.map(chip).join('')}${more}</span>`;
 }

@@ -63,6 +63,53 @@ class BearsTvPlayerMatcher(unittest.TestCase):
         # 이승엽 in a title is still a real mention
         self.assertIn('이승엽', module.match_players(module.build_text('이승엽 감독 인터뷰', rows[0], default), RULES))
 
+    def test_sooni_nickname_is_park_junsun_only_from_2025(self):
+        self.assertEqual(module.nickname_hits('순이의 홈런', '2025-06-30').get('박준순'), [0, 1])
+        self.assertIn('박준순', module.nickname_hits('찬순이의 연이은 득점', '2026-04-10'))
+        self.assertIn('박준순', module.nickname_hits('지식 배틀 석이 vs 순이?!', '2025-07-21'))
+        self.assertEqual(module.nickname_hits('순이의 홈런', '2024-12-31'), {})
+        self.assertEqual(module.nickname_hits('콩순이 트레이드', '2025-02-20'), {})
+        self.assertEqual(module.nickname_hits('인순이 노래', '2025-02-20'), {})
+        self.assertEqual(module.nickname_hits('럽순이', '2025-02-20'), {})
+        self.assertEqual(module.nickname_hits('순이익 분배', '2025-02-20'), {})
+
+    def test_junior_and_futures_allstar_overrides_and_2026_allstar_defaults(self):
+        self.assertEqual(module.MANUAL_OVERRIDES['AdCw7EFYpbk'], [
+            '이영하', '이하민', '이한나', '박찬호', '박새얀', '박이얀',
+            '양의지', '양소윤', '양소율', '정수빈', '정은우', '박하솜'])
+        self.assertEqual(module.MANUAL_OVERRIDES['a-mBomxCTHo'], ['박민준', '최주형', '심건보', '김주오', '김재호', '정수빈'])
+        rows = json.loads((REPO / 'data' / 'bears-tv' / '2026.json').read_text(encoding='utf-8'))
+        by_id = {row[0]: row for row in rows}
+        self.assertEqual(by_id['AdCw7EFYpbk'][5], module.MANUAL_OVERRIDES['AdCw7EFYpbk'])
+        self.assertEqual(by_id['a-mBomxCTHo'][5], module.MANUAL_OVERRIDES['a-mBomxCTHo'])
+        for row in rows:
+            title = module.nfc(row[3])
+            if '올스타' in title and '주니어' not in title and '퓨처스' not in title:
+                self.assertEqual(len(row), 6, row[0])
+                for name in module.ALLSTAR_2026_DEFAULT:
+                    self.assertIn(name, row[5], row[0])
+
+    def test_doopamine_match_and_small_manual_tags(self):
+        self.assertEqual(len(module.DOOPAMINE_MATCH_2026_ROSTER), 36)
+        self.assertIn('더스틴 니퍼트', module.DOOPAMINE_MATCH_2026_ROSTER)
+        self.assertEqual(module.MANUAL_OVERRIDES['Wb_FNlbAkBo'], ['호세 수아레즈'])
+        self.assertEqual(module.MANUAL_OVERRIDES['d_4_OyekjDw'], ['곽빈'])
+        self.assertEqual(module.MANUAL_OVERRIDES['UqwwdWU4WXY'], ['김대한', '전다민'])
+        self.assertEqual(module.MANUAL_OVERRIDES['lSa4ku_h7Aw'], ['임종성'])
+        self.assertEqual(module.MANUAL_OVERRIDES['Am_smTHK2H0'], ['김동준'])
+        rows = json.loads((REPO / 'data' / 'bears-tv' / '2026.json').read_text(encoding='utf-8'))
+        by_id = {row[0]: row for row in rows}
+        for vid, names in (('Wb_FNlbAkBo', ['호세 수아레즈']), ('d_4_OyekjDw', ['곽빈']),
+                           ('UqwwdWU4WXY', ['김대한', '전다민']), ('lSa4ku_h7Aw', ['임종성']), ('Am_smTHK2H0', ['김동준'])):
+            self.assertEqual(by_id[vid][5], names, vid)
+        self.assertEqual(by_id['7IkbFFBj2jI'][5], module.MANUAL_OVERRIDES['7IkbFFBj2jI'])
+        for row in rows:
+            if '두파민' in module.nfc(row[3]):
+                self.assertEqual(len(row), 6, row[0])
+                for name in module.DOOPAMINE_MATCH_2026_ROSTER:
+                    self.assertIn(name, row[5], row[0])
+                self.assertLessEqual(len(row[5]), 40, row[0])
+
     def test_archive_data_uses_archive_profile_names(self):
         index = json.loads((REPO / 'data' / 'bears-tv' / 'index.json').read_text(encoding='utf-8'))
         tagged = 0
@@ -78,9 +125,12 @@ class BearsTvPlayerMatcher(unittest.TestCase):
         self.assertEqual(tagged, index['playerTaggedCount'])
         self.assertNotIn('라이트', names)
         self.assertNotIn('레이어', names)
-        # every chip opens #/numbers?player=<name>, so the name must exist in the number archive
+        # every chip opens #/numbers?player=<name>, so the name must exist in the number archive —
+        # except the 주니어 올스타 baby names, which render as plain (non-clickable) chips.
+        baby_names = {'이하민', '이한나', '박새얀', '박이얀', '양소윤', '양소율', '정은우', '박하솜'}
         no_profile = sorted(n for n in names if n not in self.jersey_names)
-        self.assertLessEqual(len(no_profile), 5, no_profile)
+        self.assertTrue(set(no_profile) <= baby_names | {'제러드', '호세 수아레즈'}, no_profile)
+        self.assertEqual(set(no_profile), baby_names | {'제러드', '호세 수아레즈'}, no_profile)
         self.assertEqual(quote('양의지'), '%EC%96%91%EC%9D%98%EC%A7%80')
 
 
